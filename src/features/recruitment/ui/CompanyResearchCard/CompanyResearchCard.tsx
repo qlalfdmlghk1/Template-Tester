@@ -57,7 +57,7 @@ function ResearchProgressBar({ company }: { company: Company }) {
         <div
           className={cn(
             "h-full rounded-sm transition-[width]",
-            percent === 100 ? "bg-green-500" : "bg-blue-500",
+            percent === 100 ? "bg-green-500" : "bg-primary",
           )}
           style={{ width: `${percent}%` }}
         />
@@ -79,7 +79,7 @@ export function CompanyResearchCard({
   const summary = summarize(company);
 
   return (
-    <li className="flex flex-col gap-3 p-4 bg-surface border border-border rounded-md transition-colors hover:border-blue-400">
+    <li className="flex flex-col gap-3 p-4 bg-surface border border-border rounded-lg shadow-card transition-colors hover:border-primary">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -105,7 +105,7 @@ export function CompanyResearchCard({
                 href={postingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-600 underline"
+                className="text-primary underline"
               >
                 공고 링크
               </a>

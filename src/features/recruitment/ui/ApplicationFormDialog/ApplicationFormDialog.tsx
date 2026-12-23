@@ -253,7 +253,7 @@ export function ApplicationFormDialog({
 
         <fieldset className="m-0 p-0 border-0">
           <legend className="mb-1 text-sm font-medium text-text">직무</legend>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {JOB_TAGS.map((tag) => (
               <button
                 key={tag}
@@ -261,10 +261,10 @@ export function ApplicationFormDialog({
                 onClick={() => form.setJobTag(tag)}
                 aria-pressed={tag === form.jobTag}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-medium rounded-sm border transition-colors",
+                  "px-3 py-2.5 sm:py-1.5 text-xs font-medium whitespace-nowrap rounded-sm border transition-colors",
                   JOB_TAG_CLASSES[tag],
                   tag === form.jobTag
-                    ? "border-blue-500 ring-1 ring-blue-500"
+                    ? "border-primary ring-1 ring-primary"
                     : "border-transparent",
                 )}
               >
@@ -365,7 +365,7 @@ export function ApplicationFormDialog({
         </fieldset>
 
         {form.schedules.length > 0 && (
-          <section className="flex flex-col gap-1 p-2 bg-blue-50 border border-blue-200 rounded-sm">
+          <section className="flex flex-col gap-1 p-2 bg-brand-soft border border-primary rounded-sm">
             <p className="m-0 text-xs font-semibold text-text">
               공고에서 찾은 전형 일정 — 저장 시 함께 반영됩니다
             </p>

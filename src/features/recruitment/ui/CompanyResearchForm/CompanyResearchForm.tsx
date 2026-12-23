@@ -37,7 +37,7 @@ interface CompanyResearchFormProps {
 const labelClass = "block mb-1 text-sm font-medium text-text";
 
 const panelClass =
-  "flex flex-col gap-3 p-4 md:p-5 bg-surface border border-border rounded-lg";
+  "flex flex-col gap-3 p-4 md:p-5 bg-surface border border-border rounded-lg shadow-card";
 
 export function CompanyResearchForm({
   company,
@@ -258,7 +258,7 @@ export function CompanyResearchForm({
                       selected
                         ? cn(
                             COMPANY_CATEGORY_CLASSES[category],
-                            "border-blue-500 ring-1 ring-blue-500",
+                            "border-primary ring-1 ring-primary",
                           )
                         : "bg-surface text-textSecondary border-border hover:border-gray-400",
                     )}
@@ -290,7 +290,7 @@ export function CompanyResearchForm({
                       "flex items-center gap-2 px-2 py-1.5 text-left rounded-sm border transition-colors",
                       // 선택 표시는 테두리로만 — 배경까지 물들이면 등급 색과 헷갈린다
                       selected
-                        ? "bg-surface border-blue-500 ring-1 ring-blue-500"
+                        ? "bg-surface border-primary ring-1 ring-primary"
                         : "bg-surface border-border hover:border-gray-400",
                     )}
                   >
@@ -395,7 +395,7 @@ export function CompanyResearchForm({
               <button
                 type="button"
                 onClick={onOpenKeySettings}
-                className="text-blue-600 underline"
+                className="text-primary underline"
               >
                 키 설정하기
               </button>

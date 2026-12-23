@@ -84,7 +84,7 @@ export function StageEditDialog({
                   "flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-sm border transition-colors",
                   display.cellClass || "bg-surface",
                   isSelected
-                    ? "border-blue-500 ring-1 ring-blue-500 text-text"
+                    ? "border-primary ring-1 ring-primary text-text"
                     : "border-border text-textSecondary hover:border-gray-400",
                 )}
               >

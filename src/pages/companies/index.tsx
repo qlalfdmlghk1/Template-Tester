@@ -29,7 +29,7 @@ export default function Companies() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="지원 현황"
           description="지원한 공고를 전형 단계별로 관리합니다."

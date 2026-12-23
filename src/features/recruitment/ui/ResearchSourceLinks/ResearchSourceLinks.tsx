@@ -75,7 +75,7 @@ export function ResearchSourceLinks({ sources }: ResearchSourceLinksProps) {
                 rel="noreferrer"
                 title={source.url}
                 tabIndex={open ? undefined : -1}
-                className="inline-flex items-center gap-1 max-w-full text-xs text-blue-600 hover:underline"
+                className="inline-flex items-center gap-1 max-w-full text-xs text-primary hover:underline"
               >
                 <AppIcon name="arrow-top-right-on-square" size={12} className="shrink-0" />
                 <span className="truncate">{toLabel(source, index)}</span>

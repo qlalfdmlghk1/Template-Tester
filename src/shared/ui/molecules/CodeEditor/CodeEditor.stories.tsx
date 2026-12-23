@@ -113,6 +113,15 @@ export const CustomHeight: Story = {
   },
 };
 
+/** 좁은 폭에서는 height와 관계없이 화면 높이의 55%를 넘지 않는다 — 에디터 밖에 페이지를 스크롤할 자리를 남긴다 */
+export const HeightOnMobile: Story = {
+  globals: { viewport: { value: "375-812" } },
+  args: { value: samplePython, readOnly: true, onChange: () => {} },
+  parameters: {
+    docs: { source: { code: `<CodeEditor value={code} onChange={() => {}} readOnly />` } },
+  },
+};
+
 // --- Collapsible ---
 
 export const Collapsible: Story = {

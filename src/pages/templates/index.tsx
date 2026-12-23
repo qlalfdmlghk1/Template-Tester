@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { AppIconTile } from "@/shared/ui/atoms/AppIconTile";
 import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import CodeEditor from "@/shared/ui/molecules/CodeEditor/CodeEditor";
@@ -87,7 +88,7 @@ export default function TemplateTesterPage() {
         </div>
 
         {selectedTemplate && (
-          <div className="bg-surface p-4 sm:p-5 md:p-6 rounded-lg border border-border mb-6">
+          <div className="bg-surface p-4 sm:p-5 md:p-6 rounded-lg shadow-card border border-border mb-6">
             <h3 className="text-base sm:text-lg md:text-xl font-semibold text-primary mb-2">
               {selectedTemplate.title}
             </h3>
@@ -117,10 +118,10 @@ export default function TemplateTesterPage() {
         )}
 
         {!selectedTemplate && (
-          <div className="text-center px-6 py-8 mt-[100px]">
-            <div className="text-6xl mb-4">📝</div>
-            <h3 className="text-2xl font-semibold text-text mb-2">템플릿을 선택해주세요</h3>
-            <p className="text-base text-textSecondary">
+          <div className="text-center px-6 py-8 mt-8 sm:mt-20">
+            <AppIconTile name="document-text" className="mb-4" />
+            <h3 className="text-xl font-semibold text-text mb-2">템플릿을 선택해주세요</h3>
+            <p className="text-sm sm:text-base text-textSecondary">
               상단에서 카테고리를 선택하고, 학습하고 싶은 템플릿을 골라보세요.
             </p>
           </div>

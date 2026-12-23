@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/model/useAuth";
 import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
+import { AppAvatar } from "@/shared/ui/atoms/AppAvatar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
@@ -67,7 +68,7 @@ export default function Friends() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="친구" />
 
         {/* 탭 네비게이션 */}
@@ -117,31 +118,24 @@ export default function Friends() {
                   {friends.map((friend) => (
                     <div
                       key={friend.odUserId}
-                      className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between hover:border-primary transition-colors"
+                      className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3 hover:border-primary transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        {friend.photoURL ? (
-                          <img
-                            src={friend.photoURL}
-                            alt={friend.displayName || "User"}
-                            className="w-10 h-10 rounded-full"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                            👤
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium text-text">{friend.displayName || "이름 없음"}</p>
-                          <p className="text-sm text-textSecondary">{friend.email}</p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <AppAvatar src={friend.photoURL ?? undefined} name={friend.displayName ?? undefined} />
+                        <div className="min-w-0">
+                          <p className="font-medium text-text truncate">{friend.displayName || "이름 없음"}</p>
+                          <p className="text-sm text-textSecondary truncate">{friend.email}</p>
                         </div>
                       </div>
-                      <button
+                      <AppButton
+                        variant="ghost"
+                        color="red"
+                        size="sm"
+                        className="shrink-0"
                         onClick={() => handleDeleteFriend(friend.odUserId)}
-                        className="text-red-500 hover:text-red-600 text-sm"
                       >
                         삭제
-                      </button>
+                      </AppButton>
                     </div>
                   ))}
                 </div>
@@ -168,26 +162,16 @@ export default function Friends() {
                     {receivedRequests.map((request) => (
                       <div
                         key={request.id}
-                        className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between"
+                        className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
                       >
-                        <div className="flex items-center gap-3">
-                          {request.requesterPhotoURL ? (
-                            <img
-                              src={request.requesterPhotoURL}
-                              alt={request.requesterDisplayName || "User"}
-                              className="w-10 h-10 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                              👤
-                            </div>
-                          )}
-                          <div>
-                            <p className="font-medium text-text">{request.requesterDisplayName || "이름 없음"}</p>
-                            <p className="text-sm text-textSecondary">{request.requesterEmail}</p>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <AppAvatar src={request.requesterPhotoURL ?? undefined} name={request.requesterDisplayName ?? undefined} />
+                          <div className="min-w-0">
+                            <p className="font-medium text-text truncate">{request.requesterDisplayName || "이름 없음"}</p>
+                            <p className="text-sm text-textSecondary truncate">{request.requesterEmail}</p>
                           </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex shrink-0 gap-2">
                           <AppButton variant="solid" size="sm" onClick={() => handleAccept(request.id!)}>
                             수락
                           </AppButton>
@@ -215,26 +199,16 @@ export default function Friends() {
                     {sentRequests.map((request) => (
                       <div
                         key={request.id}
-                        className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between"
+                        className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
                       >
-                        <div className="flex items-center gap-3">
-                          {request.receiverPhotoURL ? (
-                            <img
-                              src={request.receiverPhotoURL}
-                              alt={request.receiverDisplayName || "User"}
-                              className="w-10 h-10 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                              👤
-                            </div>
-                          )}
-                          <div>
-                            <p className="font-medium text-text">{request.receiverDisplayName || "이름 없음"}</p>
-                            <p className="text-sm text-textSecondary">{request.receiverEmail}</p>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <AppAvatar src={request.receiverPhotoURL ?? undefined} name={request.receiverDisplayName ?? undefined} />
+                          <div className="min-w-0">
+                            <p className="font-medium text-text truncate">{request.receiverDisplayName || "이름 없음"}</p>
+                            <p className="text-sm text-textSecondary truncate">{request.receiverEmail}</p>
                           </div>
                         </div>
-                        <AppButton variant="outline" size="sm" onClick={() => handleCancelRequest(request.id!)}>
+                        <AppButton variant="outline" size="sm" className="shrink-0" onClick={() => handleCancelRequest(request.id!)}>
                           취소
                         </AppButton>
                       </div>
@@ -272,28 +246,19 @@ export default function Friends() {
                   {searchResults.map((searchUser) => (
                     <div
                       key={searchUser.uid}
-                      className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between"
+                      className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
                     >
-                      <div className="flex items-center gap-3">
-                        {searchUser.photoURL ? (
-                          <img
-                            src={searchUser.photoURL}
-                            alt={searchUser.displayName || "User"}
-                            className="w-10 h-10 rounded-full"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                            👤
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium text-text">{searchUser.displayName || "이름 없음"}</p>
-                          <p className="text-sm text-textSecondary">{searchUser.email}</p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <AppAvatar src={searchUser.photoURL ?? undefined} name={searchUser.displayName ?? undefined} />
+                        <div className="min-w-0">
+                          <p className="font-medium text-text truncate">{searchUser.displayName || "이름 없음"}</p>
+                          <p className="text-sm text-textSecondary truncate">{searchUser.email}</p>
                         </div>
                       </div>
                       <AppButton
                         variant={isRequestDisabled(searchUser.uid) ? "outline" : "solid"}
                         size="sm"
+                        className="shrink-0"
                         disabled={isRequestDisabled(searchUser.uid)}
                         onClick={() => handleSendRequest(searchUser.uid)}
                       >

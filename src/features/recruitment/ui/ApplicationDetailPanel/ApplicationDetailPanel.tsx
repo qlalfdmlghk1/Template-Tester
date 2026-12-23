@@ -49,7 +49,7 @@ export function ApplicationDetailPanel({
   const postingUrl = safeUrl(application.postingUrl ?? company?.postingUrl);
 
   return (
-    <aside className="flex flex-col gap-4 p-4 bg-surface border border-border rounded-md">
+    <aside className="flex flex-col gap-4 p-4 bg-surface border border-border rounded-lg shadow-card">
       <header className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-1.5">
@@ -120,7 +120,7 @@ export function ApplicationDetailPanel({
                 href={postingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-600 underline break-all"
+                className="text-primary underline break-all"
               >
                 링크 열기
               </a>
@@ -159,7 +159,7 @@ export function ApplicationDetailPanel({
                   type="button"
                   onClick={() => onSelectStage(stageKey)}
                   className={cn(
-                    "flex items-center gap-2 w-full px-2 py-1.5 text-left rounded-sm transition-colors hover:bg-blue-50",
+                    "flex items-center gap-2 w-full px-2 py-1.5 text-left rounded-sm transition-colors hover:bg-brand-soft",
                     entry.status === "NOT_APPLICABLE" && "opacity-50",
                   )}
                 >

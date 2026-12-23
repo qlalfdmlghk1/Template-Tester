@@ -72,7 +72,7 @@ function DetailHeader({
   const salary = formatSalary(company.salary);
 
   return (
-    <header className="flex flex-col gap-4 p-5 md:p-6 bg-surface border border-border rounded-lg">
+    <header className="flex flex-col gap-4 p-5 md:p-6 bg-surface border border-border rounded-lg shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +115,7 @@ function DetailHeader({
                 href={postingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
               >
                 <AppIcon name="arrow-top-right-on-square" size={14} />
                 공고 링크
@@ -141,7 +141,7 @@ function DetailHeader({
           <div
             className={cn(
               "h-full rounded-sm transition-[width]",
-              percent === 100 ? "bg-green-500" : "bg-blue-500",
+              percent === 100 ? "bg-green-500" : "bg-primary",
             )}
             style={{ width: `${percent}%` }}
           />

@@ -4,7 +4,7 @@ import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
-import AppChip from "@/shared/ui/atoms/AppChip/AppChip";
+import { AppIconTile } from "@/shared/ui/atoms/AppIconTile";
 import AppSelect from "@/shared/ui/atoms/AppSelect/AppSelect";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { AppDatePicker } from "@/shared/ui/atoms/AppDatePicker";
@@ -19,6 +19,7 @@ import { useWrongNoteFilter } from "@/entities/wrong-note/model/useWrongNoteFilt
 import { useWrongNoteList } from "@/entities/wrong-note/model/useWrongNoteList";
 import { useFriendWrongNotes } from "@/entities/wrong-note/model/useFriendWrongNotes";
 import { useWrongNoteForm } from "@/entities/wrong-note/model/useWrongNoteForm";
+import { WrongNoteCard } from "@/entities/wrong-note/ui/WrongNoteCard";
 import {
   categoryOptions,
   languageOptions,
@@ -26,12 +27,6 @@ import {
   resultOptions,
   tagOptions,
   wrongNoteSortOptions,
-  getCategoryLabel,
-  getGradeLabel,
-  getLanguageLabel,
-  getPlatformLabel,
-  getResultLabel,
-  getTagLabels,
 } from "@/shared/lib/options";
 
 export default function WrongNotes() {
@@ -150,7 +145,7 @@ export default function WrongNotes() {
               value={activeTab}
               onChange={setActiveTab}
               actions={
-                <AppButton variant="outline" size="sm" onClick={() => setActiveTab("write")}>
+                <AppButton size="sm" onClick={() => setActiveTab("write")}>
                   + 작성
                 </AppButton>
               }
@@ -162,7 +157,7 @@ export default function WrongNotes() {
         {activeTab === "list" && (
           <div className="mt-6">
             {notes.length > 0 && (
-              <div className="flex flex-col mb-3 sm:mb-4 p-3 sm:p-4 bg-surface border border-border rounded-lg gap-3 sm:gap-4">
+              <div className="flex flex-col mb-3 sm:mb-4 gap-3">
                 <AppTextInput
                   type="text"
                   size="md"
@@ -181,7 +176,7 @@ export default function WrongNotes() {
                     </svg>
                   }
                 />
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3">
+                <div className="flex gap-2 -mx-4 px-4 overflow-x-auto scrollbar-hide sm:mx-0 sm:px-0 sm:overflow-visible sm:grid sm:grid-cols-3 md:grid-cols-5 sm:gap-3">
                   <AppSelect
                     ariaLabel="플랫폼"
                     options={platformOptions}
@@ -189,6 +184,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("platform", value as string)}
                     placeholder="플랫폼"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="알고리즘"
@@ -197,6 +194,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("category", value as string)}
                     placeholder="알고리즘"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="언어"
@@ -205,6 +204,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("language", value as string)}
                     placeholder="언어"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="결과"
@@ -213,6 +214,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("result", value as string)}
                     placeholder="결과"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="작성 이유"
@@ -221,6 +224,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("tag", value as string)}
                     placeholder="작성 이유"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   {hasActiveFilters && (
                     <AppButton variant="ghost" size="md" onClick={clearFilters}>
@@ -228,14 +233,11 @@ export default function WrongNotes() {
                     </AppButton>
                   )}
                 </div>
-                <span className="ml-auto text-xs text-textSecondary">
-                  {filteredNotes.length}개 / 전체 {notes.length}개
-                </span>
               </div>
             )}
 
             <div className="flex flex-row w-full justify-between items-center mb-3 sm:mb-4">
-              <span className="text-xs text-textSecondary">
+              <span className="text-sm text-textSecondary tabular-nums">
                 {filteredNotes.length}개 / 전체 {notes.length}개
               </span>
               <AppSelect
@@ -271,71 +273,14 @@ export default function WrongNotes() {
               />
             ) : (
               <>
-                <div className="space-y-4">
+                <div className="flex flex-col gap-3">
                   {paginatedNotes.map((note) => (
-                    <div
+                    <WrongNoteCard
                       key={note.id}
-                      onClick={() => navigate(`/wrong-notes/${note.id}`)}
-                      className="p-3 sm:p-4 bg-surface border border-border rounded-lg hover:border-primary transition-colors cursor-pointer"
-                    >
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
-                            <AppChip variant="success">{getCategoryLabel(note.category)}</AppChip>
-                            <AppChip variant="primary">{getPlatformLabel(note.platform)}</AppChip>
-                            <AppChip variant="purple">{getLanguageLabel(note.language)}</AppChip>
-                            {note.grade && (
-                              <AppChip variant="secondary">{getGradeLabel(note.platform, note.grade)}</AppChip>
-                            )}
-                            <AppChip
-                              variant={
-                                note.result === "correct" ? "success" : note.result === "timeout" ? "warning" : "error"
-                              }
-                            >
-                              {getResultLabel(note.result)}
-                            </AppChip>
-                          </div>
-                          <h3 className="text-sm sm:text-base text-text font-medium">{note.title || "제목 없음"}</h3>
-                          <a
-                            href={note.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="text-sm text-textSecondary hover:text-primary transition-colors truncate block"
-                          >
-                            {note.link}
-                          </a>
-                          <div className="flex items-center gap-2 mt-2 text-xs text-textSecondary">
-                            <span>{note.date}</span>
-                            {note.tags.length > 0 && (
-                              <>
-                                <span>·</span>
-                                <span>{getTagLabels(note.tags).join(", ")}</span>
-                              </>
-                            )}
-                          </div>
-                          {note.comment ? (
-                            <p className="mt-2 text-sm text-textSecondary line-clamp-2">{note.comment}</p>
-                          ) : null}
-                        </div>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (note.id) handleDelete(note.id);
-                          }}
-                          className="p-2 text-textSecondary hover:text-error transition-colors"
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
+                      note={note}
+                      onOpen={() => navigate(`/wrong-notes/${note.id}`)}
+                      onDelete={() => note.id && handleDelete(note.id)}
+                    />
                   ))}
                 </div>
                 <AppPagination
@@ -353,7 +298,7 @@ export default function WrongNotes() {
         {activeTab === "friends" && (
           <div className="mt-6">
             {friendNotes.length > 0 && (
-              <div className="flex flex-col mb-3 sm:mb-4 p-3 sm:p-4 bg-surface border border-border rounded-lg gap-3 sm:gap-4">
+              <div className="flex flex-col mb-3 sm:mb-4 gap-3">
                 <AppTextInput
                   type="text"
                   size="md"
@@ -372,7 +317,7 @@ export default function WrongNotes() {
                     </svg>
                   }
                 />
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3">
+                <div className="flex gap-2 -mx-4 px-4 overflow-x-auto scrollbar-hide sm:mx-0 sm:px-0 sm:overflow-visible sm:grid sm:grid-cols-3 md:grid-cols-5 sm:gap-3">
                   <AppSelect
                     ariaLabel="친구"
                     options={friendList.map((f) => ({
@@ -383,6 +328,8 @@ export default function WrongNotes() {
                     onChange={(value) => setFriendFilter(value as string)}
                     placeholder="모든 친구"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="플랫폼"
@@ -391,6 +338,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("platform", value as string)}
                     placeholder="플랫폼"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="알고리즘"
@@ -399,6 +348,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("category", value as string)}
                     placeholder="알고리즘"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="언어"
@@ -407,6 +358,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("language", value as string)}
                     placeholder="언어"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                   <AppSelect
                     ariaLabel="결과"
@@ -415,6 +368,8 @@ export default function WrongNotes() {
                     onChange={(value) => handleFilterChange("result", value as string)}
                     placeholder="결과"
                     size="md"
+                    portal
+                    className="w-[7.75rem] shrink-0 sm:w-full"
                   />
                 </div>
                 <div className="flex justify-between items-center">
@@ -435,15 +390,12 @@ export default function WrongNotes() {
                       초기화
                     </AppButton>
                   )}
-                  <span className="ml-auto text-xs text-textSecondary">
-                    {filteredFriendNotes.length}개 / 전체 {friendNotes.length}개
-                  </span>
                 </div>
               </div>
             )}
 
             <div className="flex flex-row w-full justify-between items-center mb-3 sm:mb-4">
-              <span className="text-xs text-textSecondary">
+              <span className="text-sm text-textSecondary tabular-nums">
                 {filteredFriendNotes.length}개 / 전체 {friendNotes.length}개
               </span>
               <AppSelect
@@ -471,7 +423,7 @@ export default function WrongNotes() {
               />
             ) : friendNotes.length === 0 ? (
               <div className="text-center py-12">
-                <div className="text-4xl mb-4">📝</div>
+                <AppIconTile name="document-text" className="mb-4" />
                 <p className="text-textSecondary">친구들이 공유한 오답노트가 없습니다.</p>
               </div>
             ) : filteredFriendNotes.length === 0 ? (
@@ -487,57 +439,14 @@ export default function WrongNotes() {
               />
             ) : (
               <>
-                <div className="space-y-4">
+                <div className="flex flex-col gap-3">
                   {paginatedFriendNotes.map((note) => (
-                    <div
+                    <WrongNoteCard
                       key={note.id}
-                      onClick={() => navigate(`/wrong-notes/${note.id}`)}
-                      className="p-3 sm:p-4 bg-surface border border-border rounded-lg hover:border-primary transition-colors cursor-pointer"
-                    >
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-2 text-sm text-textSecondary">
-                            <span className="font-medium text-text">{getFriendDisplayName(note.userId)}</span>
-                            <span>님의 오답노트</span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
-                            <AppChip variant="success">{getCategoryLabel(note.category)}</AppChip>
-                            <AppChip variant="primary">{getPlatformLabel(note.platform)}</AppChip>
-                            <AppChip variant="purple">{getLanguageLabel(note.language)}</AppChip>
-                            {note.grade && (
-                              <AppChip variant="secondary">{getGradeLabel(note.platform, note.grade)}</AppChip>
-                            )}
-                            <AppChip
-                              variant={
-                                note.result === "correct" ? "success" : note.result === "timeout" ? "warning" : "error"
-                              }
-                            >
-                              {getResultLabel(note.result)}
-                            </AppChip>
-                          </div>
-                          <h3 className="text-text font-medium">{note.title || "제목 없음"}</h3>
-                          <a
-                            href={note.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="text-sm text-textSecondary hover:text-primary transition-colors truncate block"
-                          >
-                            {note.link}
-                          </a>
-                          <div className="flex items-center gap-2 mt-2 text-xs text-textSecondary">
-                            <span>{note.date}</span>
-                            {note.tags.length > 0 && (
-                              <>
-                                <span>·</span>
-                                <span>{getTagLabels(note.tags).join(", ")}</span>
-                              </>
-                            )}
-                          </div>
-                          {note.comment && <p className="mt-2 text-sm text-textSecondary line-clamp-2">{note.comment}</p>}
-                        </div>
-                      </div>
-                    </div>
+                      note={note}
+                      authorName={getFriendDisplayName(note.userId)}
+                      onOpen={() => navigate(`/wrong-notes/${note.id}`)}
+                    />
                   ))}
                 </div>
                 <AppPagination

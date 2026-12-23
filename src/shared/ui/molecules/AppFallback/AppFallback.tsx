@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import AppButton from "../../atoms/AppButton/AppButton";
+import { AppIconTile } from "../../atoms/AppIconTile";
 import AppIcon from "../../atoms/AppIcon/AppIcon";
 
 export type FallbackType = "error" | "empty";
@@ -29,7 +30,7 @@ const defaults: Record<FallbackType, { icon: string; title: string; description:
     buttonText: "재시도",
   },
   empty: {
-    icon: "exclamation-circle",
+    icon: "magnifying-glass",
     title: "검색 결과가 없습니다.",
     description: "검색 조건 변경 후 다시 시도해 주세요.",
     buttonText: "검색 조건 초기화",
@@ -55,12 +56,10 @@ export default function AppFallback({
 
   return (
     <div
-      className="flex flex-col items-center justify-center px-6 py-12 bg-gray-100 rounded-md text-center"
+      className="flex flex-col items-center justify-center px-6 py-12 bg-surface border border-border rounded-lg shadow-card text-center"
       role="status"
     >
-      <div className="text-gray-800 mb-4">
-        <AppIcon name={d.icon} size={40} />
-      </div>
+      <AppIconTile name={d.icon} tone={type === "error" ? "danger" : "brand"} className="mb-4" />
       <p className="m-0 mb-2 text-base font-semibold text-gray-700">{displayTitle}</p>
       <p className="m-0 text-sm leading-[140%] text-gray-500">{displayDescription}</p>
       {!hideButton && (

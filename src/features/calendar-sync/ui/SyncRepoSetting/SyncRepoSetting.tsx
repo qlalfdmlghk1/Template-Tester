@@ -38,7 +38,7 @@ export default function SyncRepoSetting({
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-4 sm:p-5">
+    <section className="bg-surface border border-border rounded-lg shadow-card p-4 sm:p-5">
       {isLoading ? (
         // 설정을 읽기 전에는 미연동으로 보이므로, 이미 연동한 사용자에게도
         // 입력 폼이 잠깐 떴다 사라진다. 그 깜빡임을 막는다.

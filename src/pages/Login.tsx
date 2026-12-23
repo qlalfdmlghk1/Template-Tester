@@ -59,14 +59,14 @@ function Login() {
     <div className="min-h-screen bg-background flex items-center justify-center px-6">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <div className="text-6xl mb-4">🔐</div>
-          <h1 className="text-3xl font-bold text-text mb-2">로그인</h1>
+          <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold tracking-tight text-text mb-2">로그인</h1>
           <p className="text-textSecondary">
-            Template Tester를 사용하려면 로그인이 필요합니다.
+            upsolve를 사용하려면 로그인이 필요합니다.
           </p>
         </div>
 
-        <div className="bg-surface p-8 rounded-lg border border-border shadow-lg">
+        <div className="bg-surface p-5 sm:p-8 rounded-lg border border-border shadow-card">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
               {error}
@@ -105,7 +105,7 @@ function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full px-6 py-3 bg-primary text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-6 py-3 bg-primary text-white rounded-md font-medium hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? "로그인 중..." : "로그인"}
               </button>
@@ -127,7 +127,7 @@ function Login() {
             <button
               onClick={handleGoogleLogin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-surface border border-border rounded-lg text-text font-medium hover:bg-gray-100 hover:border-gray-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-surface border border-border rounded-md text-text font-medium hover:bg-gray-100 hover:border-gray-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
@@ -153,7 +153,7 @@ function Login() {
             <button
               onClick={handleGithubLogin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-gray-900 border border-gray-900 rounded-lg text-white font-medium hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-gray-900 border border-gray-900 rounded-md text-white font-medium hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path

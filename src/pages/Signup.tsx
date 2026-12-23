@@ -47,12 +47,12 @@ function Signup() {
     <div className="min-h-screen bg-background flex items-center justify-center px-6">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <div className="text-6xl mb-4">✨</div>
-          <h1 className="text-3xl font-bold text-text mb-2">회원가입</h1>
-          <p className="text-textSecondary">Template Tester 계정을 만들어보세요.</p>
+          <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold tracking-tight text-text mb-2">회원가입</h1>
+          <p className="text-textSecondary">upsolve 계정을 만들어보세요.</p>
         </div>
 
-        <div className="bg-surface p-8 rounded-lg border border-border shadow-lg">
+        <div className="bg-surface p-5 sm:p-8 rounded-lg border border-border shadow-card">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>
           )}
@@ -119,7 +119,7 @@ function Signup() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full px-6 py-3 bg-primary text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-6 py-3 bg-primary text-white rounded-md font-medium hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? "가입 중..." : "회원가입"}
               </button>

@@ -44,7 +44,7 @@ export default function TemplateRegistration() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title={isEditMode ? "템플릿 수정" : "템플릿 등록"}
           description={isEditMode ? "등록한 템플릿을 수정합니다." : "나만의 템플릿을 등록하고 연습해보세요."}
@@ -129,7 +129,7 @@ export default function TemplateRegistration() {
           <CodeEditor value={answer} onChange={setAnswer} language="python" />
         </div>
 
-        <div className="bg-surface p-4 rounded-lg border border-border">
+        <div className="bg-surface p-4 rounded-lg shadow-card border border-border">
           <h4 className="text-sm font-semibold text-text mb-2">입력 가이드</h4>
           <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
             <li>템플릿 제목은 간결하고 명확하게 작성해주세요.</li>

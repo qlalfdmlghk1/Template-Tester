@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Editor from "@monaco-editor/react";
 
 interface CodeEditorProps {
@@ -12,6 +12,9 @@ interface CodeEditorProps {
   title?: string;
 }
 
+// 모바일에서 에디터가 화면을 다 차지하면 페이지를 스크롤할 자리가 없어 화면 높이의 55%까지만 쓴다
+const EDITOR_HEIGHT_CLASS = "h-[min(var(--editor-height),55vh)] sm:h-[var(--editor-height)]";
+
 export default function CodeEditor({
   value,
   onChange,
@@ -22,6 +25,7 @@ export default function CodeEditor({
   defaultCollapsed = false,
   title,
 }: CodeEditorProps) {
+  const heightStyle = { "--editor-height": height } as CSSProperties;
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
 
   if (collapsible) {
@@ -49,23 +53,25 @@ export default function CodeEditor({
         </button>
         {!isCollapsed && (
           <div className="py-3">
-            <Editor
-              height={height}
-              language={language}
-              value={value}
-              onChange={(newValue) => onChange(newValue || "")}
-              theme="vs-dark"
-              options={{
-                minimap: { enabled: false },
-                fontSize: 14,
-                lineNumbers: "on",
-                scrollBeyondLastLine: false,
-                automaticLayout: true,
-                tabSize: 2,
-                wordWrap: "on",
-                readOnly,
-              }}
-            />
+            <div className={EDITOR_HEIGHT_CLASS} style={heightStyle}>
+              <Editor
+                height="100%"
+                language={language}
+                value={value}
+                onChange={(newValue) => onChange(newValue || "")}
+                theme="vs-dark"
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  lineNumbers: "on",
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  tabSize: 2,
+                  wordWrap: "on",
+                  readOnly,
+                }}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -74,23 +80,25 @@ export default function CodeEditor({
 
   return (
     <div className="border border-border rounded-md overflow-hidden bg-[#1e1e1e] py-3">
-      <Editor
-        height={height}
-        language={language}
-        value={value}
-        onChange={(newValue) => onChange(newValue || "")}
-        theme="vs-dark"
-        options={{
-          minimap: { enabled: false },
-          fontSize: 14,
-          lineNumbers: "on",
-          scrollBeyondLastLine: false,
-          automaticLayout: true,
-          tabSize: 2,
-          wordWrap: "on",
-          readOnly,
-        }}
-      />
+      <div className={EDITOR_HEIGHT_CLASS} style={heightStyle}>
+        <Editor
+          height="100%"
+          language={language}
+          value={value}
+          onChange={(newValue) => onChange(newValue || "")}
+          theme="vs-dark"
+          options={{
+            minimap: { enabled: false },
+            fontSize: 14,
+            lineNumbers: "on",
+            scrollBeyondLastLine: false,
+            automaticLayout: true,
+            tabSize: 2,
+            wordWrap: "on",
+            readOnly,
+          }}
+        />
+      </div>
     </div>
   );
 }

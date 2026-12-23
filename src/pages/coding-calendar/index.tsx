@@ -5,6 +5,7 @@ import MonthCalendar from "@/shared/ui/molecules/MonthCalendar/MonthCalendar";
 import { getTodayKey, parseDateKey } from "@/shared/lib/date";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import DaySolveBadge from "@/entities/solve-log/ui/DaySolveBadge/DaySolveBadge";
+import { SolveSummary } from "@/entities/solve-log/ui/SolveSummary";
 import DayDetailPanel from "@/entities/solve-log/ui/DayDetailPanel/DayDetailPanel";
 import { useCalendarSync } from "@/features/calendar-sync/model/useCalendarSync";
 import SyncRepoSetting from "@/features/calendar-sync/ui/SyncRepoSetting/SyncRepoSetting";
@@ -48,14 +49,18 @@ export default function CodingCalendar() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="코테 달력"
+          compact
           description="BaekjoonHub가 GitHub에 남긴 풀이 커밋을 읽어 훈련 일지를 자동으로 채웁니다."
         />
 
-        <div className="grid grid-cols-3 gap-3 mb-4">
-          <SummaryTile label="총 풀이" value={`${stats.total}문제`} />
-          <SummaryTile label="이번 달" value={`${monthCount}문제`} />
-          <SummaryTile label="연속 학습" value={`${stats.streak}일`} />
-        </div>
+        <SolveSummary
+          todayKey={todayKey}
+          streak={stats.streak}
+          total={stats.total}
+          monthCount={monthCount}
+          hasLog={(dateKey) => logsByDate.has(dateKey)}
+          isLoading={isLoading}
+        />
 
         <div className="mb-4">
           <SyncRepoSetting
@@ -100,15 +105,6 @@ export default function CodingCalendar() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function SummaryTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="bg-surface border border-border rounded-lg px-4 py-3">
-      <p className="text-xs text-textSecondary m-0">{label}</p>
-      <p className="text-lg sm:text-xl font-semibold text-text mt-1 m-0">{value}</p>
     </div>
   );
 }
