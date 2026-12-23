@@ -37,7 +37,7 @@ export function StageStatusCell({
         onClick={onClick}
         aria-label={`${companyName} ${STAGE_LABELS[stageKey]} — ${STAGE_STATUS_LABELS[entry.status]}${scheduleText ? ` ${scheduleText}` : ""}`}
         className={cn(
-          "relative flex items-center justify-center gap-1 w-full h-full min-h-[44px] px-2 py-1.5 text-xs text-text transition-colors hover:ring-1 hover:ring-inset hover:ring-blue-400",
+          "relative flex items-center justify-center gap-1 w-full h-full min-h-[44px] px-2 py-1.5 text-xs text-text transition-colors hover:ring-1 hover:ring-inset hover:ring-primary",
           display.cellClass,
         )}
       >

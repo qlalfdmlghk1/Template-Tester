@@ -331,7 +331,7 @@ export default function WrongNoteDetail() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="오답노트" />
 
-        <div className="mt-4 sm:mt-6 p-4 sm:p-6 bg-surface border border-border rounded-lg space-y-6">
+        <div className="mt-4 sm:mt-6 p-4 sm:p-6 bg-surface border border-border rounded-lg shadow-card space-y-6">
           <div className="flex justify-between items-start">
             <div className="flex flex-wrap items-center gap-2">
               <AppChip variant="success">{getCategoryLabel(note.category)}</AppChip>
@@ -407,7 +407,7 @@ export default function WrongNoteDetail() {
               <h3 className="text-sm font-medium text-textSecondary mb-2">작성 이유</h3>
               <div className="flex flex-wrap gap-2">
                 {getTagLabels(note.tags).map((tag, i) => (
-                  <span key={i} className="px-3 py-1 text-sm rounded-full bg-blue-50 text-primary">
+                  <span key={i} className="px-3 py-1 text-sm rounded-full bg-brand-soft text-brand-ink">
                     {tag}
                   </span>
                 ))}
@@ -427,7 +427,7 @@ export default function WrongNoteDetail() {
               <div className="border border-border rounded-lg p-3 bg-surface">
                 {note.myCodeLabel && (
                   <div className="mb-2">
-                    <span className="inline-block px-2 py-0.5 text-xs font-medium bg-blue-50 text-primary rounded">
+                    <span className="inline-block px-2 py-0.5 text-xs font-medium bg-brand-soft text-brand-ink rounded">
                       {note.myCodeLabel}
                     </span>
                   </div>
@@ -442,7 +442,7 @@ export default function WrongNoteDetail() {
                   <div key={index} className="border border-border rounded-lg p-3 bg-surface">
                     {solution.label && (
                       <div className="mb-2">
-                        <span className="inline-block px-2 py-0.5 text-xs font-medium bg-blue-50 text-primary rounded">
+                        <span className="inline-block px-2 py-0.5 text-xs font-medium bg-brand-soft text-brand-ink rounded">
                           {solution.label}
                         </span>
                       </div>

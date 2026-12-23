@@ -129,7 +129,7 @@ export default function TemplateRegistration() {
           <CodeEditor value={answer} onChange={setAnswer} language="python" />
         </div>
 
-        <div className="bg-surface p-4 rounded-lg border border-border">
+        <div className="bg-surface p-4 rounded-lg shadow-card border border-border">
           <h4 className="text-sm font-semibold text-text mb-2">입력 가이드</h4>
           <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
             <li>템플릿 제목은 간결하고 명확하게 작성해주세요.</li>

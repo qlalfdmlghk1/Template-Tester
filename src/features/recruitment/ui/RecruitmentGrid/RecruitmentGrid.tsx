@@ -59,8 +59,8 @@ export function RecruitmentGrid({
               <tr
                 key={application.id}
                 className={cn(
-                  "hover:bg-blue-50",
-                  isSelected && "bg-blue-50",
+                  "hover:bg-brand-soft",
+                  isSelected && "bg-brand-soft",
                   // 미지원 건은 목록에 남기되 흐리게 두어 진행 중인 건과 구분한다
                   status === "NOT_APPLIED" && "opacity-50",
                 )}
@@ -69,7 +69,7 @@ export function RecruitmentGrid({
                   scope="row"
                   className={cn(
                     "sticky left-0 z-10 bg-surface px-3 py-2 text-left font-normal border-b border-r border-border",
-                    isSelected && "bg-blue-50",
+                    isSelected && "bg-brand-soft",
                   )}
                 >
                   <button

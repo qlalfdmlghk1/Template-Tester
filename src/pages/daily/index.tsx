@@ -105,7 +105,7 @@ export default function Daily() {
                 {subjects.map((subject) => (
                   <div
                     key={subject.id}
-                    className="p-3 sm:p-4 bg-surface border border-border rounded-lg flex justify-between items-start"
+                    className="p-3 sm:p-4 bg-surface border border-border rounded-lg shadow-card flex justify-between items-start"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 text-sm text-textSecondary mb-1">
@@ -152,7 +152,7 @@ export default function Daily() {
         {activeTab === "create" && (
           <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
             {/* 왼쪽: 입력 폼 */}
-            <div className="bg-surface border border-border rounded-lg p-5 sm:p-6 space-y-6">
+            <div className="bg-surface border border-border rounded-lg shadow-card p-5 sm:p-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className={LABEL_CLASS}>대주제</label>
@@ -200,7 +200,7 @@ export default function Daily() {
                     }
                     className="text-xs font-medium text-primary border border-primary rounded-md px-3 py-1.5 transition-colors hover:bg-primary hover:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-primary"
                   >
-                    {isRecommending ? "추천 중..." : "🤖 AI 개념 추천"}
+                    {isRecommending ? "추천 중..." : "AI 개념 추천"}
                   </button>
                 </div>
                 <div className="flex gap-2">
@@ -237,7 +237,7 @@ export default function Daily() {
             </div>
 
             {/* 오른쪽: 학습 흐름 안내 + 추가한 개념 미리보기 */}
-            <aside className="bg-surface border border-border rounded-lg p-5 space-y-6">
+            <aside className="bg-surface border border-border rounded-lg shadow-card p-5 space-y-6">
               <div>
                 <h3 className="text-sm font-semibold text-text mb-3">이렇게 학습해요</h3>
                 <ol className="space-y-3">
@@ -247,7 +247,7 @@ export default function Daily() {
                     { n: "3", t: "매일 적응형 문제", d: "약한 개념 위주로 매일 문제가 출제됩니다." },
                   ].map((step) => (
                     <li key={step.n} className="flex gap-3">
-                      <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-blue-50 text-primary text-xs font-semibold">
+                      <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-brand-soft text-brand-ink text-xs font-semibold">
                         {step.n}
                       </span>
                       <div>
@@ -272,7 +272,7 @@ export default function Daily() {
                     {form.concepts.map((concept) => (
                       <span
                         key={concept}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 text-sm bg-blue-50 text-primary rounded-full"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 text-sm bg-brand-soft text-brand-ink rounded-full"
                       >
                         {concept}
                         <button

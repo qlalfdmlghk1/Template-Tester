@@ -9,6 +9,12 @@ export default {
     extend: {
       colors: {
         primary: 'var(--color-primary)',
+        // DS 브랜드 색 — 선택·hover 바탕(soft), 그 위 글자(ink), 채운 버튼 hover
+        brand: {
+          soft: 'var(--brand-soft)',
+          ink: 'var(--brand-ink)',
+          hover: 'var(--brand-hover)',
+        },
         secondary: 'var(--color-secondary)',
         success: 'var(--color-success)',
         error: 'var(--color-error)',
@@ -101,9 +107,12 @@ export default {
         '2xl': '48px',
       },
       borderRadius: {
-        sm: '4px',
-        md: '8px',
-        lg: '12px',
+        sm: '6px',
+        md: '10px',
+        lg: '16px',
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(16, 15, 20, 0.04), 0 4px 16px rgba(16, 15, 20, 0.04)',
       },
       // 겹침 순서를 토큰으로 고정한다. 임의 값(z-[1000])이 흩어져 있으면
       // 새 오버레이를 만들 때마다 서로 가리는 사고가 난다 —

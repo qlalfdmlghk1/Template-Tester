@@ -118,7 +118,7 @@ export default function Friends() {
                   {friends.map((friend) => (
                     <div
                       key={friend.odUserId}
-                      className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3 hover:border-primary transition-colors"
+                      className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3 hover:border-primary transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <AppAvatar src={friend.photoURL ?? undefined} name={friend.displayName ?? undefined} />
@@ -162,7 +162,7 @@ export default function Friends() {
                     {receivedRequests.map((request) => (
                       <div
                         key={request.id}
-                        className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3"
+                        className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <AppAvatar src={request.requesterPhotoURL ?? undefined} name={request.requesterDisplayName ?? undefined} />
@@ -199,7 +199,7 @@ export default function Friends() {
                     {sentRequests.map((request) => (
                       <div
                         key={request.id}
-                        className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3"
+                        className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <AppAvatar src={request.receiverPhotoURL ?? undefined} name={request.receiverDisplayName ?? undefined} />
@@ -246,7 +246,7 @@ export default function Friends() {
                   {searchResults.map((searchUser) => (
                     <div
                       key={searchUser.uid}
-                      className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3"
+                      className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <AppAvatar src={searchUser.photoURL ?? undefined} name={searchUser.displayName ?? undefined} />

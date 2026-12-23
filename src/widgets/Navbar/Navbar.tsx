@@ -76,7 +76,7 @@ export default function Navbar() {
               className="w-7 h-7 sm:w-8 sm:h-8 shrink-0"
               style={{ filter: isDark ? "invert(1)" : undefined }}
             />
-            <span className="text-lg md:text-xl lg:text-2xl font-bold text-primary leading-tight whitespace-nowrap">
+            <span className="text-lg md:text-xl font-bold tracking-tight text-text leading-tight whitespace-nowrap">
               템플릿 테스터
             </span>
           </div>
@@ -113,13 +113,13 @@ export default function Navbar() {
                 <div className="absolute top-full right-0 mt-2 bg-surface rounded-lg shadow-[0_4px_12px_rgba(0,0,0,0.15)] border border-border py-1 px-2 z-dropdown min-w-[120px] whitespace-nowrap">
                   <button
                     onClick={handleMyTemplates}
-                    className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-blue-50 transition-colors rounded-md"
+                    className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-brand-soft transition-colors rounded-md"
                   >
                     내 템플릿
                   </button>
                   <button
                     onClick={handleFriends}
-                    className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-blue-50 transition-colors rounded-md flex items-center justify-between gap-2"
+                    className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-brand-soft transition-colors rounded-md flex items-center justify-between gap-2"
                   >
                     <span>친구</span>
                     {pendingRequestCount > 0 && (
@@ -130,7 +130,7 @@ export default function Navbar() {
                   </button>
                   <button
                     onClick={handleLogout}
-                    className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-blue-50 transition-colors rounded-md"
+                    className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-brand-soft transition-colors rounded-md"
                   >
                     로그아웃
                   </button>

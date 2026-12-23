@@ -21,7 +21,7 @@ export default function DaySolveBadge({ logs }: DaySolveBadgeProps) {
     programmers > 0 && boj > 0
       ? "bg-purple-100 text-purple-700"
       : programmers > 0
-        ? "bg-blue-100 text-primary"
+        ? "bg-brand-soft text-brand-ink"
         : "bg-green-100 text-green-700";
 
   const parts = [

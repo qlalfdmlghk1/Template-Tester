@@ -53,7 +53,7 @@ export default function MobileNavMenu() {
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex items-center w-full min-h-[48px] px-3 text-left text-base rounded-md",
-                      isActive && "bg-[var(--brand-soft)] text-[var(--brand-ink)] font-medium",
+                      isActive && "bg-brand-soft text-brand-ink font-medium",
                       !isActive && (item.comingSoon ? "text-gray-400" : "text-text"),
                     )}
                   >

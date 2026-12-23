@@ -61,7 +61,7 @@ export function AiFieldPreview<Field extends string>({
   }
 
   return (
-    <section className="flex flex-col gap-3 p-3 bg-background border border-blue-300 rounded-sm">
+    <section className="flex flex-col gap-3 p-3 bg-background border border-primary rounded-sm">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h3 className="m-0 text-sm font-semibold text-text">{heading}</h3>
@@ -82,7 +82,7 @@ export function AiFieldPreview<Field extends string>({
               key={field}
               className={cn(
                 "p-2 border rounded-sm transition-colors",
-                checked ? "border-blue-400 bg-surface" : "border-border bg-surface opacity-60",
+                checked ? "border-primary bg-surface" : "border-border bg-surface opacity-60",
               )}
             >
               <AppCheckbox

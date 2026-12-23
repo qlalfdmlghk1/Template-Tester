@@ -23,7 +23,7 @@ interface MonthCalendarProps {
 }
 
 const NAV_BUTTON_CLASS =
-  "w-8 h-8 inline-flex items-center justify-center rounded-md text-textSecondary transition-colors hover:bg-blue-50 hover:text-primary";
+  "w-8 h-8 inline-flex items-center justify-center rounded-md text-textSecondary transition-colors hover:bg-brand-soft hover:text-primary";
 
 /**
  * 도메인 무관 월간 달력 그리드.
@@ -53,7 +53,7 @@ export default function MonthCalendar({
   };
 
   return (
-    <div className="bg-surface border border-border rounded-lg p-3 sm:p-4">
+    <div className="bg-surface border border-border rounded-lg shadow-card p-3 sm:p-4">
       <div className="flex items-center justify-between mb-3">
         <button type="button" onClick={handlePrevious} className={NAV_BUTTON_CLASS} aria-label="이전 달">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -79,7 +79,7 @@ export default function MonthCalendar({
             className={cn(
               "text-center text-xs font-medium py-1",
               index === 0 && "text-error",
-              index === 6 && "text-primary",
+              index === 6 && "text-blue-600",
               index !== 0 && index !== 6 && "text-textSecondary",
             )}
           >
@@ -101,8 +101,8 @@ export default function MonthCalendar({
               aria-pressed={isSelected}
               className={cn(
                 "min-h-[56px] sm:min-h-[72px] p-1 flex flex-col items-center gap-1 rounded-md border transition-colors",
-                "hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-1",
-                isSelected ? "border-primary bg-blue-50" : "border-transparent",
+                "hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1",
+                isSelected ? "border-primary bg-brand-soft" : "border-transparent",
                 !cell.isCurrentMonth && "opacity-40",
               )}
             >
@@ -111,7 +111,7 @@ export default function MonthCalendar({
                   "text-xs sm:text-sm leading-6 w-6 h-6 inline-flex items-center justify-center rounded-full",
                   isToday && "bg-primary text-white font-semibold",
                   !isToday && cell.weekday === 0 && "text-error",
-                  !isToday && cell.weekday === 6 && "text-primary",
+                  !isToday && cell.weekday === 6 && "text-blue-600",
                   !isToday && cell.weekday !== 0 && cell.weekday !== 6 && "text-text",
                 )}
               >

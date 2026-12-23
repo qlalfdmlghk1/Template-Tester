@@ -5,16 +5,16 @@
 @layer base {
   /* ===== Light Theme (default) ===== */
   :root {
-    --color-primary: #3B82F6;
+    --color-primary: var(--brand);
     --color-secondary: #8B5CF6;
     --color-success: #10B981;
     --color-error: #EF4444;
     --color-warning: #F59E0B;
-    --color-background: #F9FAFB;
+    --color-background: #F7F7F9;
     --color-surface: #FFFFFF;
-    --color-text: #1F2937;
-    --color-text-secondary: #6B7280;
-    --color-border: #E5E7EB;
+    --color-text: #18171C;
+    --color-text-secondary: #5E5C66;
+    --color-border: #E6E5EA;
     --color-white: #FFFFFF;
 
     /* Blue */
@@ -54,16 +54,16 @@
     --color-red-900: #7F1D1D;
 
     /* Gray */
-    --color-gray-50: #F9FAFB;
-    --color-gray-100: #F3F4F6;
-    --color-gray-200: #E5E7EB;
-    --color-gray-300: #D1D5DB;
-    --color-gray-400: #9CA3AF;
-    --color-gray-500: #6B7280;
-    --color-gray-600: #4B5563;
-    --color-gray-700: #374151;
-    --color-gray-800: #1F2937;
-    --color-gray-900: #111827;
+    --color-gray-50: #FAFAFB;
+    --color-gray-100: #F2F1F5;
+    --color-gray-200: #E6E5EA;
+    --color-gray-300: #D3D1D9;
+    --color-gray-400: #A09EA8;
+    --color-gray-500: #6D6B76;
+    --color-gray-600: #4E4C56;
+    --color-gray-700: #3A3841;
+    --color-gray-800: #26252C;
+    --color-gray-900: #18171C;
 
     /* Purple */
     --color-purple-50: #FAF5FF;
@@ -98,17 +98,17 @@
 
   /* ===== Dark Theme ===== */
   [data-theme="dark"] {
-    --color-primary: #60A5FA;
+    --color-primary: var(--brand);
     --color-secondary: #A78BFA;
     --color-success: #34D399;
     --color-error: #F87171;
     --color-warning: #FBBF24;
-    --color-background: #0F172A;
-    --color-surface: #1E293B;
-    --color-text: #F1F5F9;
-    --color-text-secondary: #94A3B8;
-    --color-border: #334155;
-    --color-white: #1E293B;
+    --color-background: #131217;
+    --color-surface: #1C1B21;
+    --color-text: #F0EFF3;
+    --color-text-secondary: #A6A4AE;
+    --color-border: #2D2C33;
+    --color-white: #1C1B21;
 
     /* Blue */
     --color-blue-50: #172554;
@@ -147,16 +147,16 @@
     --color-red-900: #FEF2F2;
 
     /* Gray */
-    --color-gray-50: #111827;
-    --color-gray-100: #1F2937;
-    --color-gray-200: #374151;
-    --color-gray-300: #4B5563;
-    --color-gray-400: #6B7280;
-    --color-gray-500: #9CA3AF;
-    --color-gray-600: #D1D5DB;
-    --color-gray-700: #E5E7EB;
-    --color-gray-800: #F3F4F6;
-    --color-gray-900: #F9FAFB;
+    --color-gray-50: #17161B;
+    --color-gray-100: #26252C;
+    --color-gray-200: #2D2C33;
+    --color-gray-300: #45434D;
+    --color-gray-400: #63616B;
+    --color-gray-500: #A6A4AE;
+    --color-gray-600: #C9C7D0;
+    --color-gray-700: #DDDCE2;
+    --color-gray-800: #EAE9EE;
+    --color-gray-900: #F0EFF3;
 
     /* Purple */
     --color-purple-50: #3B0764;
@@ -242,8 +242,8 @@
     @apply m-0 min-h-screen bg-background text-text;
     word-break: normal;
     overflow-wrap: normal;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans",
-      "Droid Sans", "Helvetica Neue", sans-serif;
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -276,9 +276,15 @@ html:root {
   --z-tooltip: theme("zIndex.tooltip");
 }
 
+/* 글꼴 — index.html이 부르는 Pretendard 조각 글꼴(쓰는 글자만 내려받음)의 이름을 DS 글꼴 목록 맨 앞에 둔다. */
+html:root {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui,
+    sans-serif;
+}
+
 /* DS 색 토큰을 프로젝트 색 변수에 연결 — 프로젝트 변수는 다크 모드에서 값이 바뀌어 한 규칙으로 두 테마가 맞춰진다.
    - 회색: DS 기본값(--line-strong #8B8994 등)이 앱 회색보다 진해 DS 요소만 튀었다
-   - 바탕·테두리·글자: 다크에서 DS(#131217 검은 회색)가 앱(#1E293B 남색) 카드 위에 떠 보였다 (모달·입력창·셀렉트)
+   - 바탕·테두리·글자: DS 요소가 앱 카드와 같은 바탕을 쓰게 한다 (모달·입력창·셀렉트)
    - raised·hover: 앱에 같은 단계가 없어 앱 바탕에 글자색을 섞어 "바탕보다 한 단계 뜬" 색을 만든다 (뱃지·탭 숫자·hover)
    [유지: 토큰 통일 전까지] */
 html:root {

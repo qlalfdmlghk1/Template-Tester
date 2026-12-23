@@ -310,10 +310,10 @@ export function PostingPasteDialog({
             onDragLeave={() => setDragging(false)}
             className={cn(
               "flex flex-col items-center gap-1 px-3 py-6 border-2 border-dashed rounded-md transition-colors",
-              "focus:outline-none focus:border-blue-400 focus:bg-blue-50/50",
+              "focus:outline-none focus:border-primary focus:bg-brand-soft",
               dragging
-                ? "border-blue-400 bg-blue-50/50"
-                : "border-border hover:border-blue-300",
+                ? "border-primary bg-brand-soft"
+                : "border-border hover:border-primary",
             )}
           >
             <AppIcon

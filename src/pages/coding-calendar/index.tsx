@@ -106,7 +106,7 @@ export default function CodingCalendar() {
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-surface border border-border rounded-lg px-4 py-3">
+    <div className="bg-surface border border-border rounded-lg shadow-card px-4 py-3">
       <p className="text-xs text-textSecondary m-0">{label}</p>
       <p className="text-lg sm:text-xl font-semibold text-text mt-1 m-0">{value}</p>
     </div>

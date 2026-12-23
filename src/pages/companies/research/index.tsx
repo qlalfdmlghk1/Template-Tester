@@ -78,9 +78,9 @@ export default function CompanyResearch() {
               />
 
               {/* 분류와 지망 등급은 서로 다른 축의 필터다. 같은 간격으로 늘어놓으면
-                  한 줄의 버튼 묶음처럼 보여, 각각 옅은 판 위에 올려 경계를 만든다 */}
+                  한 줄의 버튼 묶음처럼 보여, 알약과 동그라미로 모양을 달리한다 */}
               <div
-                className="flex flex-wrap gap-1.5 p-1 bg-gray-100 rounded-sm"
+                className="flex flex-wrap gap-1.5"
                 role="group"
                 aria-label="기업 분류 필터"
               >
@@ -102,11 +102,11 @@ export default function CompanyResearch() {
                         )
                       }
                       className={cn(
-                        "px-2.5 py-1 text-xs font-medium rounded-sm border transition-colors",
+                        "px-3 py-1.5 text-xs font-medium rounded-full border transition-colors",
                         selected
                           ? cn(
                               COMPANY_CATEGORY_CLASSES[category],
-                              "border-blue-500 ring-1 ring-blue-500",
+                              "border-primary ring-1 ring-primary",
                             )
                           : "bg-surface text-textSecondary border-border hover:border-gray-400",
                       )}
@@ -118,7 +118,7 @@ export default function CompanyResearch() {
               </div>
 
               <div
-                className="flex flex-wrap gap-1.5 p-1 bg-gray-100 rounded-sm"
+                className="flex flex-wrap gap-1.5"
                 role="group"
                 aria-label="지망 등급 필터"
               >
@@ -140,11 +140,11 @@ export default function CompanyResearch() {
                         )
                       }
                       className={cn(
-                        "w-7 py-1 text-xs font-bold rounded-sm border transition-colors",
+                        "w-8 h-8 text-xs font-bold rounded-full border transition-colors",
                         selected
                           ? cn(
                               COMPANY_PREFERENCE_CLASSES[grade],
-                              "border-blue-500 ring-1 ring-blue-500",
+                              "border-primary ring-1 ring-primary",
                             )
                           : "bg-surface text-textSecondary border-border hover:border-gray-400",
                       )}

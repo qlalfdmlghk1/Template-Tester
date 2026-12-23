@@ -52,7 +52,7 @@ export default function DayDetailPanel({
 
   if (!dateKey) {
     return (
-      <aside className="bg-surface border border-border rounded-lg p-5">
+      <aside className="bg-surface border border-border rounded-lg shadow-card p-5">
         <p className="text-sm text-textSecondary m-0">
           달력에서 날짜를 선택하면 그날의 기록을 볼 수 있습니다.
         </p>
@@ -61,7 +61,7 @@ export default function DayDetailPanel({
   }
 
   return (
-    <aside className="bg-surface border border-border rounded-lg p-5 space-y-4">
+    <aside className="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-text m-0">{formatDateLabel(dateKey)}</h3>
         <AppButton
@@ -84,7 +84,7 @@ export default function DayDetailPanel({
                 className={cn(
                   "px-3 py-1.5 text-xs rounded-md border transition-colors",
                   form.platform === platform
-                    ? "border-primary text-primary bg-blue-50 font-medium"
+                    ? "border-primary text-primary bg-brand-soft font-medium"
                     : "border-border text-textSecondary hover:text-text",
                 )}
               >
@@ -179,7 +179,7 @@ export default function DayDetailPanel({
                       className={cn(
                         "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
                         log.platform === "programmers"
-                          ? "bg-blue-100 text-primary"
+                          ? "bg-brand-soft text-brand-ink"
                           : "bg-green-100 text-green-700",
                       )}
                     >

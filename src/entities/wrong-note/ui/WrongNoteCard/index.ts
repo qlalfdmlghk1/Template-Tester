@@ -1,0 +1,1 @@
+export { WrongNoteCard } from "./WrongNoteCard";

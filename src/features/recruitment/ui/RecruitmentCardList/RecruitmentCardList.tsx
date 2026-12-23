@@ -11,7 +11,7 @@ interface RecruitmentCardListProps {
 }
 
 const STATUS_CLASSES: Record<ApplicationStatus, string> = {
-  IN_PROGRESS: "bg-blue-100 text-blue-800",
+  IN_PROGRESS: "bg-brand-soft text-brand-ink",
   REJECTED: "bg-red-100 text-red-800",
   FINAL_PASSED: "bg-green-100 text-green-800",
   NOT_APPLIED: "bg-gray-100 text-gray-600",
@@ -24,14 +24,14 @@ const STATUS_CLASSES: Record<ApplicationStatus, string> = {
  */
 export function RecruitmentCardList({ rows, onSelectRow }: RecruitmentCardListProps) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-3">
       {rows.map(({ application, company, status, currentStage, upcoming }) => (
         <li key={application.id}>
           <button
             type="button"
             onClick={() => onSelectRow(application.id)}
             className={cn(
-              "flex flex-col gap-2 w-full p-3 text-left bg-surface border border-border rounded-md transition-colors hover:bg-blue-50",
+              "flex flex-col gap-3 w-full p-4 text-left bg-surface border border-border rounded-lg shadow-card transition-colors hover:bg-brand-soft",
               status === "NOT_APPLIED" && "opacity-60",
             )}
           >
@@ -46,7 +46,7 @@ export function RecruitmentCardList({ rows, onSelectRow }: RecruitmentCardListPr
                   >
                     {application.jobTag}
                   </span>
-                  <span className="font-medium text-text truncate">
+                  <span className="text-base font-semibold text-text truncate">
                     {company?.name ?? "(삭제된 기업)"}
                   </span>
                 </div>
@@ -67,7 +67,7 @@ export function RecruitmentCardList({ rows, onSelectRow }: RecruitmentCardListPr
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
               <span className="text-xs text-textSecondary">
                 {currentStage ? STAGE_LABELS[currentStage] : "—"}
               </span>

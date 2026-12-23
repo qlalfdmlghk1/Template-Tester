@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { AppIconTile } from "@/shared/ui/atoms/AppIconTile";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTextarea } from "@/shared/ui/atoms/AppTextarea";
@@ -62,7 +63,7 @@ export default function DailySession() {
         {/* 로딩 */}
         {phase === "loading" && (
           <div className="text-center py-20">
-            <div className="text-4xl mb-4">🧠</div>
+            <AppIconTile name="light-bulb" className="mb-4" />
             <p className="text-text font-medium">오늘의 문제를 만들고 있어요...</p>
             <p className="mt-1 text-sm text-textSecondary">AI가 약한 개념 위주로 출제 중입니다.</p>
           </div>
@@ -71,7 +72,7 @@ export default function DailySession() {
         {/* 에러 */}
         {phase === "error" && (
           <div className="text-center py-20">
-            <div className="text-4xl mb-4">⚠️</div>
+            <AppIconTile name="exclamation-triangle" tone="danger" className="mb-4" />
             <p className="text-text font-medium">문제를 불러오지 못했습니다.</p>
             <p className="mt-1 text-sm text-textSecondary">
               잠시 후 다시 시도하거나, 개발 환경이라면 Functions 에뮬레이터가 켜져 있는지 확인해 주세요.
@@ -90,7 +91,7 @@ export default function DailySession() {
         {/* 학습할 개념 없음 */}
         {phase === "empty" && (
           <div className="text-center py-20">
-            <div className="text-4xl mb-4">📭</div>
+            <AppIconTile name="inbox" className="mb-4" />
             <p className="text-text font-medium">오늘 학습할 개념이 없습니다.</p>
             <p className="mt-1 text-sm text-textSecondary">개념을 추가하면 문제가 출제됩니다.</p>
             <div className="mt-6">
@@ -104,7 +105,7 @@ export default function DailySession() {
         {/* 완료 */}
         {phase === "done" && (
           <div className="text-center py-16">
-            <div className="text-5xl mb-4">🎉</div>
+            <AppIconTile name="trophy" className="mb-4" />
             <h2 className="text-xl font-bold text-text">오늘 학습 완료!</h2>
             <p className="mt-2 text-textSecondary">
               총 {total}문제 중 <span className="text-primary font-semibold">{correctCount}개</span> 정답
@@ -132,7 +133,7 @@ export default function DailySession() {
             </div>
 
             {/* 문제 카드 */}
-            <div className="bg-surface border border-border rounded-lg p-5 sm:p-6">
+            <div className="bg-surface border border-border rounded-lg shadow-card p-5 sm:p-6">
               <p className="text-base text-text font-medium whitespace-pre-wrap">{current.question}</p>
 
               {/* 객관식 */}
@@ -150,7 +151,7 @@ export default function DailySession() {
                         onClick={() => setSelectedChoice(choice)}
                         className={cn(
                           "w-full text-left px-4 py-3 text-sm rounded-md border transition-colors",
-                          !revealed && selected && "border-primary bg-blue-50 text-primary",
+                          !revealed && selected && "border-primary bg-brand-soft text-brand-ink",
                           !revealed && !selected && "border-border text-text hover:border-primary",
                           showState && isAnswer && "border-green-500 bg-green-50 text-green-700",
                           revealed && selected && !isAnswer && "border-error bg-red-50 text-error",

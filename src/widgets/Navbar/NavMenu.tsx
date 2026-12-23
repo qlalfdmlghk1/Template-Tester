@@ -152,7 +152,7 @@ export default function NavMenu() {
               aria-expanded={isGroup ? isExpanded : undefined}
               onPointerDown={handleTriggerPointerDown}
               onClick={(event) => (isGroup ? handleGroupTriggerClick(event) : handleNavigate(entry.path))}
-              className={cn(TRIGGER_CLASS, isActive ? "text-primary" : "text-textSecondary")}
+              className={cn(TRIGGER_CLASS, isActive ? "bg-brand-soft text-brand-ink" : "text-textSecondary")}
             >
               {entry.label}
               {isGroup && (
@@ -195,9 +195,9 @@ export default function NavMenu() {
                       role="menuitem"
                       onClick={() => handleNavigate(item.path)}
                       className={cn(
-                        "w-full px-2 sm:px-3 md:px-4 py-2 text-left text-xs sm:text-sm rounded-md transition-colors hover:bg-blue-50 whitespace-nowrap",
+                        "w-full px-2 sm:px-3 md:px-4 py-2 text-left text-xs sm:text-sm rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
                         // 준비 중인 메뉴는 별도 라벨 없이 색만 연하게 두어 구분한다
-                        isItemActive ? "text-primary font-medium" : item.comingSoon ? "text-gray-400" : "text-text",
+                        isItemActive ? "bg-brand-soft text-brand-ink font-medium" : item.comingSoon ? "text-gray-400" : "text-text",
                       )}
                     >
                       {item.label}

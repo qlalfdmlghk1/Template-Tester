@@ -115,7 +115,7 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
                 className={cn(
                   "flex flex-col items-start gap-0.5 px-3 py-2 text-left border rounded-sm transition-colors",
                   selected
-                    ? "border-blue-500 ring-1 ring-blue-500 bg-blue-100"
+                    ? "border-primary ring-1 ring-primary bg-brand-soft"
                     : "bg-surface border-border hover:border-gray-400",
                 )}
               >
@@ -207,7 +207,7 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
             href={info.keyUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-blue-600 underline"
+            className="text-primary underline"
           >
             {info.keyUrlLabel}
           </a>
