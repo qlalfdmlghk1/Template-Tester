@@ -2,25 +2,27 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import { AppSelect } from "@/shared/ui/atoms/AppSelect";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import AppConfirmDialog from "@/shared/ui/molecules/AppConfirmDialog/AppConfirmDialog";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import { useToast } from "@/shared/ui/molecules/AppToast";
+import { cn } from "@/shared/lib/cn";
 import { getTodayKey } from "@/shared/lib/date";
 import type { ExamImport } from "@/entities/exam-note/model/exam-note.type";
-import { getWeakTopics, isDue, isLearned } from "@/features/exam-note/model/schedule";
+import { getForecast, getWeakTopics, groupBySchedule, isDue, isLearned } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { ExamImportDialog } from "@/features/exam-note/ui/ExamImportDialog";
-import { ExamNoteCard } from "@/features/exam-note/ui/ExamNoteCard";
+import { ExamNoteRow } from "@/features/exam-note/ui/ExamNoteRow";
 import { ExamRecordCard } from "@/features/exam-note/ui/ExamRecordCard";
+import { ReviewHero } from "@/features/exam-note/ui/ReviewHero";
+import { WeakTopics } from "@/features/exam-note/ui/WeakTopics";
 
 const STATUS_OPTIONS = [
-  { value: "active", label: "익히는 중" },
-  { value: "wrong", label: "틀린 문제" },
-  { value: "confused", label: "헷갈린 문제" },
-  { value: "learned", label: "익힌 문제" },
+  { value: "active", label: "전체" },
+  { value: "wrong", label: "틀림" },
+  { value: "confused", label: "헷갈림" },
+  { value: "learned", label: "익힘" },
 ];
 
 export default function CsNotes() {
@@ -36,7 +38,6 @@ export default function CsNotes() {
   const todayKey = getTodayKey();
   const dueCount = notes.filter((note) => isDue(note, todayKey)).length;
   const weakTopics = getWeakTopics(notes);
-  const topicOptions = [...new Set(notes.map((note) => note.topic))].sort().map((name) => ({ value: name, label: name }));
   const visibleNotes = notes
     .filter((note) => {
       if (topic && note.topic !== topic) return false;
@@ -44,6 +45,8 @@ export default function CsNotes() {
       return !isLearned(note) && (status === "active" || note.reason === status);
     })
     .sort((a, b) => a.nextReviewDate.localeCompare(b.nextReviewDate) || a.topic.localeCompare(b.topic));
+
+  const groups = groupBySchedule(visibleNotes, todayKey);
 
   const handleImport = async (exam: ExamImport) => {
     const added = await importExam(exam);
@@ -98,49 +101,23 @@ export default function CsNotes() {
         {!isLoading && !hasError && !isEmpty && (
           <>
             <div className="grid lg:grid-cols-[2fr_1fr] gap-3 sm:gap-4">
-              <section
-                aria-label="오늘 다시 풀 문제"
-                className="flex items-center justify-between gap-4 p-5 rounded-lg shadow-card bg-primary text-white"
-              >
-                <div>
-                  <p className="text-sm font-medium">오늘 다시 풀 문제</p>
-                  <p className="mt-1 text-4xl leading-none font-bold tracking-tight tabular-nums">
-                    {dueCount}
-                    <span className="ml-1 text-xl font-semibold">개</span>
-                  </p>
-                </div>
-                {dueCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/theory/review")}
-                    className="shrink-0 min-h-[48px] px-6 text-base font-semibold rounded-md bg-white text-primary hover:opacity-90 transition-opacity"
-                  >
-                    풀기
-                  </button>
-                ) : (
-                  <p className="text-sm">오늘은 다 했어요</p>
-                )}
-              </section>
-
-              <section aria-label="약한 주제" className="p-5 bg-surface border border-border rounded-lg shadow-card">
-                <p className="text-sm font-medium text-textSecondary">약한 주제</p>
-                {weakTopics.length === 0 ? (
-                  <p className="mt-2 text-sm text-text">남은 오답이 없어요.</p>
-                ) : (
-                  <ol className="flex flex-col gap-1.5 mt-2 list-none">
-                    {weakTopics.map(({ name, count }) => (
-                      <li key={name} className="flex justify-between text-sm text-text">
-                        <span className="font-medium">{name}</span>
-                        <span className="text-textSecondary tabular-nums">{count}문제</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </section>
+              <ReviewHero
+                dueCount={dueCount}
+                forecast={getForecast(notes, todayKey)}
+                onStart={() => navigate("/theory/review")}
+              />
+              <WeakTopics
+                topics={weakTopics}
+                selected={topic}
+                onSelect={(next) => {
+                  setTopic(next);
+                  setTab("notes");
+                }}
+              />
             </div>
 
             <AppTabs
-              className="mt-6"
+              className="mt-8"
               ariaLabel="CS 오답 보기"
               items={[
                 { value: "notes", label: "오답", count: notes.length },
@@ -152,30 +129,47 @@ export default function CsNotes() {
 
             {tab === "notes" ? (
               <>
-                <div className="grid grid-cols-2 sm:flex gap-2 mt-4">
-                  <AppSelect
-                    ariaLabel="상태"
-                    options={STATUS_OPTIONS}
-                    value={status}
-                    onChange={(value) => setStatus(value as string)}
-                    className="sm:w-44"
-                  />
-                  <AppSelect
-                    ariaLabel="주제"
-                    options={[{ value: "all", label: "모든 주제" }, ...topicOptions]}
-                    value={topic || "all"}
-                    onChange={(value) => setTopic(value === "all" ? "" : (value as string))}
-                    className="sm:w-44"
-                  />
+                <div role="group" aria-label="상태" className="flex flex-wrap gap-2 mt-4">
+                  {STATUS_OPTIONS.map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={status === value}
+                      onClick={() => setStatus(value)}
+                      className={cn(
+                        "min-h-[40px] px-4 text-sm font-semibold rounded-full transition-colors",
+                        status === value ? "bg-text text-surface" : "bg-surface text-textSecondary shadow-card hover:text-text",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  {topic && (
+                    <button
+                      type="button"
+                      onClick={() => setTopic("")}
+                      aria-label={`${topic} 주제 해제`}
+                      className="min-h-[40px] px-4 text-sm font-semibold rounded-full bg-brand-soft text-brand-ink"
+                    >
+                      {topic} ✕
+                    </button>
+                  )}
                 </div>
-                {visibleNotes.length === 0 ? (
+                {groups.length === 0 ? (
                   <p className="py-12 text-center text-sm text-textSecondary">조건에 맞는 문제가 없어요.</p>
                 ) : (
-                  <ul className="grid lg:grid-cols-2 items-start gap-3 mt-4 list-none">
-                    {visibleNotes.map((note) => (
-                      <ExamNoteCard key={note.id} note={note} todayKey={todayKey} onDelete={() => setDeleteId(note.id)} />
-                    ))}
-                  </ul>
+                  groups.map((group) => (
+                    <section key={group.label} aria-label={group.label} className="mt-6">
+                      <h3 className="px-1 text-base font-bold text-text">
+                        {group.label} <span className="font-semibold text-primary tabular-nums">{group.notes.length}</span>
+                      </h3>
+                      <ul className="mt-2 bg-surface rounded-lg shadow-card overflow-hidden divide-y divide-border list-none">
+                        {group.notes.map((note) => (
+                          <ExamNoteRow key={note.id} note={note} onDelete={() => setDeleteId(note.id)} />
+                        ))}
+                      </ul>
+                    </section>
+                  ))
                 )}
               </>
             ) : (

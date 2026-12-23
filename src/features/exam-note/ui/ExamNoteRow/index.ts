@@ -1,0 +1,1 @@
+export { ExamNoteRow } from "./ExamNoteRow";

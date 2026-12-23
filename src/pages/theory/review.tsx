@@ -10,6 +10,7 @@ import type { ExamNote } from "@/entities/exam-note/model/exam-note.type";
 import { isDue } from "@/features/exam-note/model/schedule";
 import type { ReviewOutcome } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
+import { ScoreRing } from "@/features/exam-note/ui/ScoreRing";
 import { ExamReviewPanel } from "@/features/exam-note/ui/ExamReviewPanel";
 
 export default function CsNotesReview() {
@@ -67,23 +68,30 @@ export default function CsNotesReview() {
 
         {queue && current && (
           <>
-            <div className="h-1.5 mb-4 bg-border rounded-full overflow-hidden">
-              <div className="h-full bg-primary transition-all" style={{ width: `${(index / queue.length) * 100}%` }} />
+            <div className="h-2 mb-5 bg-border rounded-full overflow-hidden">
+              <div
+                className="h-full bg-primary rounded-full transition-all duration-300"
+                style={{ width: `${((index + 1) / queue.length) * 100}%` }}
+              />
             </div>
             <ExamReviewPanel key={current.id} note={current} isSaving={isSaving} onFinish={handleFinish} />
           </>
         )}
 
         {queue && !current && (
-          <div className="px-6 py-12 text-center bg-surface border border-border rounded-lg shadow-card">
-            <AppIconTile name={queue.length > 0 ? "trophy" : "check-circle"} className="mb-4" />
-            <h2 className="text-xl font-bold text-text">
+          <div className="flex flex-col items-center px-6 py-12 text-center bg-surface rounded-lg shadow-card">
+            {queue.length > 0 ? (
+              <ScoreRing correct={correctCount} total={queue.length} size={128} />
+            ) : (
+              <AppIconTile name="check-circle" />
+            )}
+            <h2 className="mt-6 text-2xl font-bold tracking-tight text-text">
               {queue.length > 0 ? `${queue.length}문제 중 ${correctCount}개를 맞혔어요` : "오늘 다시 풀 문제가 없어요"}
             </h2>
             <p className="mt-2 text-sm text-textSecondary">
               {queue.length > correctCount ? "틀린 문제는 내일 다시 나와요." : "다음 복습 날에 다시 만나요."}
             </p>
-            <AppButton className="mt-6" size="lg" onClick={() => navigate("/theory")}>
+            <AppButton fullWidth className="mt-8 sm:max-w-60" size="lg" onClick={() => navigate("/theory")}>
               목록으로
             </AppButton>
           </div>

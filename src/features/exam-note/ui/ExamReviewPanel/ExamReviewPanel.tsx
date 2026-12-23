@@ -1,6 +1,5 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import AppChip from "@/shared/ui/atoms/AppChip/AppChip";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { cn } from "@/shared/lib/cn";
 import { isCorrectAnswer } from "@/entities/exam-note/model/answer";
@@ -26,14 +25,14 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
   return (
     <div className="flex flex-col gap-4">
       <form
-        className="p-5 sm:p-6 bg-surface border border-border rounded-lg shadow-card"
+        className="p-6 sm:p-8 bg-surface rounded-lg shadow-card"
         onSubmit={(event) => {
           event.preventDefault();
           if (answer.trim()) setIsGraded(true);
         }}
       >
-        <AppChip variant="primary">{note.topic}</AppChip>
-        <p className="mt-3 text-lg leading-relaxed font-medium text-text">
+        <p className="text-sm font-semibold text-primary">{note.topic}</p>
+        <p className="mt-2 text-xl leading-relaxed font-bold tracking-tight text-text">
           <EmphasizedText text={note.question} />
         </p>
 
@@ -51,13 +50,13 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
                   aria-pressed={isSelected}
                   onClick={() => setAnswer(choice)}
                   className={cn(
-                    "flex gap-2 w-full min-h-[48px] px-4 py-3 text-left text-base rounded-md border transition-colors",
-                    !isGraded && (isSelected ? "border-primary bg-brand-soft text-brand-ink" : "border-border text-text hover:border-primary"),
+                    "flex items-center gap-3 w-full min-h-[56px] px-4 py-3 text-left text-base font-medium rounded-md border-2 transition-colors",
+                    !isGraded && (isSelected ? "border-primary bg-brand-soft text-brand-ink" : "border-transparent bg-gray-100 text-text hover:border-primary"),
                     isGraded && isAnswer && "border-green-500 bg-green-50 text-green-700",
-                    isGraded && !isAnswer && (isSelected ? "border-error bg-red-50 text-error" : "border-border text-textSecondary"),
+                    isGraded && !isAnswer && (isSelected ? "border-error bg-red-50 text-error" : "border-transparent bg-gray-100 text-textSecondary"),
                   )}
                 >
-                  <span aria-hidden="true">{getChoiceMark(index)}</span>
+                  <span aria-hidden="true" className="opacity-60">{getChoiceMark(index)}</span>
                   {choice}
                 </button>
               );
@@ -78,7 +77,7 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
 
         {isGraded ? (
           <div className="flex flex-col gap-3 mt-5" role="status">
-            <p className={cn("text-lg font-bold", isCorrect ? "text-primary" : "text-error")}>
+            <p className={cn("text-xl font-bold tracking-tight", isCorrect ? "text-primary" : "text-error")}>
               {isCorrect ? "맞았어요" : "아직 틀렸어요"}
             </p>
             <AnswerExplanation note={note} myAnswer={answer} />

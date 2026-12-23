@@ -1,4 +1,4 @@
-import { addDaysToDateKey } from "@/shared/lib/date";
+import { addDaysToDateKey, WEEKDAY_LABELS } from "@/shared/lib/date";
 import { applySM2, DEFAULT_EASE_FACTOR } from "@/entities/daily/model/sm2";
 import { toTextKey } from "@/entities/exam-note/model/examKey";
 import type { ExamImport, ExamNote, ExamNoteReview, ExamRecord } from "@/entities/exam-note/model/exam-note.type";
@@ -67,4 +67,37 @@ export function getWeakTopics(notes: ExamNote[], limit = 3): { name: string; cou
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+export interface DayLoad {
+  dateKey: string;
+  weekday: string;
+  count: number;
+}
+
+/** 오늘부터 며칠 동안 풀 문제 수. 밀린 문제는 오늘에 더한다 */
+export function getForecast(notes: ExamNote[], todayKey: string, days = 7): DayLoad[] {
+  return Array.from({ length: days }, (_, offset) => {
+    const dateKey = addDaysToDateKey(todayKey, offset);
+    return {
+      dateKey,
+      weekday: WEEKDAY_LABELS[new Date(`${dateKey}T00:00:00Z`).getUTCDay()],
+      count: notes.filter((note) => (offset === 0 ? isDue(note, todayKey) : note.nextReviewDate === dateKey)).length,
+    };
+  });
+}
+
+/** 목록을 다시 풀 날 기준으로 묶는다. 빈 묶음은 뺀다 */
+export function groupBySchedule(notes: ExamNote[], todayKey: string): { label: string; notes: ExamNote[] }[] {
+  const tomorrow = addDaysToDateKey(todayKey, 1);
+  const nextWeek = addDaysToDateKey(todayKey, 7);
+  const labelOf = ({ nextReviewDate: date }: ExamNote) => {
+    if (date <= todayKey) return "오늘";
+    if (date === tomorrow) return "내일";
+    return date <= nextWeek ? "일주일 안에" : "나중에";
+  };
+
+  return ["오늘", "내일", "일주일 안에", "나중에"]
+    .map((label) => ({ label, notes: notes.filter((note) => labelOf(note) === label) }))
+    .filter((group) => group.notes.length > 0);
 }

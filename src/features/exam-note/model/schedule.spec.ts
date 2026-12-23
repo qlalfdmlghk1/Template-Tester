@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildExamDocs, getNextReview, getWeakTopics, isDue, isLearned } from "./schedule";
+import { buildExamDocs, getForecast, getNextReview, getWeakTopics, groupBySchedule, isDue, isLearned } from "./schedule";
 import type { ExamImport, ExamQuestion } from "@/entities/exam-note/model/exam-note.type";
 
 const TODAY = "2026-12-24";
@@ -51,5 +51,13 @@ describe("복습 일정", () => {
   it("익힌 문제는 약한 주제에서 뺀다", () => {
     expect(isLearned({ interval: 21 })).toBe(true);
     expect(getWeakTopics([note, { ...note, topic: "정규화", interval: 21 }])).toEqual([{ name: "SQL", count: 1 }]);
+  });
+  it("밀린 문제는 오늘에 더하고 날짜별로 묶는다", () => {
+    const notes = ["2026-12-20", TODAY, "2026-12-25", "2026-12-28", "2027-01-10"].map((nextReviewDate) => ({ ...note, nextReviewDate }));
+    expect(getForecast(notes, TODAY).map((day) => day.count)).toEqual([2, 1, 0, 0, 1, 0, 0]);
+    expect(getForecast(notes, TODAY)[0].weekday).toBe("목");
+    expect(groupBySchedule(notes, TODAY).map((group) => [group.label, group.notes.length])).toEqual([
+      ["오늘", 2], ["내일", 1], ["일주일 안에", 1], ["나중에", 1],
+    ]);
   });
 });
