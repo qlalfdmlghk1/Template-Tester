@@ -4,8 +4,22 @@ import { useAuth } from "@/features/auth/model/useAuth";
 import { logout } from "@/features/auth/api/auth.api";
 import { usePendingRequestCount } from "@/entities/friend/model/usePendingRequestCount";
 import { useTheme } from "@/shared/lib/useTheme";
+import { AppAvatar } from "@/shared/ui/atoms/AppAvatar";
+import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
 import NavMenu from "./NavMenu";
 import MobileNavMenu from "./MobileNavMenu";
+
+const sunIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+  </svg>
+);
+
+const moonIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+  </svg>
+);
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -69,44 +83,19 @@ export default function Navbar() {
           <NavMenu />
         </div>
         <div className="flex shrink-0 sm:shrink items-center gap-1 sm:gap-4">
-          <button
+          <AppIconButton
+            icon={isDark ? sunIcon : moonIcon}
+            label={isDark ? "라이트 모드로 전환" : "다크 모드로 전환"}
+            tooltipPlacement="bottom"
             onClick={toggleTheme}
-            className="p-3 sm:p-2 rounded-md text-textSecondary hover:bg-blue-50 transition-colors"
-            aria-label={isDark ? "라이트 모드로 전환" : "다크 모드로 전환"}
-          >
-            {isDark ? (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-                />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-                />
-              </svg>
-            )}
-          </button>
+          />
           {user && (
             <div className="flex shrink-0 sm:shrink items-center pr-1 sm:pr-0 sm:pl-4 sm:border-l border-border relative" ref={dropdownRef}>
               <div
                 className="flex items-center gap-1 sm:gap-2 min-h-[44px] sm:min-h-0 cursor-pointer hover:opacity-80 transition-opacity relative"
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
               >
-                {user.photoURL && (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || "User"}
-                    className="w-7 h-7 shrink-0 sm:shrink rounded-full"
-                  />
-                )}
+                <AppAvatar src={user.photoURL ?? undefined} name={user.displayName ?? user.email ?? undefined} size="sm" />
                 {!isDropdownOpen && pendingRequestCount > 0 && (
                   <span className="absolute top-0.5 -left-2 sm:-top-1 sm:-left-1 bg-red-500 text-white text-xs min-w-[18px] h-[18px] flex items-center justify-center rounded-full">
                     {pendingRequestCount}
@@ -115,7 +104,7 @@ export default function Navbar() {
                 <span className="hidden sm:block text-xs sm:text-sm text-textSecondary max-w-[100px] truncate">
                   {user.displayName || user.email}
                 </span>
-                <svg className="w-4 h-4 shrink-0 sm:shrink text-textSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="hidden sm:block w-4 h-4 text-textSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>

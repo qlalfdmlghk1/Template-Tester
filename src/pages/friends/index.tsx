@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/model/useAuth";
 import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
+import { AppAvatar } from "@/shared/ui/atoms/AppAvatar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
@@ -120,28 +121,21 @@ export default function Friends() {
                       className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3 hover:border-primary transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        {friend.photoURL ? (
-                          <img
-                            src={friend.photoURL}
-                            alt={friend.displayName || "User"}
-                            className="w-10 h-10 shrink-0 rounded-full"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                            👤
-                          </div>
-                        )}
+                        <AppAvatar src={friend.photoURL ?? undefined} name={friend.displayName ?? undefined} />
                         <div className="min-w-0">
                           <p className="font-medium text-text truncate">{friend.displayName || "이름 없음"}</p>
                           <p className="text-sm text-textSecondary truncate">{friend.email}</p>
                         </div>
                       </div>
-                      <button
+                      <AppButton
+                        variant="ghost"
+                        color="red"
+                        size="sm"
+                        className="shrink-0"
                         onClick={() => handleDeleteFriend(friend.odUserId)}
-                        className="shrink-0 -mr-2 px-2 py-2.5 text-red-500 hover:text-red-600 text-sm"
                       >
                         삭제
-                      </button>
+                      </AppButton>
                     </div>
                   ))}
                 </div>
@@ -171,17 +165,7 @@ export default function Friends() {
                         className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          {request.requesterPhotoURL ? (
-                            <img
-                              src={request.requesterPhotoURL}
-                              alt={request.requesterDisplayName || "User"}
-                              className="w-10 h-10 shrink-0 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                              👤
-                            </div>
-                          )}
+                          <AppAvatar src={request.requesterPhotoURL ?? undefined} name={request.requesterDisplayName ?? undefined} />
                           <div className="min-w-0">
                             <p className="font-medium text-text truncate">{request.requesterDisplayName || "이름 없음"}</p>
                             <p className="text-sm text-textSecondary truncate">{request.requesterEmail}</p>
@@ -218,17 +202,7 @@ export default function Friends() {
                         className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          {request.receiverPhotoURL ? (
-                            <img
-                              src={request.receiverPhotoURL}
-                              alt={request.receiverDisplayName || "User"}
-                              className="w-10 h-10 shrink-0 rounded-full"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                              👤
-                            </div>
-                          )}
+                          <AppAvatar src={request.receiverPhotoURL ?? undefined} name={request.receiverDisplayName ?? undefined} />
                           <div className="min-w-0">
                             <p className="font-medium text-text truncate">{request.receiverDisplayName || "이름 없음"}</p>
                             <p className="text-sm text-textSecondary truncate">{request.receiverEmail}</p>
@@ -275,17 +249,7 @@ export default function Friends() {
                       className="p-4 bg-surface border border-border rounded-lg flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        {searchUser.photoURL ? (
-                          <img
-                            src={searchUser.photoURL}
-                            alt={searchUser.displayName || "User"}
-                            className="w-10 h-10 shrink-0 rounded-full"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                            👤
-                          </div>
-                        )}
+                        <AppAvatar src={searchUser.photoURL ?? undefined} name={searchUser.displayName ?? undefined} />
                         <div className="min-w-0">
                           <p className="font-medium text-text truncate">{searchUser.displayName || "이름 없음"}</p>
                           <p className="text-sm text-textSecondary truncate">{searchUser.email}</p>
