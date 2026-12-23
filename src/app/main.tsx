@@ -7,9 +7,12 @@ import "./styles/index.css";
 // .cds-btn--* 와 specificity가 같아 순서로 결정되기 때문 (index.css의 `html body` 주석 참고)
 import "@choi/ds/styles.css";
 import { AppBrandStyle } from "@choi/ds";
+import { registerServiceWorker } from "./registerServiceWorker";
 import { AuthProvider } from "./providers/AuthProvider";
 import { BRAND_COLOR } from "@/shared/config/brand";
 import { ToastProvider } from "@/shared/ui/molecules/AppToast";
+
+registerServiceWorker();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
