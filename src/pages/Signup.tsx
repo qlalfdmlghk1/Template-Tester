@@ -47,11 +47,9 @@ function Signup() {
     <div className="min-h-screen bg-background flex items-center justify-center px-6">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <span className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-lg bg-surface border border-border shadow-card">
-            <img src="/template-tester.svg" alt="" className="w-10 h-10 dark:invert" />
-          </span>
+          <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
           <h1 className="text-2xl font-bold tracking-tight text-text mb-2">회원가입</h1>
-          <p className="text-textSecondary">Template Tester 계정을 만들어보세요.</p>
+          <p className="text-textSecondary">upsolve 계정을 만들어보세요.</p>
         </div>
 
         <div className="bg-surface p-5 sm:p-8 rounded-lg border border-border shadow-card">

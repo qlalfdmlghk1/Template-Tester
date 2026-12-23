@@ -71,13 +71,12 @@ export default function Navbar() {
         <div className="flex w-full justify-between items-center gap-6">
           <div onClick={() => navigate("/")} className="flex items-center gap-2 shrink-0 cursor-pointer">
             <img
-              src="/template-tester.svg"
-              alt="템플릿 테스터 로고"
+              src="/upsolve.svg"
+              alt=""
               className="w-7 h-7 sm:w-8 sm:h-8 shrink-0"
-              style={{ filter: isDark ? "invert(1)" : undefined }}
             />
-            <span className="text-lg md:text-xl font-bold tracking-tight text-text leading-tight whitespace-nowrap">
-              템플릿 테스터
+            <span className="text-xl md:text-2xl font-bold tracking-[-0.045em] text-text leading-tight whitespace-nowrap">
+              upsolve
             </span>
           </div>
           <NavMenu />

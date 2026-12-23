@@ -59,12 +59,10 @@ function Login() {
     <div className="min-h-screen bg-background flex items-center justify-center px-6">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <span className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-lg bg-surface border border-border shadow-card">
-            <img src="/template-tester.svg" alt="" className="w-10 h-10 dark:invert" />
-          </span>
+          <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
           <h1 className="text-2xl font-bold tracking-tight text-text mb-2">로그인</h1>
           <p className="text-textSecondary">
-            Template Tester를 사용하려면 로그인이 필요합니다.
+            upsolve를 사용하려면 로그인이 필요합니다.
           </p>
         </div>
 
