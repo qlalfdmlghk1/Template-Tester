@@ -26,7 +26,7 @@ export default function MyTemplates() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="내 템플릿 관리" description="등록한 템플릿을 확인하고 수정/삭제할 수 있습니다." />
 
         <div className="mb-6 flex justify-end">
@@ -51,13 +51,13 @@ export default function MyTemplates() {
             {templates.map((template) => (
               <div
                 key={template.id}
-                className="bg-surface p-6 rounded-lg border border-border hover:border-primary transition-colors"
+                className="bg-surface p-4 sm:p-6 rounded-lg border border-border hover:border-primary transition-colors"
               >
-                <div className="flex justify-between items-start">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
                       <h3 className="text-lg font-semibold text-text m-0">{template.title}</h3>
-                      <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded">
+                      <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded whitespace-nowrap">
                         {template.type === "paragraph" ? "줄글형" : "문제형"}
                       </span>
                     </div>
@@ -67,7 +67,7 @@ export default function MyTemplates() {
                     </div>
                   </div>
 
-                  <div className="flex">
+                  <div className="flex shrink-0 justify-end">
                     <AppButton onClick={() => navigate(`/study/${template.id}`)} variant="ghost" size="sm" color="blue">
                       학습하기
                     </AppButton>

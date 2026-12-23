@@ -67,7 +67,7 @@ export default function WrongNoteDetail() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12 text-textSecondary">불러오는 중...</div>
         </div>
       </div>
@@ -78,7 +78,7 @@ export default function WrongNoteDetail() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12">
             <p className="text-textSecondary mb-4">오답노트를 찾을 수 없습니다.</p>
             <AppButton variant="solid" onClick={() => window.history.back()}>
@@ -95,7 +95,7 @@ export default function WrongNoteDetail() {
       <div className="min-h-screen bg-background">
         <Navbar />
 
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <PageHeader title="오답노트 수정" />
 
           <div className="mt-6 space-y-6">
@@ -185,8 +185,8 @@ export default function WrongNoteDetail() {
               </div>
             </div>
 
-            <div className="flex w-full justify-between items-start">
-              <div className="w-[50%]">
+            <div className="flex flex-col sm:flex-row w-full gap-4 sm:justify-between sm:items-start">
+              <div className="w-full sm:w-[50%]">
                 <p id="wrong-note-result-label" className="block text-sm font-medium text-text leading-[30px] mb-2">제출 결과</p>
                 <ToggleButtonGroup
                   ariaLabelledby="wrong-note-result-label"
@@ -195,7 +195,7 @@ export default function WrongNoteDetail() {
                   onChange={(value) => handleInputChange("result", value)}
                 />
               </div>
-              <div className="w-[50%]">
+              <div className="w-full sm:w-[50%]">
                 <p id="wrong-note-tags-label" className="block text-sm font-medium text-text leading-[30px] mb-2">작성 이유 (복수 선택 가능)</p>
                 <ToggleButtonGroup
                   ariaLabelledby="wrong-note-tags-label"
@@ -207,7 +207,7 @@ export default function WrongNoteDetail() {
               </div>
             </div>
 
-            <div className="flex w-full flex-row gap-2">
+            <div className="flex w-full flex-col md:flex-row gap-4 md:gap-2">
               <div className="w-full space-y-3">
                 <label className="block text-sm font-medium text-text leading-[30px]">내 풀이</label>
                 <div className="border border-border rounded-lg p-3 bg-surface">
@@ -328,10 +328,10 @@ export default function WrongNoteDetail() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="오답노트" />
 
-        <div className="mt-6 p-6 bg-surface border border-border rounded-lg space-y-6">
+        <div className="mt-4 sm:mt-6 p-4 sm:p-6 bg-surface border border-border rounded-lg space-y-6">
           <div className="flex justify-between items-start">
             <div className="flex flex-wrap items-center gap-2">
               <AppChip variant="success">{getCategoryLabel(note.category)}</AppChip>
@@ -382,8 +382,8 @@ export default function WrongNoteDetail() {
             <h2 className="text-xl font-semibold text-text">{note.title || "제목 없음"}</h2>
           </div>
 
-          <div className="flex items-start gap-4">
-            <div className="flex-1">
+          <div className="flex flex-col sm:flex-row items-start gap-4">
+            <div className="flex-1 min-w-0">
               <h3 className="text-sm font-medium text-textSecondary mb-1">문제 링크</h3>
               <a
                 href={note.link}
@@ -421,7 +421,7 @@ export default function WrongNoteDetail() {
               <p className="text-text whitespace-pre-wrap">{note.comment}</p>
             </div>
           )}
-          <div className="flex w-full flex-row gap-2">
+          <div className="flex w-full flex-col md:flex-row gap-4 md:gap-2">
             <div className="w-full space-y-3">
               <label className="block text-sm font-medium text-text leading-[30px]">내 풀이</label>
               <div className="border border-border rounded-lg p-3 bg-surface">

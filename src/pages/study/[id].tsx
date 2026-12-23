@@ -29,7 +29,7 @@ export default function StudyPage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12 text-textSecondary">불러오는 중...</div>
         </div>
       </div>
@@ -40,7 +40,7 @@ export default function StudyPage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12">
             <p className="text-textSecondary mb-4">템플릿을 찾을 수 없습니다.</p>
             <AppButton variant="solid" onClick={() => navigate("/templates/my")}>

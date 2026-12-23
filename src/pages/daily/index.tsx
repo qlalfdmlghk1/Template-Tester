@@ -217,7 +217,7 @@ export default function Daily() {
                   </AppButton>
                 </div>
                 <p className="mt-2 text-xs text-textSecondary">
-                  추가한 개념은 오른쪽에서 확인·삭제할 수 있어요.
+                  추가한 개념은 &lsquo;추가한 개념&rsquo; 목록에서 확인·삭제할 수 있어요.
                 </p>
               </div>
 

@@ -1,3 +1,4 @@
+import { cn } from "@/shared/lib/cn";
 import { useDailyStats } from "@/entities/daily/model/useDailyStats";
 import type { ConceptStat } from "@/entities/daily/model/stats";
 
@@ -112,10 +113,12 @@ export function DailyStats() {
         </div>
         <div className="bg-surface border border-border rounded-lg p-5">
           <div className="flex items-end justify-between gap-1 h-36">
-            {stats.history.map((day) => {
+            {stats.history.map((day, index) => {
+              // 좁은 폭에서는 날짜 14개가 다 들어가지 않아 오늘부터 하루 걸러 표시한다
+              const isLabelHiddenOnMobile = (stats.history.length - 1 - index) % 2 !== 0;
               const total = day.correct + day.wrong;
               return (
-                <div key={day.label} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                <div key={day.label} className="flex-1 h-full flex flex-col items-center gap-1 min-w-0">
                   <div
                     className="w-full max-w-[24px] flex flex-col justify-end rounded-sm overflow-hidden"
                     style={{ height: "100%" }}
@@ -134,7 +137,12 @@ export function DailyStats() {
                       </>
                     )}
                   </div>
-                  <span className="text-[10px] text-textSecondary truncate w-full text-center">
+                  <span
+                    className={cn(
+                      "text-[10px] text-textSecondary whitespace-nowrap",
+                      isLabelHiddenOnMobile && "invisible sm:visible",
+                    )}
+                  >
                     {day.label}
                   </span>
                 </div>

@@ -349,3 +349,13 @@ html .cds-badge.app-chip--purple {
   background: var(--color-purple-100);
   color: var(--color-purple-700);
 }
+
+/* iOS Safari는 글자가 16px보다 작은 입력창에 포커스하면 화면을 확대하고 되돌리지 않는다 — 터치 기기의 좁은 폭에서만 16px로 올린다.
+   코드 에디터(Monaco)의 숨은 입력창은 에디터가 크기를 직접 계산하므로 제외한다. */
+@media (max-width: 639px) and (pointer: coarse) {
+  html body input:not([type="checkbox"], [type="radio"]),
+  html body textarea:not(.inputarea),
+  html body select {
+    font-size: 16px;
+  }
+}

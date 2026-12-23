@@ -253,7 +253,7 @@ export function ApplicationFormDialog({
 
         <fieldset className="m-0 p-0 border-0">
           <legend className="mb-1 text-sm font-medium text-text">직무</legend>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {JOB_TAGS.map((tag) => (
               <button
                 key={tag}
@@ -261,7 +261,7 @@ export function ApplicationFormDialog({
                 onClick={() => form.setJobTag(tag)}
                 aria-pressed={tag === form.jobTag}
                 className={cn(
-                  "px-3 py-1.5 text-xs font-medium rounded-sm border transition-colors",
+                  "px-3 py-2.5 sm:py-1.5 text-xs font-medium whitespace-nowrap rounded-sm border transition-colors",
                   JOB_TAG_CLASSES[tag],
                   tag === form.jobTag
                     ? "border-blue-500 ring-1 ring-blue-500"

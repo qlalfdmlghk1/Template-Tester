@@ -135,7 +135,7 @@ export default function NavMenu() {
       ref={containerRef}
       // py/-my 로 히트 영역을 헤더 세로 패딩만큼 넓혀 <nav> 하단까지 닿게 한다.
       // (그 패딩은 부모 것이라, 없으면 트리거 → 패널로 내려가는 도중 닫힌다)
-      className="shrink-0 mr-2 sm:mr-4 py-3 -my-3 sm:py-4 sm:-my-4"
+      className="hidden sm:block shrink-0 mr-4 py-4 -my-4"
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
