@@ -1,0 +1,1 @@
+export { ExamNoteCard } from "./ExamNoteCard";

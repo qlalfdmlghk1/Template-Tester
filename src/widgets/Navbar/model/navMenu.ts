@@ -42,7 +42,7 @@ export const navMenu: NavMenuEntry[] = [
     id: "theory",
     label: "이론 공부",
     items: [
-      { path: "/theory", label: "개념 학습", comingSoon: true },
+      { path: "/theory", label: "CS 오답" },
       { path: "/daily", label: "데일리 학습" },
     ],
   },
