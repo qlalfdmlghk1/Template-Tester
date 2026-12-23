@@ -10,8 +10,10 @@ import { AppBrandStyle } from "@choi/ds";
 import { registerServiceWorker } from "./registerServiceWorker";
 import { AuthProvider } from "./providers/AuthProvider";
 import { BRAND_COLOR } from "@/shared/config/brand";
+import { listenForInstallPrompt } from "@/features/install-app/model/installPrompt";
 import { ToastProvider } from "@/shared/ui/molecules/AppToast";
 
+listenForInstallPrompt();
 registerServiceWorker();
 
 createRoot(document.getElementById("root")!).render(

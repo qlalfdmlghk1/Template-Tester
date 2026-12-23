@@ -2,6 +2,7 @@ import { useState } from "react";
 import { signInWithGoogle, signInWithGithub, signInWithUsername } from "@/features/auth/api/auth.api";
 import { useNavigate, Link } from "react-router-dom";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
+import { InstallAppButton } from "@/features/install-app/ui/InstallAppButton";
 
 function Login() {
   const [loading, setLoading] = useState(false);
@@ -174,6 +175,7 @@ function Login() {
               </Link>
             </p>
           </div>
+          <InstallAppButton fullWidth size="lg" className="mt-6" />
         </div>
       </div>
     </div>

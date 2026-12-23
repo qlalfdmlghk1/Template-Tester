@@ -6,6 +6,7 @@ import { usePendingRequestCount } from "@/entities/friend/model/usePendingReques
 import { useTheme } from "@/shared/lib/useTheme";
 import { AppAvatar } from "@/shared/ui/atoms/AppAvatar";
 import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
+import { InstallAppButton } from "@/features/install-app/ui/InstallAppButton";
 import NavMenu from "./NavMenu";
 import MobileNavMenu from "./MobileNavMenu";
 
@@ -82,6 +83,10 @@ export default function Navbar() {
           <NavMenu />
         </div>
         <div className="flex shrink-0 sm:shrink items-center gap-1 sm:gap-4">
+          {/* 좁은 폭에서는 MobileNavMenu 안에 있다. DS 버튼의 display가 hidden보다 우선해 감싸서 숨긴다 */}
+          <div className="hidden md:block shrink-0">
+            <InstallAppButton />
+          </div>
           <AppIconButton
             icon={isDark ? sunIcon : moonIcon}
             label={isDark ? "라이트 모드로 전환" : "다크 모드로 전환"}
@@ -100,7 +105,7 @@ export default function Navbar() {
                     {pendingRequestCount}
                   </span>
                 )}
-                <span className="hidden sm:block text-xs sm:text-sm text-textSecondary max-w-[100px] truncate">
+                <span className="hidden lg:block text-sm text-textSecondary max-w-[100px] truncate">
                   {user.displayName || user.email}
                 </span>
                 <svg className="hidden sm:block w-4 h-4 text-textSecondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">

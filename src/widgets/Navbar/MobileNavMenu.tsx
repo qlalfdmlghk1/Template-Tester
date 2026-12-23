@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { cn } from "@/shared/lib/cn";
 import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
 import { AppDrawer } from "@/shared/ui/molecules/AppDrawer";
+import { InstallAppButton } from "@/features/install-app/ui/InstallAppButton";
 import { navMenu, isPathActive, getEntryItems } from "./model/navMenu";
 
 const menuIcon = (
@@ -64,6 +65,7 @@ export default function MobileNavMenu() {
             </section>
           ))}
         </nav>
+        <InstallAppButton size="lg" fullWidth className="mt-6" />
       </AppDrawer>
     </div>
   );
