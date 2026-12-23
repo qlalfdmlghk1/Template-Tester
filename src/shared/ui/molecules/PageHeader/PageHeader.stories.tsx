@@ -110,3 +110,11 @@ export const LongTitle: Story = {
       "캠페인의 성과 데이터를 기간별, 매체별로 상세하게 분석할 수 있습니다. 필터를 사용하여 원하는 데이터를 조회하세요.",
   },
 };
+
+export const Compact: Story = {
+  args: {
+    title: "코테 달력",
+    description: "설명을 제목 바로 아래에 붙인다.",
+    compact: true,
+  },
+};

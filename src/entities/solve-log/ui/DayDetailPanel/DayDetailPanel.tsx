@@ -179,7 +179,7 @@ export default function DayDetailPanel({
                       className={cn(
                         "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
                         log.platform === "programmers"
-                          ? "bg-brand-soft text-brand-ink"
+                          ? "bg-blue-100 text-blue-700"
                           : "bg-green-100 text-green-700",
                       )}
                     >
