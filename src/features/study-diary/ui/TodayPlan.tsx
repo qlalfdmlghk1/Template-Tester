@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/shared/lib/cn";
-import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { WEEKDAY_STEPS, WEEKEND_STEP, formatClock, getSessionEnd, getStudyHours, isSessionDone, isWeekend } from "../model/routine";
+import type { DayAvailability, StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
+import { formatClock, getSessionEnd, getStudyHours, isSessionDone, isWeekend } from "../model/routine";
 import type { Task } from "../model/routine";
 import { Mascot } from "./Mascot";
 import type { MascotMood } from "./Mascot";
@@ -15,12 +15,12 @@ interface TodayPlanProps {
   now: number;
   day: StudyDay | undefined;
   availability: DayAvailability;
-  /** 이번 주 평일에 끝낸 할 일 번호 */
-  doneSteps: ReadonlySet<number>;
+  /** 이번 주 평일에 남은 공부 */
+  remaining: TaskKind[];
   /** 시작을 누르지 않았어도 오늘 공부한 흔적이 있는지 */
   isStudied: boolean;
   weekMessage: string;
-  getTask: (step: number) => Task;
+  getTask: (kind: Task["kind"]) => Task;
   onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested">>) => void;
 }
 
@@ -41,8 +41,8 @@ function Hero({ mood, eyebrow, title, detail, children }: { mood: MascotMood; ey
 }
 
 /** 오늘 할 일 하나와 끝낼 시간. 시작하면 남은 시간을 보여준다 */
-export function TodayPlan({ todayKey, now, day, availability, doneSteps, isStudied, weekMessage, getTask, onChange }: TodayPlanProps) {
-  const [pickedStep, setPickedStep] = useState<number | null>(null);
+export function TodayPlan({ todayKey, now, day, availability, remaining, isStudied, weekMessage, getTask, onChange }: TodayPlanProps) {
+  const [pickedKind, setPickedKind] = useState<Task["kind"] | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [wantsMore, setWantsMore] = useState(false);
 
@@ -52,7 +52,7 @@ export function TodayPlan({ todayKey, now, day, availability, doneSteps, isStudi
   const replaceSession = (id: string, next: StudySession[]) => onChange({ sessions: sessions.flatMap((item) => (item.id === id ? next : [item])) });
 
   if (running) {
-    const task = getTask(running.step);
+    const task = getTask(running.kind);
     return (
       <Hero
         mood="focus"
@@ -113,11 +113,10 @@ export function TodayPlan({ todayKey, now, day, availability, doneSteps, isStudi
     );
   }
 
-  const remainingSteps = isWeekend(todayKey) ? [WEEKEND_STEP] : WEEKDAY_STEPS.filter((step) => !doneSteps.has(step));
-  // 넷을 다 끝냈으면 새 문제를 권한다
-  const steps = remainingSteps.length > 0 ? remainingSteps : WEEKDAY_STEPS.slice(-1);
-  const step = pickedStep !== null && steps.includes(pickedStep) ? pickedStep : steps[0];
-  const task = getTask(step);
+  // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 고를 때는 한 번만 보인다
+  const kinds: Task["kind"][] = isWeekend(todayKey) ? ["weekend"] : remaining.length > 0 ? [...new Set(remaining)] : ["new"];
+  const kind = pickedKind !== null && kinds.includes(pickedKind) ? pickedKind : kinds[0];
+  const task = getTask(kind);
   const hours = getStudyHours(todayKey, availability);
   const endsAt = getSessionEnd(todayKey, availability, now);
 
@@ -129,7 +128,7 @@ export function TodayPlan({ todayKey, now, day, availability, doneSteps, isStudi
         ...sessions,
         {
           id: `${now}-${sessions.length}`,
-          step,
+          kind,
           label: task.detail && task.target ? `${task.label}: ${task.detail}` : task.label,
           target: task.target,
           startedAt: now,
@@ -155,23 +154,23 @@ export function TodayPlan({ todayKey, now, day, availability, doneSteps, isStudi
           오늘은 쉬기
         </button>
       )}
-      {steps.length > 1 && (
+      {kinds.length > 1 && (
         <button type="button" aria-expanded={isPicking} className={subButton} onClick={() => setIsPicking((prev) => !prev)}>
           다른 것 하기
         </button>
       )}
-      {isPicking && steps.length > 1 && (
+      {isPicking && kinds.length > 1 && (
         <ul className="basis-full mt-2 list-none">
-          {steps.map((item) => {
+          {kinds.map((item) => {
             const option = getTask(item);
             return (
               <li key={item} className="border-t border-white/25">
                 <button
                   type="button"
-                  aria-pressed={item === step}
-                  className={cn("w-full min-h-[48px] py-2 text-left text-base", item === step && "font-bold")}
+                  aria-pressed={item === kind}
+                  className={cn("w-full min-h-[48px] py-2 text-left text-base", item === kind && "font-bold")}
                   onClick={() => {
-                    setPickedStep(item);
+                    setPickedKind(item);
                     setIsPicking(false);
                   }}
                 >

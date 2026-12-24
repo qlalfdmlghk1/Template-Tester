@@ -11,13 +11,15 @@ import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import { getPracticeQuestions } from "@/entities/company/model/interview";
 import { useCompanies } from "@/entities/company/model/useCompanies";
-import type { DayAvailability, StudyDayPatch } from "@/entities/study-day/model/study-day.type";
+import type { DayAvailability, StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
   getAvailability,
-  getDoneSteps,
+  getDoneKinds,
+  getPlan,
+  getRemainingKinds,
   getRetryNotes,
   getTask,
   getWeekMessage,
@@ -74,7 +76,12 @@ export default function Today() {
 
   const dueCount = notes.filter((note) => isDue(note, calendarKey)).length;
   const weakTopics = getWeakTopics(notes);
+  const plan = getPlan(thisWeek[0], days);
+  const doneKinds = getDoneKinds(thisWeek, daysByDate, solveDates, now);
   const taskSource = {
+    plan,
+    done: doneKinds,
+    csDueCount: dueCount,
     retryNotes: getRetryNotes(wrongNotes, days, thisWeek[0]),
     questions: getPracticeQuestions(companies),
     topics: weakTopics.map((topic) => topic.name),
@@ -101,9 +108,9 @@ export default function Today() {
     }
   };
 
-  const saveWeek = (week: string[], choices: Record<string, DayAvailability>) => {
+  const saveWeek = (week: string[], choices: Record<string, DayAvailability>, nextPlan: TaskKind[]) => {
     setIsEditingWeek(false);
-    week.slice(0, 5).forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], ...(index === 0 && { isWeekChecked: true }) }));
+    week.slice(0, 5).forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
   return (
@@ -169,10 +176,10 @@ export default function Today() {
                     now={now}
                     day={diary}
                     availability={getAvailability(todayKey, daysByDate)}
-                    doneSteps={getDoneSteps(thisWeek, daysByDate, solveDates, now)}
+                    remaining={getRemainingKinds(plan, doneKinds)}
                     isStudied={studied.has(todayKey)}
                     weekMessage={thisWeekMessage}
-                    getTask={(step) => getTask(step, taskSource)}
+                    getTask={(kind) => getTask(kind, taskSource)}
                     onChange={(patch) => save(todayKey, patch)}
                   />
                 )}
@@ -180,11 +187,12 @@ export default function Today() {
                 {isReady && checkWeek && (
                   <WeekCheck
                     key={checkWeek[0]}
-                    title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}에 약속이 있나요?`}
+                    title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}는 어떻게 할까요?`}
                     week={checkWeek}
                     initial={Object.fromEntries(checkWeek.slice(0, 5).map((dateKey) => [dateKey, getAvailability(dateKey, daysByDate)]))}
                     studied={studied}
-                    onSave={(choices) => saveWeek(checkWeek, choices)}
+                    initialPlan={getPlan(checkWeek[0], days)}
+                    onSave={(choices, nextPlan) => saveWeek(checkWeek, choices, nextPlan)}
                     onClose={isEditingWeek ? () => setIsEditingWeek(false) : undefined}
                   />
                 )}

@@ -1,7 +1,7 @@
 import { addDaysToDateKey, getWeekday } from "@/shared/lib/date";
 import type { PracticeQuestion } from "@/entities/company/model/interview";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
-import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
+import type { DayAvailability, StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -13,9 +13,7 @@ const END_GRACE_MS = 10 * MINUTE_MS;
 
 const WEEKDAY_GOAL = 4;
 export const WEEKEND_GOAL = 2;
-export const WEEKEND_STEP = 0;
-const NEW_PROBLEM_STEP = 4;
-export const WEEKDAY_STEPS = [1, 2, 3, NEW_PROBLEM_STEP];
+export const DEFAULT_PLAN: TaskKind[] = ["retry", "cs", "explain", "new"];
 
 type DayMap = ReadonlyMap<string, StudyDay>;
 
@@ -99,15 +97,33 @@ export function getWeekMessage({ goal, filled, remaining, restLeft }: WeekStatus
   return `이번 주에 ${restLeft}일 더 쉴 수 있어요`;
 }
 
-/** 이번 주 평일에 끝낸 할 일 번호. 시작을 누르지 않고 푼 코테는 새 문제 풀기로 친다 */
-export function getDoneSteps(week: string[], days: DayMap, solveDates: ReadonlySet<string>, now: number): Set<number> {
-  const steps = new Set<number>();
-  week.slice(0, 5).forEach((dateKey) => {
-    const sessions = days.get(dateKey)?.sessions ?? [];
-    sessions.filter((session) => isSessionDone(session, now)).forEach((session) => steps.add(session.step));
-    if (sessions.length === 0 && solveDates.has(dateKey)) steps.add(NEW_PROBLEM_STEP);
+/** 그 주에 할 공부. 따로 고르지 않은 주는 가장 최근에 고른 구성을 잇는다 */
+export function getPlan(monday: string, days: StudyDay[]): TaskKind[] {
+  const latest = days.filter((day) => day.plan && day.dateKey <= monday).sort((a, b) => b.dateKey.localeCompare(a.dateKey))[0];
+  return latest?.plan ?? DEFAULT_PLAN;
+}
+
+/** 이번 주 평일에 끝낸 공부. 시작을 누르지 않고 한 코테와 CS 복습도 하나씩 친다 */
+export function getDoneKinds(week: string[], days: DayMap, solveDates: ReadonlySet<string>, now: number): TaskKind[] {
+  return week.slice(0, 5).flatMap((dateKey) => {
+    const day = days.get(dateKey);
+    const sessions = day?.sessions ?? [];
+    if (sessions.length > 0) {
+      return sessions.filter((session) => isSessionDone(session, now)).flatMap(({ kind }) => (kind === "weekend" ? [] : [kind]));
+    }
+    return [...(solveDates.has(dateKey) ? (["new"] as const) : []), ...(day?.csReviewed ? (["cs"] as const) : [])];
   });
-  return steps;
+}
+
+/** 구성에서 끝낸 만큼 뺀 나머지 */
+export function getRemainingKinds(plan: TaskKind[], done: TaskKind[]): TaskKind[] {
+  const left = [...done];
+  return plan.filter((kind) => {
+    const index = left.indexOf(kind);
+    if (index === -1) return true;
+    left.splice(index, 1);
+    return false;
+  });
 }
 
 /** 다시 풀 오답 — 지난 주말에 틀린 것 먼저, 그다음 최근 것. 지난주까지 다시 푼 문제는 뺀다 */
@@ -121,7 +137,7 @@ export function getRetryNotes(notes: WrongNote[], days: StudyDay[], monday: stri
 }
 
 export interface Task {
-  step: number;
+  kind: StudySession["kind"];
   label: string;
   /** 구체적으로 무엇을 할지. 없으면 null */
   detail: string | null;
@@ -130,7 +146,12 @@ export interface Task {
 }
 
 interface TaskSource {
+  plan: TaskKind[];
+  /** 이번 주에 끝낸 공부 — 같은 종류를 두 번 할 때 다음 것을 준다 */
+  done: TaskKind[];
   retryNotes: WrongNote[];
+  /** 오늘 다시 풀 CS 오답 수 */
+  csDueCount: number;
   /** 면접에서 대답 못 해 다시 연습할 질문 */
   questions: PracticeQuestion[];
   /** 약한 주제 순 */
@@ -139,40 +160,49 @@ interface TaskSource {
   monday: string;
 }
 
-/** 할 일 번호를 이번 주에 실제로 풀 문제·개념과 잇는다 */
-export function getTask(step: number, { retryNotes, questions, topics, days, monday }: TaskSource): Task {
-  const newProblem: Task = { step, label: "새 문제 풀기", detail: null, target: null, path: null };
+/** 공부 종류를 이번 주에 실제로 풀 문제·개념과 잇는다 */
+export function getTask(kind: Task["kind"], source: TaskSource): Task {
+  const { plan, done, retryNotes, csDueCount, questions, topics, days, monday } = source;
+  const newProblem: Task = { kind, label: "새 코테 풀기", detail: null, target: null, path: null };
+  const count = (kinds: TaskKind[], target: TaskKind) => kinds.filter((item) => item === target).length;
 
-  if (step === WEEKEND_STEP) return { ...newProblem, label: "시간 재고 2문제 풀기", detail: "틀린 문제는 오답노트에 남겨 두세요" };
-  if (step === 1 || step === 2) {
-    const note = retryNotes[step - 1];
-    if (!note) return { ...newProblem, detail: "다시 풀 오답이 없어요" };
-    return {
-      step,
-      label: step === 1 ? "틀린 문제 다시 풀기" : "틀린 문제 하나 더 풀기",
-      detail: note.title,
-      target: note.id ?? null,
-      path: `/wrong-notes/${note.id}`,
-    };
+  const getRetry = (index: number, note = retryNotes[index]): Task =>
+    note
+      ? { kind, label: "틀린 코테 다시 풀기", detail: note.title, target: note.id ?? null, path: `/wrong-notes/${note.id}` }
+      : { ...newProblem, detail: "다시 풀 오답이 없어요" };
+
+  if (kind === "weekend") return { ...newProblem, label: "시간 재고 2문제 풀기", detail: "틀린 문제는 오답노트에 남겨 두세요" };
+  if (kind === "retry") return getRetry(count(done, "retry"));
+  if (kind === "cs") {
+    // 오늘 풀 CS 오답이 없으면, 다시 풀기로 잡아 둔 것 다음 코테 오답을 준다
+    if (csDueCount === 0) return getRetry(Math.max(count(plan, "retry"), count(done, "retry")));
+    return { kind, label: "CS 오답 풀기", detail: `${csDueCount}문제가 기다리고 있어요`, target: null, path: "/theory/review" };
   }
-  if (step === 3) {
+  if (kind === "explain") {
     // 지난 2주 동안 연습한 질문·개념은 뒤로 미룬다
     const since = addDaysToDateKey(monday, -14);
     const explained = new Set(
       days.filter((day) => day.dateKey >= since && day.dateKey < monday).flatMap((day) => day.sessions.map((session) => session.target)),
     );
-    const question = questions.find((item) => !explained.has(item.id));
-    if (question) {
-      return {
-        step,
-        label: "면접 질문에 1분 동안 답하기",
-        detail: `${question.question} (${question.companyName})`,
-        target: question.id,
-        path: `/companies/research/${question.companyId}`,
-      };
-    }
-    const topic = topics.find((name) => !explained.has(name)) ?? topics[0] ?? null;
-    return { step, label: "개념 하나를 1분 동안 설명하기", detail: topic, target: topic, path: topic && "/theory" };
+    const candidates: Task[] = [
+      ...questions
+        .filter((item) => !explained.has(item.id))
+        .map((item) => ({
+          kind,
+          label: "면접 질문에 1분 동안 답하기",
+          detail: `${item.question} (${item.companyName})`,
+          target: item.id,
+          path: `/companies/research/${item.companyId}`,
+        })),
+      ...[...topics.filter((name) => !explained.has(name)), ...topics.filter((name) => explained.has(name))].map((name) => ({
+        kind,
+        label: "개념 하나를 1분 동안 설명하기",
+        detail: name,
+        target: name,
+        path: "/theory",
+      })),
+    ];
+    return candidates[count(done, "explain")] ?? candidates[0] ?? { ...newProblem, label: "개념 하나를 1분 동안 설명하기" };
   }
   return newProblem;
 }

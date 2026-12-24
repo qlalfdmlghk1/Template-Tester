@@ -1,17 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { getWeek } from "@/shared/lib/date";
 import { createStudyDay } from "@/entities/study-day/model/study-day.type";
-import type { StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
+import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  formatClock, getAvailability, getDoneSteps, getMonthReview, getRetryNotes, getSessionEnd, getTask, getWeekMessage, getWeekStatus, getWeekToCheck,
+  DEFAULT_PLAN, formatClock, getAvailability, getDoneKinds, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getTask, getWeekMessage, getWeekStatus, getWeekToCheck,
 } from "./routine";
 
 // 2026-12-21(월) ~ 12-27(일)
 const [MON, TUE, WED, THU, FRI, SAT] = getWeek("2026-12-21");
 const at = (text: string) => Date.parse(`${text}+09:00`);
 const session = (patch: Partial<StudySession> = {}): StudySession => ({
-  id: "s", step: 1, label: "", target: null, startedAt: at(`${MON}T23:00:00`), endsAt: at(`${TUE}T00:00:00`), endedAt: at(`${TUE}T00:00:00`), ...patch,
+  id: "s", kind: "retry", label: "", target: null, startedAt: at(`${MON}T23:00:00`), endsAt: at(`${TUE}T00:00:00`), endedAt: at(`${TUE}T00:00:00`), ...patch,
 });
 const toMap = (days: StudyDay[]) => new Map(days.map((day) => [day.dateKey, day]));
 const day = (dateKey: string, patch: Partial<StudyDay>) => ({ ...createStudyDay(dateKey), ...patch });
@@ -67,24 +67,43 @@ describe("할 일", () => {
     const days = [day("2026-12-16", { sessions: [session({ target: "푼것" })] })];
     expect(getRetryNotes(notes, days, MON).map((item) => item.id)).toEqual(["토", "최근"]);
   });
+  const source = { plan: DEFAULT_PLAN, done: [] as TaskKind[], retryNotes: [] as WrongNote[], csDueCount: 0, questions: [], topics: [] as string[], days: [] as StudyDay[], monday: MON };
+
   it("다시 풀 오답이 없으면 새 문제를 준다", () => {
-    const source = { retryNotes: [note("하나", "2026-12-19")], questions: [], topics: ["정규화", "SQL"], days: [day("2026-12-17", { sessions: [session({ target: "정규화" })] })], monday: MON };
-    expect(getTask(1, source).detail).toBe("하나");
-    expect(getTask(2, source).label).toBe("새 문제 풀기");
-    expect(getTask(3, source).target).toBe("SQL");
+    const retryNotes = [note("하나", "2026-12-19")];
+    expect(getTask("retry", { ...source, retryNotes }).detail).toBe("하나");
+    expect(getTask("retry", { ...source, retryNotes, done: ["retry"] }).label).toBe("새 코테 풀기");
   });
-  it("면접 질문을 개념보다 먼저 주고, 연습한 질문은 2주 동안 쉰다", () => {
+  it("오늘 풀 CS 오답이 없으면 다시 풀기로 잡힌 것 다음 코테 오답을 준다", () => {
+    const retryNotes = [note("하나", "2026-12-19"), note("둘", "2026-12-18")];
+    expect(getTask("cs", { ...source, retryNotes, csDueCount: 3 })).toMatchObject({ label: "CS 오답 풀기", path: "/theory/review" });
+    expect(getTask("cs", { ...source, retryNotes })).toMatchObject({ kind: "cs", detail: "둘" });
+  });
+  it("면접 질문을 개념보다 먼저, 두 번째에는 다음 것을 주고, 연습한 것은 2주 동안 쉰다", () => {
     const question = { id: "q1", question: "이벤트 루프란?", companyId: "c1", companyName: "가온" };
-    const source = { retryNotes: [], questions: [question], topics: ["SQL"], days: [] as StudyDay[], monday: MON };
-    expect(getTask(3, source)).toMatchObject({ target: "q1", detail: "이벤트 루프란? (가온)", path: "/companies/research/c1" });
-    const days = [day("2026-12-16", { sessions: [session({ target: "q1" })] })];
-    expect(getTask(3, { ...source, days }).target).toBe("SQL");
+    const talk = { ...source, questions: [question], topics: ["정규화", "SQL"] };
+    expect(getTask("explain", talk)).toMatchObject({ target: "q1", detail: "이벤트 루프란? (가온)", path: "/companies/research/c1" });
+    expect(getTask("explain", { ...talk, done: ["explain"] }).target).toBe("정규화");
+    const days = [day("2026-12-16", { sessions: [session({ target: "q1" })] }), day("2026-12-17", { sessions: [session({ target: "정규화" })] })];
+    expect(getTask("explain", { ...talk, days }).target).toBe("SQL");
   });
-  it("끝낸 번호만 세고, 시작 없이 푼 코테는 새 문제로 친다", () => {
-    const days = [day(MON, { sessions: [session()] }), day(TUE, { sessions: [session({ step: 2, endedAt: null, endsAt: at(`${WED}T00:00:00`) })] })];
-    const steps = (now: string) => [...getDoneSteps(getWeek(MON), toMap(days), new Set([MON, WED]), at(now))].sort();
-    expect(steps(`${TUE}T23:30:00`)).toEqual([1, 4]);
-    expect(steps(`${WED}T00:00:00`)).toEqual([1, 2, 4]);
+  it("끝낸 것만 세고, 시작 없이 한 코테와 CS 복습도 하나씩 친다", () => {
+    const days = [
+      day(MON, { sessions: [session()] }),
+      day(TUE, { sessions: [session({ kind: "explain", endedAt: null, endsAt: at(`${WED}T00:00:00`) })] }),
+      day(WED, { csReviewed: 5 }),
+    ];
+    const kinds = (now: string) => getDoneKinds(getWeek(MON), toMap(days), new Set([MON, WED]), at(now));
+    expect(kinds(`${TUE}T23:30:00`)).toEqual(["retry", "new", "cs"]);
+    expect(kinds(`${WED}T00:00:00`)).toEqual(["retry", "explain", "new", "cs"]);
+  });
+  it("구성에서 끝낸 만큼만 뺀다", () => {
+    expect(getRemainingKinds(["cs", "new", "cs"], ["cs", "retry"])).toEqual(["new", "cs"]);
+  });
+  it("고르지 않은 주는 가장 최근 구성을 잇고, 다음 주 구성은 이번 주에 쓰지 않는다", () => {
+    const days = [day("2026-12-07", { plan: ["new"] }), day("2026-12-14", { plan: ["cs", "cs"] }), day("2026-12-28", { plan: ["explain"] })];
+    expect(getPlan(MON, days)).toEqual(["cs", "cs"]);
+    expect(getPlan(MON, [])).toEqual(DEFAULT_PLAN);
   });
 });
 

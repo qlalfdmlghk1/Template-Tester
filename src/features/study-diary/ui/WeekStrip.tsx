@@ -82,7 +82,7 @@ export function WeekStrip({ selected, todayKey, studied, status, message, isOff,
           <p className="text-sm font-semibold text-text">{message}</p>
           {onEditWeek && (
             <button type="button" onClick={onEditWeek} className="shrink-0 min-h-[40px] text-sm font-semibold text-primary">
-              약속 바꾸기
+              이번 주 바꾸기
             </button>
           )}
         </div>
