@@ -7,7 +7,7 @@ import {
   getMonthMatrix,
   getPreviousMonth,
   getNextMonth,
-  calculateStreak,
+  getStudyDateKey, getWeek,
 } from "./date";
 
 describe("toKstDateKey", () => {
@@ -132,38 +132,16 @@ describe("getPreviousMonth / getNextMonth", () => {
   });
 });
 
-describe("calculateStreak", () => {
-  it("기록이 없으면 0이어야 한다", () => {
-    expect(calculateStreak([], "2026-07-26")).toBe(0);
+describe("공부 날짜", () => {
+  it("새벽 5시 전은 전날로 본다", () => {
+    expect(getStudyDateKey(new Date("2026-12-26T01:00:00+09:00"))).toBe("2026-12-25");
+    expect(getStudyDateKey(new Date("2026-12-26T04:59:00+09:00"))).toBe("2026-12-25");
+    expect(getStudyDateKey(new Date("2026-12-26T05:00:00+09:00"))).toBe("2026-12-26");
   });
 
-  it("오늘부터 연속된 날을 세야 한다", () => {
-    const keys = ["2026-07-26", "2026-07-25", "2026-07-24"];
-    expect(calculateStreak(keys, "2026-07-26")).toBe(3);
-  });
-
-  it("오늘 기록이 없어도 어제까지 이어졌으면 그 연속을 유지해야 한다", () => {
-    const keys = ["2026-07-25", "2026-07-24"];
-    expect(calculateStreak(keys, "2026-07-26")).toBe(2);
-  });
-
-  it("그저께까지만 있으면 연속이 끊긴 것으로 봐야 한다", () => {
-    const keys = ["2026-07-24", "2026-07-23"];
-    expect(calculateStreak(keys, "2026-07-26")).toBe(0);
-  });
-
-  it("중간에 빈 날이 있으면 거기서 멈춰야 한다", () => {
-    const keys = ["2026-07-26", "2026-07-25", "2026-07-23", "2026-07-22"];
-    expect(calculateStreak(keys, "2026-07-26")).toBe(2);
-  });
-
-  it("같은 날 기록이 여러 개여도 하루로 세야 한다", () => {
-    const keys = ["2026-07-26", "2026-07-26", "2026-07-25"];
-    expect(calculateStreak(keys, "2026-07-26")).toBe(2);
-  });
-
-  it("월 경계를 넘어 이어져야 한다", () => {
-    const keys = ["2026-07-01", "2026-06-30", "2026-06-29"];
-    expect(calculateStreak(keys, "2026-07-01")).toBe(3);
+  it("한 주는 월요일에 시작한다", () => {
+    expect(getWeek("2026-12-25")).toEqual(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
+    expect(getWeek("2026-12-27")[0]).toBe("2026-12-21");
+    expect(getWeek("2026-12-28")[0]).toBe("2026-12-28");
   });
 });

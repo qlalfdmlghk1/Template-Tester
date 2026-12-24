@@ -1,6 +1,7 @@
 import { collection, doc, getDocs, increment, query, setDoc, where } from "firebase/firestore";
 import { auth, db } from "@/shared/api/firebase";
-import type { StudyDay } from "../model/study-day.type";
+import { createStudyDay } from "../model/study-day.type";
+import type { StudyDay, StudyDayPatch } from "../model/study-day.type";
 
 const STUDY_DAYS = "studyDays";
 
@@ -19,17 +20,12 @@ function mergeDay(dateKey: string, data: object): Promise<void> {
 export async function getStudyDays(): Promise<StudyDay[]> {
   const snapshot = await getDocs(query(collection(db, STUDY_DAYS), where("userId", "==", requireUserId())));
   return snapshot.docs.map((item) => {
-    const data = item.data();
-    return {
-      dateKey: data.dateKey as string,
-      todos: (data.todos ?? []) as StudyDay["todos"],
-      memo: (data.memo ?? "") as string,
-      csReviewed: (data.csReviewed ?? 0) as number,
-    };
+    const data = item.data() as Partial<StudyDay> & Pick<StudyDay, "dateKey">;
+    return { ...createStudyDay(data.dateKey), ...data };
   });
 }
 
-export function saveStudyDay(dateKey: string, patch: Partial<Pick<StudyDay, "todos" | "memo">>): Promise<void> {
+export function saveStudyDay(dateKey: string, patch: StudyDayPatch): Promise<void> {
   return mergeDay(dateKey, patch);
 }
 

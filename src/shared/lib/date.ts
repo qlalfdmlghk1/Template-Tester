@@ -97,24 +97,21 @@ export function getNextMonth(year: number, month: number): { year: number; month
   return month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
 }
 
-/**
- * 연속 학습일 수.
- *
- * 오늘 기록이 없어도 어제까지 이어졌다면 그 연속은 살아 있는 것으로 본다
- * (오늘 아직 안 푼 것뿐이므로). 그저께까지만 있으면 0.
- */
-export function calculateStreak(dateKeys: Iterable<string>, todayKey: string = getTodayKey()): number {
-  const keySet = new Set(dateKeys);
-  if (keySet.size === 0) return 0;
+/** 새벽 공부를 전날로 치는 경계 — 새벽 5시 전은 전날이다 */
+const STUDY_DAY_START_MS = 5 * 60 * 60 * 1000;
 
-  let cursor = keySet.has(todayKey) ? todayKey : addDaysToDateKey(todayKey, -1);
-  if (!keySet.has(cursor)) return 0;
+/** 공부 기준 날짜 키. 자정을 넘겨 시작한 공부도 전날 기록으로 본다 */
+export function getStudyDateKey(value: Date = new Date()): string {
+  return toKstDateKey(new Date(value.getTime() - STUDY_DAY_START_MS));
+}
 
-  let streak = 0;
-  while (keySet.has(cursor)) {
-    streak++;
-    cursor = addDaysToDateKey(cursor, -1);
-  }
+/** 0(일) ~ 6(토) */
+export function getWeekday(dateKey: string): number {
+  return new Date(`${dateKey}T00:00:00Z`).getUTCDay();
+}
 
-  return streak;
+/** 그 날짜가 든 주의 월요일부터 일요일까지 */
+export function getWeek(dateKey: string): string[] {
+  const monday = addDaysToDateKey(dateKey, -((getWeekday(dateKey) + 6) % 7));
+  return Array.from({ length: 7 }, (_, index) => addDaysToDateKey(monday, index));
 }

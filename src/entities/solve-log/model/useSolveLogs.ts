@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { calculateStreak, getTodayKey } from "@/shared/lib/date";
 import {
   getSolveLogs,
   saveManualSolveLog,
@@ -15,17 +14,10 @@ export interface SolveLogStats {
   total: number;
   /** 기록이 있는 날 수 */
   activeDays: number;
-  /** 연속 학습일 */
-  streak: number;
 }
 
-/**
- * 풀이 기록 목록 + 달력 렌더링에 필요한 파생 값.
- *
- * @param todayKey 연속 학습일 계산 기준일. 호출부가 자정 롤오버를 감지해 넘기면
- *   달력의 '오늘' 표시와 통계가 같은 날짜를 가리킨다.
- */
-export function useSolveLogs(todayKey: string = getTodayKey()) {
+/** 풀이 기록 목록 + 달력 렌더링에 필요한 파생 값 */
+export function useSolveLogs() {
   const [logs, setLogs] = useState<SolveLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +73,8 @@ export function useSolveLogs(todayKey: string = getTodayKey()) {
     return {
       total: logs.length,
       activeDays: new Set(dateKeys).size,
-      streak: calculateStreak(dateKeys, todayKey),
     };
-  }, [logs, todayKey]);
+  }, [logs]);
 
   // 쓰기 실패는 삼키지 않고 호출부로 던진다. UI가 사용자에게 알려야 하기 때문이다.
   // (권한 거부·오프라인일 때 "버튼이 안 먹는다"로 보이는 것을 막는다)

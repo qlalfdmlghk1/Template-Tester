@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getTodayKey } from "@/shared/lib/date";
+import { getStudyDateKey, getTodayKey } from "@/shared/lib/date";
 import {
   deleteExamNote,
   getExamNotes,
@@ -54,7 +54,7 @@ export function useExamNotes() {
     const review = getNextReview(note, outcome, getTodayKey());
     await updateExamNoteReview(note.id, review);
     // 다이어리 기록은 덤이다 — 실패해도 복습 결과는 이미 저장됐으므로 막지 않는다
-    countCsReview(getTodayKey()).catch((error) => console.error("복습 수 기록 실패:", error));
+    countCsReview(getStudyDateKey()).catch((error) => console.error("복습 수 기록 실패:", error));
     setNotes((prev) => prev.map((item) => (item.id === note.id ? { ...item, ...review } : item)));
     return review.nextReviewDate;
   }, []);

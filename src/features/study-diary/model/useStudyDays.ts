@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getStudyDays, saveStudyDay } from "@/entities/study-day/api/studyDay.api";
-import type { StudyDay } from "@/entities/study-day/model/study-day.type";
-
-type DiaryPatch = Partial<Pick<StudyDay, "todos" | "memo">>;
+import { createStudyDay } from "@/entities/study-day/model/study-day.type";
+import type { StudyDay, StudyDayPatch } from "@/entities/study-day/model/study-day.type";
 
 /** 날짜별 할 일과 메모 */
 export function useStudyDays() {
@@ -23,11 +22,11 @@ export function useStudyDays() {
   const daysByDate = useMemo(() => new Map(days.map((day) => [day.dateKey, day])), [days]);
 
   /** 화면에 먼저 반영하고 저장한다. 실패하면 되돌리고 던진다 */
-  const updateDay = useCallback(async (dateKey: string, patch: DiaryPatch) => {
+  const updateDay = useCallback(async (dateKey: string, patch: StudyDayPatch) => {
     let before: StudyDay | undefined;
     setDays((prev) => {
       before = prev.find((day) => day.dateKey === dateKey);
-      const next = { ...(before ?? { dateKey, todos: [], memo: "", csReviewed: 0 }), ...patch };
+      const next = { ...(before ?? createStudyDay(dateKey)), ...patch };
       return [...prev.filter((day) => day.dateKey !== dateKey), next];
     });
 

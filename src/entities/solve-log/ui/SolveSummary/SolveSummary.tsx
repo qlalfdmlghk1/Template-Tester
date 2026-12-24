@@ -1,12 +1,10 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { AppIconTile } from "@/shared/ui/atoms/AppIconTile";
 import { cn } from "@/shared/lib/cn";
-import { WEEKDAY_LABELS, addDaysToDateKey } from "@/shared/lib/date";
+import { WEEKDAY_LABELS, getWeek, getWeekday } from "@/shared/lib/date";
 
 interface SolveSummaryProps {
   todayKey: string;
-  /** 연속 학습일 (오늘 아직 안 풀었어도 어제까지 이어졌으면 살아 있다) */
-  streak: number;
   total: number;
   /** 달력에 보이는 달의 풀이 수 */
   monthCount: number;
@@ -15,39 +13,32 @@ interface SolveSummaryProps {
   isLoading?: boolean;
 }
 
-function getStreakMessage(streak: number, solvedToday: boolean): string {
-  if (streak === 0) return "오늘 한 문제로 시작해 보세요";
-  return solvedToday ? "오늘도 풀었어요" : `오늘 풀면 ${streak + 1}일째예요`;
-}
-
-/** 코테 달력 위의 요약 — 연속 학습을 메인 색으로 앞세우고 최근 7일을 함께 보여준다 */
-export function SolveSummary({ todayKey, streak, total, monthCount, hasLog, isLoading = false }: SolveSummaryProps) {
-  const recentDays = Array.from({ length: 7 }, (_, index) => {
-    const dateKey = addDaysToDateKey(todayKey, index - 6);
-    return {
-      dateKey,
-      weekday: WEEKDAY_LABELS[new Date(`${dateKey}T00:00:00Z`).getUTCDay()],
-      solved: hasLog(dateKey),
-    };
-  });
+/** 코테 달력 위의 요약 — 쉬는 날이 있어도 괜찮도록 연속 기록 대신 이번 주에 푼 날을 앞세운다 */
+export function SolveSummary({ todayKey, total, monthCount, hasLog, isLoading = false }: SolveSummaryProps) {
+  const week = getWeek(todayKey).map((dateKey) => ({
+    dateKey,
+    weekday: WEEKDAY_LABELS[getWeekday(dateKey)],
+    solved: hasLog(dateKey),
+  }));
+  const solvedDays = week.filter(({ solved }) => solved).length;
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-[2fr_1fr_1fr] gap-3 sm:gap-4 mb-4">
       <section
-        aria-label="연속 학습"
+        aria-label="이번 주 풀이"
         className="col-span-2 lg:col-span-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-lg shadow-card bg-primary text-white"
       >
         <div>
-          <p className="text-sm font-medium">연속 학습</p>
+          <p className="text-sm font-medium">이번 주에 푼 날</p>
           <p className="mt-1 text-4xl leading-none font-bold tracking-tight tabular-nums">
-            {isLoading ? "–" : streak}
+            {isLoading ? "–" : solvedDays}
             <span className="ml-1 text-xl font-semibold">일</span>
           </p>
-          <p className="mt-2 text-sm">{isLoading ? "기록을 불러오는 중이에요" : getStreakMessage(streak, hasLog(todayKey))}</p>
+          <p className="mt-2 text-sm">{isLoading ? "기록을 불러오는 중이에요" : hasLog(todayKey) ? "오늘도 풀었어요" : "한 문제부터 시작해 보세요"}</p>
         </div>
 
-        <ol aria-label="최근 7일" className="flex justify-between sm:justify-start sm:gap-2 list-none">
-          {recentDays.map(({ dateKey, weekday, solved }) => {
+        <ol aria-label="이번 주" className="flex justify-between sm:justify-start sm:gap-2 list-none">
+          {week.map(({ dateKey, weekday, solved }) => {
             const isToday = dateKey === todayKey;
 
             return (

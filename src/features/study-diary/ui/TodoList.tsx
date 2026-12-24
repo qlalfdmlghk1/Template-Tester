@@ -7,8 +7,6 @@ import type { StudyTodo } from "@/entities/study-day/model/study-day.type";
 
 interface TodoListProps {
   todos: StudyTodo[];
-  /** 어제 못 끝낸 할 일 */
-  leftovers: StudyTodo[];
   onChange: (todos: StudyTodo[]) => void;
 }
 
@@ -17,7 +15,7 @@ function createTodo(text: string): StudyTodo {
 }
 
 /** 직접 적는 할 일 */
-export function TodoList({ todos, leftovers, onChange }: TodoListProps) {
+export function TodoList({ todos, onChange }: TodoListProps) {
   const [text, setText] = useState("");
 
   return (
@@ -74,16 +72,6 @@ export function TodoList({ todos, leftovers, onChange }: TodoListProps) {
           추가
         </AppButton>
       </form>
-
-      {leftovers.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onChange([...todos, ...leftovers.map((todo) => createTodo(todo.text))])}
-          className="mt-3 min-h-[40px] text-sm font-semibold text-primary"
-        >
-          어제 못 한 {leftovers.length}개 가져오기
-        </button>
-      )}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export interface NavMenuGroup {
 export type NavMenuEntry = NavMenuLink | NavMenuGroup;
 
 export const navMenu: NavMenuEntry[] = [
-  { id: "today", label: "오늘", path: "/today" },
+  { id: "today", label: "Daily", path: "/today" },
   {
     id: "coding-test",
     label: "코딩테스트",
