@@ -51,11 +51,11 @@ export function useCompanyForm(companyId?: string) {
         } else {
           await addCompany(input);
         }
-        showToast(companyId ? "기업 정보를 수정했습니다." : "기업을 추가했습니다.");
+        showToast(companyId ? "기업 정보를 수정했어요." : "기업을 추가했어요.");
         goBack();
       } catch (cause) {
         console.error("기업 저장 실패:", cause);
-        showToast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", "error");
+        showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
       } finally {
         setSaving(false);
       }

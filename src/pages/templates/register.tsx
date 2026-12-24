@@ -47,7 +47,7 @@ export default function TemplateRegistration() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title={isEditMode ? "템플릿 수정" : "템플릿 등록"}
-          description={isEditMode ? "등록한 템플릿을 수정합니다." : "나만의 템플릿을 등록하고 연습해보세요."}
+          description={isEditMode ? "등록한 템플릿을 수정해요." : "나만의 템플릿을 등록하고 연습해보세요."}
         />
 
         <div className="bg-surface p-6 rounded-lg border border-border mb-6">
@@ -133,9 +133,9 @@ export default function TemplateRegistration() {
           <h4 className="text-sm font-semibold text-text mb-2">입력 가이드</h4>
           <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
             <li>템플릿 제목은 간결하고 명확하게 작성해주세요.</li>
-            <li>정답 내용은 나중에 테스트할 때 기준이 되는 정답입니다.</li>
-            <li>채점 시 주석, 띄어쓰기, 줄 바꿈은 무시됩니다.</li>
-            <li>문제형은 "1. 첫 번째 답", "2. 두 번째 답" 형식으로 입력하면 좋습니다.</li>
+            <li>정답 내용은 나중에 테스트할 때 기준이 되는 정답이에요.</li>
+            <li>채점 시 주석, 띄어쓰기, 줄 바꿈은 무시돼요.</li>
+            <li>문제형은 "1. 첫 번째 답", "2. 두 번째 답" 형식으로 입력하면 좋아요.</li>
           </ul>
         </div>
       </div>

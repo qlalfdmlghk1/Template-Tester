@@ -257,7 +257,7 @@ export default function WrongNotes() {
             ) : notes.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="아직 작성한 오답노트가 없습니다."
+                title="아직 작성한 오답노트가 없어요."
                 description="오답노트를 작성하고 학습 기록을 관리해보세요."
                 buttonText="첫 오답노트 작성하기"
                 buttonIcon={null}
@@ -266,7 +266,7 @@ export default function WrongNotes() {
             ) : filteredNotes.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="필터 조건에 맞는 오답노트가 없습니다."
+                title="필터 조건에 맞는 오답노트가 없어요."
                 description="검색 조건 변경 후 다시 시도해 주세요."
                 buttonText="필터 초기화"
                 onAction={clearFilters}
@@ -415,8 +415,8 @@ export default function WrongNotes() {
             ) : friendList.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="아직 친구가 없습니다."
-                description="친구를 추가하면 공유된 오답노트를 볼 수 있습니다."
+                title="아직 친구가 없어요."
+                description="친구를 추가하면 공유된 오답노트를 볼 수 있어요."
                 buttonText="친구 추가하러 가기"
                 buttonIcon={null}
                 onAction={() => navigate("/friends")}
@@ -424,12 +424,12 @@ export default function WrongNotes() {
             ) : friendNotes.length === 0 ? (
               <div className="text-center py-12">
                 <AppIconTile name="document-text" className="mb-4" />
-                <p className="text-textSecondary">친구들이 공유한 오답노트가 없습니다.</p>
+                <p className="text-textSecondary">친구들이 공유한 오답노트가 없어요.</p>
               </div>
             ) : filteredFriendNotes.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="필터 조건에 맞는 오답노트가 없습니다."
+                title="필터 조건에 맞는 오답노트가 없어요."
                 description="검색 조건 변경 후 다시 시도해 주세요."
                 buttonText="필터 초기화"
                 onAction={() => {

@@ -37,7 +37,7 @@ export function ReviewHero({ dueCount, forecast, onStart }: ReviewHeroProps) {
           <button
             type="button"
             onClick={onStart}
-            className="w-full sm:w-44 min-h-[52px] px-6 text-base font-bold rounded-md bg-white text-primary active:scale-[0.98] transition-transform"
+            className="w-full sm:w-44 min-h-[52px] px-6 text-base font-bold rounded-full bg-white text-primary active:scale-[0.98] transition-transform"
           >
             지금 풀기
           </button>

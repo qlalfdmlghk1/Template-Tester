@@ -74,7 +74,7 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
   const runSync = useCallback(
     async (repo: RepoRef, since: Date | null): Promise<SyncResult> => {
       const user = auth.currentUser;
-      if (!user) throw new Error("로그인이 필요합니다.");
+      if (!user) throw new Error("로그인이 필요해요.");
 
       // 다음 증분 동기화의 기준은 fetch를 "시작하기 전" 시각이어야 한다.
       // 완료 시각으로 찍으면 fetch가 도는 동안 올라온 커밋이 이번 결과에도 없고
@@ -96,7 +96,7 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
       // 같은 풀이가 두 건으로 남고, ID가 달라 이후 동기화로도 합쳐지지 않는다.
       // 손상이 영구적이므로 저장하지 않고 실패시킨다.
       if (treePaths.length === 0 && commitResult.commits.length > 0) {
-        throw new Error("저장소 파일 목록을 읽지 못했습니다. 잠시 후 다시 시도해주세요.");
+        throw new Error("저장소 파일 목록을 읽지 못했어요. 잠시 후 다시 시도해주세요.");
       }
 
       const logs = toSolveLogs({ userId: user.uid, commits: commitResult.commits, treePaths });
@@ -129,7 +129,7 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
     }
 
     console.error("동기화 실패:", cause);
-    setError(cause instanceof Error ? cause.message : "동기화에 실패했습니다.");
+    setError(cause instanceof Error ? cause.message : "동기화에 실패했어요.");
   }, []);
 
   /**
@@ -176,7 +176,7 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
       if (isRunningRef.current) return false;
 
       if (!settings?.repoOwner || !settings?.repoName) {
-        setError("연결된 저장소가 없습니다.");
+        setError("연결된 저장소가 없어요.");
         return false;
       }
 

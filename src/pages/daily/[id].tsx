@@ -65,7 +65,7 @@ export default function DailySession() {
           <div className="text-center py-20">
             <AppIconTile name="light-bulb" className="mb-4" />
             <p className="text-text font-medium">오늘의 문제를 만들고 있어요...</p>
-            <p className="mt-1 text-sm text-textSecondary">AI가 약한 개념 위주로 출제 중입니다.</p>
+            <p className="mt-1 text-sm text-textSecondary">AI가 약한 개념 위주로 출제 중이에요.</p>
           </div>
         )}
 
@@ -73,7 +73,7 @@ export default function DailySession() {
         {phase === "error" && (
           <div className="text-center py-20">
             <AppIconTile name="exclamation-triangle" tone="danger" className="mb-4" />
-            <p className="text-text font-medium">문제를 불러오지 못했습니다.</p>
+            <p className="text-text font-medium">문제를 불러오지 못했어요.</p>
             <p className="mt-1 text-sm text-textSecondary">
               잠시 후 다시 시도하거나, 개발 환경이라면 Functions 에뮬레이터가 켜져 있는지 확인해 주세요.
             </p>
@@ -92,8 +92,8 @@ export default function DailySession() {
         {phase === "empty" && (
           <div className="text-center py-20">
             <AppIconTile name="inbox" className="mb-4" />
-            <p className="text-text font-medium">오늘 학습할 개념이 없습니다.</p>
-            <p className="mt-1 text-sm text-textSecondary">개념을 추가하면 문제가 출제됩니다.</p>
+            <p className="text-text font-medium">오늘 학습할 개념이 없어요.</p>
+            <p className="mt-1 text-sm text-textSecondary">개념을 추가하면 문제가 출제돼요.</p>
             <div className="mt-6">
               <AppButton variant="solid" size="md" onClick={() => navigate("/daily")}>
                 주제 관리로
@@ -111,7 +111,7 @@ export default function DailySession() {
               총 {total}문제 중 <span className="text-primary font-semibold">{correctCount}개</span> 정답
             </p>
             <p className="mt-1 text-sm text-textSecondary">
-              틀린 개념은 더 자주, 맞힌 개념은 복습 간격이 늘어나 다시 출제됩니다.
+              틀린 개념은 더 자주, 맞힌 개념은 복습 간격이 늘어나 다시 출제돼요.
             </p>
             <div className="mt-8">
               <AppButton variant="solid" size="lg" onClick={() => navigate("/daily")}>

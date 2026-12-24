@@ -43,7 +43,7 @@ export default function StudyPage() {
         <Navbar />
         <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12">
-            <p className="text-textSecondary mb-4">템플릿을 찾을 수 없습니다.</p>
+            <p className="text-textSecondary mb-4">템플릿을 찾을 수 없어요.</p>
             <AppButton variant="solid" onClick={() => navigate("/templates/my")}>
               내 템플릿으로 돌아가기
             </AppButton>
@@ -60,7 +60,7 @@ export default function StudyPage() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="코드 학습"
-          description="등록한 코드를 보면서 학습할 수 있습니다."
+          description="등록한 코드를 보면서 학습할 수 있어요."
           actions={
             <AppButton
               variant="ghost"
@@ -120,7 +120,7 @@ export default function StudyPage() {
           <div className="border border-border rounded-md overflow-hidden bg-[#1e1e1e] py-12">
             <div className="text-center text-gray-400">
               <AppIconTile name="lock-closed" className="mb-3" />
-              <p className="text-sm m-0">코드가 숨겨져 있습니다.</p>
+              <p className="text-sm m-0">코드가 숨겨져 있어요.</p>
               <p className="text-xs text-gray-500 mt-1 m-0">"전체 보기" 또는 "라인별 힌트"를 눌러 코드를 확인하세요.</p>
             </div>
           </div>

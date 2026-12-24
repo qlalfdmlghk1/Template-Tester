@@ -26,7 +26,7 @@ export function useWrongNoteList() {
       setNotes((prev) => prev.filter((n) => n.id !== noteId));
     } catch (error) {
       console.error("삭제 실패:", error);
-      alert("삭제에 실패했습니다.");
+      alert("삭제에 실패했어요.");
     }
   };
 

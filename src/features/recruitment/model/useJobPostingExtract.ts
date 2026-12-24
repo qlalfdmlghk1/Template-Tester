@@ -127,7 +127,7 @@ export function useJobPostingExtract({
           setError(cause.message);
           setErrorKind(cause.kind);
         } else {
-          setError("공고를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          setError("공고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
           setErrorKind("unknown");
         }
 

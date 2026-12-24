@@ -50,7 +50,7 @@ export function useManualLogForm({ dateKey, onSubmit }: UseManualLogFormOptions)
     } catch (cause) {
       // 실패했으면 입력값을 지우지 않는다 — 사용자가 다시 타이핑하지 않아도 되게
       console.error("수동 기록 저장 실패:", cause);
-      setError("기록을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.");
+      setError("기록을 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {
       setIsSubmitting(false);
     }

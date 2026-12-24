@@ -184,7 +184,7 @@ describe("useWrongNoteDetail", () => {
         await result.current.handleDelete();
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("삭제에 실패했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("삭제에 실패했어요.");
     });
   });
 
@@ -267,7 +267,7 @@ describe("useWrongNoteDetail", () => {
         result.current.handleSaveSuccess();
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("수정되었습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("수정되었어요.");
       expect(mockNavigate).toHaveBeenCalledWith("/wrong-notes");
     });
   });

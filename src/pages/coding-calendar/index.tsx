@@ -49,7 +49,7 @@ export default function CodingCalendar() {
         <PageHeader
           title="코테 달력"
           compact
-          description="BaekjoonHub가 GitHub에 남긴 풀이 커밋을 읽어 훈련 일지를 자동으로 채웁니다."
+          description="BaekjoonHub가 GitHub에 남긴 풀이 커밋을 읽어 훈련 일지를 자동으로 채워요."
         />
 
         <SolveSummary

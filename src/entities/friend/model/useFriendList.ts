@@ -29,12 +29,12 @@ export function useFriendList() {
       const status = await getFriendshipStatus(friendUserId);
       if (status?.id) {
         await deleteFriendship(status.id);
-        alert("친구를 삭제했습니다.");
+        alert("친구를 삭제했어요.");
         loadFriendList();
       }
     } catch (error) {
       console.error("친구 삭제 실패:", error);
-      alert("친구 삭제에 실패했습니다.");
+      alert("친구 삭제에 실패했어요.");
     }
   };
 

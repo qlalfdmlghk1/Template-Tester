@@ -49,7 +49,7 @@ export function useXlsxImport({ companies, onDone }: UseXlsxImportOptions) {
       setRows([]);
       setResearchRows([]);
       setSelectedIds(new Set());
-      setError("파일을 읽지 못했습니다. xlsx 파일이 맞는지 확인해 주세요.");
+      setError("파일을 읽지 못했어요. xlsx 파일이 맞는지 확인해 주세요.");
     } finally {
       setIsReading(false);
     }

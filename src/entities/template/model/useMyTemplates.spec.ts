@@ -83,7 +83,7 @@ describe("useMyTemplates", () => {
       });
 
       expect(mockAlert).toHaveBeenCalledWith(
-        "템플릿을 불러오는데 실패했습니다.",
+        "템플릿을 불러오는데 실패했어요.",
       );
       expect(result.current.isLoading).toBe(false);
     });
@@ -128,7 +128,7 @@ describe("useMyTemplates", () => {
       });
 
       expect(mockDeleteUserTemplate).toHaveBeenCalledWith("1");
-      expect(mockAlert).toHaveBeenCalledWith("템플릿이 삭제되었습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("템플릿이 삭제되었어요.");
     });
 
     it("삭제 실패 시 에러 alert을 표시해야 한다", async () => {
@@ -141,7 +141,7 @@ describe("useMyTemplates", () => {
         await result.current.handleDelete("1", "버블 정렬");
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("템플릿 삭제에 실패했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("템플릿 삭제에 실패했어요.");
     });
   });
 });

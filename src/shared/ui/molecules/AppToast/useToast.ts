@@ -7,7 +7,7 @@ export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
 
   if (!context) {
-    throw new Error("useToast 는 ToastProvider 안에서만 사용할 수 있습니다.");
+    throw new Error("useToast 는 ToastProvider 안에서만 사용할 수 있어요.");
   }
 
   return context;

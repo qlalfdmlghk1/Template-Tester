@@ -47,7 +47,7 @@ export function CompanyResearchEditor({
 
         <PageHeader
           title={isEdit ? "기업 정보 수정" : "기업 추가"}
-          description="자소서·면접에서 인용할 조사 내용을 항목별로 남겨두는 화면입니다."
+          description="자소서·면접에서 인용할 조사 내용을 항목별로 남겨두는 화면이에요."
           actions={
             // 삭제는 목록이 아니라 여기에 둔다 — 되돌릴 수 없는 동작이라 한 단계 안쪽에서
             form.company ? (
@@ -74,8 +74,8 @@ export function CompanyResearchEditor({
         ) : form.notFound ? (
           <AppFallback
             type="empty"
-            title="기업을 찾을 수 없습니다."
-            description="이미 삭제됐거나 주소가 잘못됐습니다."
+            title="기업을 찾을 수 없어요."
+            description="이미 삭제됐거나 주소가 잘못됐어요."
             buttonText="목록으로"
             buttonIcon={null}
             onAction={form.cancel}
@@ -94,7 +94,7 @@ export function CompanyResearchEditor({
         open={remove.target !== null}
         danger
         title="기업을 삭제할까요?"
-        description={`"${remove.target?.name ?? ""}" 의 조사 내용이 사라집니다.`}
+        description={`"${remove.target?.name ?? ""}" 의 조사 내용이 사라져요.`}
         confirmText="삭제"
         loading={remove.deleting}
         onConfirm={remove.confirm}
@@ -106,7 +106,7 @@ export function CompanyResearchEditor({
             onChange={(event) => remove.setCascade(event.target.checked)}
             className="w-full px-3 py-2 bg-gray-100 rounded-sm"
             label={`이 기업의 지원 건 ${remove.applicationCount}건도 함께 삭제`}
-            description="체크하지 않으면 지원 건은 남지만 기업 정보가 끊겨 「(삭제된 기업)」으로 표시됩니다."
+            description="체크하지 않으면 지원 건은 남지만 기업 정보가 끊겨 「(삭제된 기업)」으로 표시돼요."
           />
         )}
       </AppConfirmDialog>

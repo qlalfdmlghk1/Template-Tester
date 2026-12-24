@@ -94,9 +94,9 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
       }
     >
       <p className="m-0 text-sm text-textSecondary">
-        AI 자동 조사는 본인의 API 키로 동작합니다. 키는{" "}
+        AI 자동 조사는 본인의 API 키로 동작해요. 키는{" "}
         <strong className="font-semibold text-text">이 브라우저에만 저장</strong>되며 서버로
-        전송되지 않습니다. 사용료도 본인 계정에 청구됩니다.
+        전송되지 않아요. 사용료도 본인 계정에 청구돼요.
       </p>
 
       <fieldset className="m-0 p-0 border-0">
@@ -137,17 +137,17 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
       {provider === "anthropic" && (
         <p className="m-0 p-3 text-sm text-yellow-800 bg-yellow-100 border border-yellow-300 rounded-sm">
           <strong className="font-semibold">
-            Claude는 크레딧이 충전된 계정에서만 사용할 수 있습니다.
+            Claude는 크레딧이 충전된 계정에서만 사용할 수 있어요.
           </strong>{" "}
-          키를 발급해도 Plans &amp; Billing에서 충전하지 않으면 조사가 실패합니다. Claude
-          구독(Pro·Max)은 API와 별개 결제라 잔액이 채워지지 않습니다.
+          키를 발급해도 Plans &amp; Billing에서 충전하지 않으면 조사가 실패해요. Claude
+          구독(Pro·Max)은 API와 별개 결제라 잔액이 채워지지 않아요.
         </p>
       )}
 
       {provider === "gemini" && (
         <p className="m-0 p-3 text-sm text-textSecondary bg-background border border-border rounded-sm">
-          무료 사용량으로 쓸 수 있습니다. 하루 호출 한도가 있어, 넘기면 다음 날 다시
-          시도해야 합니다.
+          무료 사용량으로 쓸 수 있어요. 하루 호출 한도가 있어, 넘기면 다음 날 다시
+          시도해야 해요.
         </p>
       )}
 
@@ -155,7 +155,7 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
         <div className="flex items-center justify-between gap-3 p-3 bg-green-100 border border-green-300 rounded-sm">
           <div className="min-w-0">
             <p className="m-0 text-sm font-medium text-text">
-              {info.label} 키가 저장되어 있습니다
+              {info.label} 키가 저장되어 있어요
             </p>
             <p className="m-0 mt-0.5 text-xs text-textSecondary font-mono truncate">
               {maskedApiKey}
@@ -173,7 +173,7 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
         </div>
       ) : (
         <p className="m-0 p-3 text-sm text-textSecondary bg-background border border-border rounded-sm">
-          {info.label} 키가 없습니다. AI 조사를 쓰려면 키를 입력해 주세요.
+          {info.label} 키가 없어요. AI 조사를 쓰려면 키를 입력해 주세요.
         </p>
       )}
 
@@ -195,7 +195,7 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
         />
         {formatWarning && (
           <p className="m-0 mt-1 text-xs text-red-600">
-            Claude 키는 보통 <code>sk-ant-</code> 로 시작합니다. 그래도 저장할 수 있습니다.
+            Claude 키는 보통 <code>sk-ant-</code> 로 시작해요. 그래도 저장할 수 있어요.
           </p>
         )}
       </div>
@@ -214,7 +214,7 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
         </p>
         <p className="m-0">
           콘솔에서 <strong className="font-semibold">지출 한도</strong>를 걸어두면 예상 밖의
-          요금을 막을 수 있습니다.
+          요금을 막을 수 있어요.
         </p>
       </div>
     </AppModal>

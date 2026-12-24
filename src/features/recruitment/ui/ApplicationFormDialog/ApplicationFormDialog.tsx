@@ -172,7 +172,7 @@ export function ApplicationFormDialog({
           />
           {form.isEdit && (
             <p className="m-0 mt-1 text-xs text-textSecondary">
-              기업은 바꿀 수 없습니다. 다른 기업이면 새 지원 건으로 추가하세요.
+              기업은 바꿀 수 없어요. 다른 기업이면 새 지원 건으로 추가하세요.
             </p>
           )}
         </div>
@@ -223,11 +223,11 @@ export function ApplicationFormDialog({
             id="posting-title"
             value={form.postingTitle}
             onChange={(event) => form.setPostingTitle(event.target.value)}
-            placeholder="같은 기업에 여러 번 지원할 때 구분합니다 (예: 2026 상반기 수시)"
+            placeholder="같은 기업에 여러 번 지원할 때 구분해요 (예: 2026 상반기 수시)"
             size="sm"
           />
           <p className="m-0 mt-1 text-xs text-textSecondary">
-            비워두면 이 건이 속한 반기로 채워집니다.
+            비워두면 이 건이 속한 반기로 채워져요.
           </p>
         </div>
 
@@ -247,7 +247,7 @@ export function ApplicationFormDialog({
             size="sm"
           />
           <p className="m-0 mt-1 text-xs text-textSecondary">
-            공고마다 따로 저장됩니다. 비워두면 기업에 등록된 링크를 대신 보여줍니다.
+            공고마다 따로 저장돼요. 비워두면 기업에 등록된 링크를 대신 보여줘요.
           </p>
         </div>
 
@@ -287,7 +287,7 @@ export function ApplicationFormDialog({
             min={0}
             value={form.headcount}
             onChange={(event) => form.setHeadcount(event.target.value)}
-            placeholder="비워두면 미정으로 표시됩니다"
+            placeholder="비워두면 미정으로 표시돼요"
             size="sm"
           />
         </div>
@@ -306,7 +306,7 @@ export function ApplicationFormDialog({
               id="not-applied"
               value={form.notAppliedReason}
               onChange={(event) => form.setNotAppliedReason(event.target.value)}
-              placeholder="입력하면 미지원으로 분류되어 합격률에서 제외됩니다"
+              placeholder="입력하면 미지원으로 분류되어 합격률에서 제외돼요"
               size="sm"
             />
           </div>
@@ -331,7 +331,7 @@ export function ApplicationFormDialog({
           <legend className="mb-1 text-sm font-medium text-text">
             모집 요강{" "}
             <span className="text-xs font-normal text-textSecondary">
-              (공고에서 채우거나 직접 적습니다)
+              (공고에서 채우거나 직접 적어요)
             </span>
           </legend>
 
@@ -358,8 +358,8 @@ export function ApplicationFormDialog({
 
           {form.extractedAt && (
             <p className="m-0 mt-1 text-xs text-textSecondary">
-              공고에서 채운 내용입니다. 자격 요건의 숫자는 공고 원문과 대조하는 걸
-              권합니다.
+              공고에서 채운 내용이에요. 자격 요건의 숫자는 공고 원문과 대조하는 걸
+              권해요.
             </p>
           )}
         </fieldset>
@@ -367,7 +367,7 @@ export function ApplicationFormDialog({
         {form.schedules.length > 0 && (
           <section className="flex flex-col gap-1 p-2 bg-brand-soft border border-primary rounded-sm">
             <p className="m-0 text-xs font-semibold text-text">
-              공고에서 찾은 전형 일정 — 저장 시 함께 반영됩니다
+              공고에서 찾은 전형 일정 — 저장 시 함께 반영돼요
             </p>
             <ul className="flex flex-col gap-0.5 m-0 p-0 list-none">
               {form.schedules.map((draft) => (

@@ -46,7 +46,7 @@ export default function DayDetailPanel({
       await onRemoveLog(log.id);
     } catch (cause) {
       console.error("기록 삭제 실패:", cause);
-      setRemoveError("기록을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.");
+      setRemoveError("기록을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.");
     }
   };
 
@@ -54,7 +54,7 @@ export default function DayDetailPanel({
     return (
       <aside className="bg-surface border border-border rounded-lg shadow-card p-5">
         <p className="text-sm text-textSecondary m-0">
-          달력에서 날짜를 선택하면 그날의 기록을 볼 수 있습니다.
+          달력에서 날짜를 선택하면 그날의 기록을 볼 수 있어요.
         </p>
       </aside>
     );
@@ -167,7 +167,7 @@ export default function DayDetailPanel({
       )}
 
       {logs.length === 0 ? (
-        <p className="text-sm text-textSecondary m-0">이 날의 기록이 없습니다.</p>
+        <p className="text-sm text-textSecondary m-0">이 날의 기록이 없어요.</p>
       ) : (
         <ul className="space-y-2 list-none p-0 m-0">
           {logs.map((log) => (

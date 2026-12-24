@@ -22,12 +22,12 @@ function Signup() {
     }
 
     if (password !== passwordConfirm) {
-      setError("비밀번호가 일치하지 않습니다.");
+      setError("비밀번호가 일치하지 않아요.");
       return;
     }
 
     if (password.length < 6) {
-      setError("비밀번호는 최소 6자 이상이어야 합니다.");
+      setError("비밀번호는 최소 6자 이상이어야 해요.");
       return;
     }
 
@@ -37,14 +37,14 @@ function Signup() {
       await signUpWithUsername(username, password, displayName || username);
       navigate("/");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "회원가입에 실패했습니다.");
+      setError(error instanceof Error ? error.message : "회원가입에 실패했어요.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-6">
+    <div className="min-h-screen bg-background flex items-center justify-center px-6 py-10">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
@@ -85,7 +85,7 @@ function Signup() {
                   placeholder="닉네임을 입력하세요"
                   disabled={loading}
                 />
-                <p className="mt-1 text-xs text-textSecondary">입력하지 않으면 아이디가 닉네임으로 사용됩니다.</p>
+                <p className="mt-1 text-xs text-textSecondary">입력하지 않으면 아이디가 닉네임으로 사용돼요.</p>
               </div>
 
               <div>
@@ -119,7 +119,7 @@ function Signup() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full px-6 py-3 bg-primary text-white rounded-md font-medium hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-6 py-3 bg-primary text-white rounded-full font-bold hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? "가입 중..." : "회원가입"}
               </button>

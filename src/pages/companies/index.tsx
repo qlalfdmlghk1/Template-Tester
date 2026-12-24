@@ -32,7 +32,7 @@ export default function Companies() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="지원 현황"
-          description="지원한 공고를 전형 단계별로 관리합니다."
+          description="지원한 공고를 전형 단계별로 관리해요."
           actions={
             // ml-auto 로 넓은 폭에서는 종전처럼 오른쪽 끝에 붙이고,
             // 좁은 폭에서는 flex-wrap 으로 버튼이 줄을 넘긴다.
@@ -59,7 +59,7 @@ export default function Companies() {
         ) : page.isEmpty ? (
           <AppFallback
             type="empty"
-            title="아직 등록된 지원 건이 없습니다."
+            title="아직 등록된 지원 건이 없어요."
             description="관리하던 시트를 가져오거나, 지원 건을 직접 추가해 시작하세요."
             buttonText="시트 가져오기"
             buttonIcon={null}
@@ -79,7 +79,7 @@ export default function Companies() {
             {page.rows.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="조건에 맞는 지원 건이 없습니다."
+                title="조건에 맞는 지원 건이 없어요."
                 description="검색어나 반기 선택, 필터를 바꿔보세요."
                 onAction={page.resetFilter}
               />
@@ -181,7 +181,7 @@ export default function Companies() {
         open={page.resetOpen}
         danger
         title="채용 데이터를 모두 삭제할까요?"
-        description={`지원 건 ${page.totalCount}건과 등록된 기업 ${page.companies.length}건이 전부 사라집니다.\n전형 진행 기록도 함께 지워지며 되돌릴 수 없습니다.`}
+        description={`지원 건 ${page.totalCount}건과 등록된 기업 ${page.companies.length}건이 전부 사라져요.\n전형 진행 기록도 함께 지워지며 되돌릴 수 없어요.`}
         confirmText="전부 삭제"
         loading={page.saving}
         onConfirm={page.confirmResetAll}
@@ -192,7 +192,7 @@ export default function Companies() {
         open={page.deleteTarget !== null}
         danger
         title="지원 건을 삭제할까요?"
-        description="전형 진행 기록도 함께 사라지며 되돌릴 수 없습니다."
+        description="전형 진행 기록도 함께 사라지며 되돌릴 수 없어요."
         confirmText="삭제"
         loading={page.saving}
         onConfirm={page.confirmDelete}

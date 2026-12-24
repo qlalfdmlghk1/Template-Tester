@@ -61,7 +61,7 @@ describe("AppConfirmDialog (DS 어댑터)", () => {
 
   it("description과 children을 함께 그린다", () => {
     render(
-      <AppConfirmDialog open title="기업을 삭제할까요?" description="조사 내용이 사라집니다." onConfirm={vi.fn()} onCancel={vi.fn()}>
+      <AppConfirmDialog open title="기업을 삭제할까요?" description="조사 내용이 사라져요." onConfirm={vi.fn()} onCancel={vi.fn()}>
         <label>
           <input type="checkbox" />
           지원 건도 함께 삭제
@@ -69,7 +69,7 @@ describe("AppConfirmDialog (DS 어댑터)", () => {
       </AppConfirmDialog>,
     );
 
-    expect(screen.getByText("조사 내용이 사라집니다.")).toBeInTheDocument();
+    expect(screen.getByText("조사 내용이 사라져요.")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "지원 건도 함께 삭제" })).toBeInTheDocument();
   });
 });

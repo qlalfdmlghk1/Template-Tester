@@ -16,7 +16,7 @@ export function useConceptRecommend() {
       return await recommendConcepts(subject);
     } catch (err) {
       console.error("개념 추천 실패:", err);
-      setError("개념 추천에 실패했습니다. 잠시 후 다시 시도해주세요.");
+      setError("개념 추천에 실패했어요. 잠시 후 다시 시도해주세요.");
       return [];
     } finally {
       setIsRecommending(false);

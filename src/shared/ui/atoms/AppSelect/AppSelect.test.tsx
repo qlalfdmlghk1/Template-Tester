@@ -67,10 +67,10 @@ describe("AppSelect (DS 어댑터)", () => {
 
   it("state가 error이고 hint가 있으면 문구를 보여주고 aria-invalid를 단다", () => {
     render(
-      <AppSelect options={monthOptions} state="error" hint="필수 항목입니다." placeholder="월 선택" onChange={vi.fn()} />,
+      <AppSelect options={monthOptions} state="error" hint="필수 항목이에요." placeholder="월 선택" onChange={vi.fn()} />,
     );
 
-    expect(screen.getByText("필수 항목입니다.")).toBeInTheDocument();
+    expect(screen.getByText("필수 항목이에요.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "월 선택" })).toHaveAttribute("aria-invalid", "true");
   });
   it("ariaLabel은 트리거 이름이 되어 값을 고른 뒤에도 '이름, 현재 값'으로 읽힌다", () => {

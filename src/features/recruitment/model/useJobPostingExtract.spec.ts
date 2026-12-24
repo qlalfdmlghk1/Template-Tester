@@ -83,7 +83,7 @@ describe("useJobPostingExtract", () => {
 
   it("공고를 못 읽으면 폴백을 유도할 수 있게 종류를 남겨야 한다", async () => {
     extractPostingMock.mockRejectedValue(
-      new PostingExtractError("공고 페이지를 읽지 못했습니다.", "fetchBlocked"),
+      new PostingExtractError("공고 페이지를 읽지 못했어요.", "fetchBlocked"),
     );
 
     const { result } = renderHook(() => useJobPostingExtract(OPTIONS));
@@ -94,7 +94,7 @@ describe("useJobPostingExtract", () => {
 
     await waitFor(() => {
       expect(result.current.errorKind).toBe("fetchBlocked");
-      expect(result.current.error).toContain("읽지 못했습니다");
+      expect(result.current.error).toContain("읽지 못했어요");
     });
   });
 
@@ -164,7 +164,7 @@ describe("useJobPostingExtract", () => {
 
   it("닫으면 결과와 에러가 모두 지워져야 한다", async () => {
     extractPostingMock.mockRejectedValue(
-      new PostingExtractError("공고 페이지를 읽지 못했습니다.", "fetchBlocked"),
+      new PostingExtractError("공고 페이지를 읽지 못했어요.", "fetchBlocked"),
     );
 
     const { result } = renderHook(() => useJobPostingExtract(OPTIONS));

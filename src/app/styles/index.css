@@ -1,3 +1,25 @@
+/* 둥근 글꼴 — 쓰는 굵기 세 가지만 받는다. 이 글꼴은 같은 굵기라도 가늘어 보여 700에 한 단계 굵은 파일을 쓴다. 없는 글자는 Pretendard가 채운다 */
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,11 +32,11 @@
     --color-success: #10B981;
     --color-error: #EF4444;
     --color-warning: #F59E0B;
-    --color-background: #F7F7F9;
+    --color-background: #EFF7F5;
     --color-surface: #FFFFFF;
-    --color-text: #18171C;
-    --color-text-secondary: #5E5C66;
-    --color-border: #E6E5EA;
+    --color-text: #17302C;
+    --color-text-secondary: #506661;
+    --color-border: #DCE9E5;
     --color-white: #FFFFFF;
 
     /* Blue */
@@ -54,16 +76,16 @@
     --color-red-900: #7F1D1D;
 
     /* Gray */
-    --color-gray-50: #FAFAFB;
-    --color-gray-100: #F2F1F5;
-    --color-gray-200: #E6E5EA;
-    --color-gray-300: #D3D1D9;
-    --color-gray-400: #A09EA8;
-    --color-gray-500: #6D6B76;
-    --color-gray-600: #4E4C56;
-    --color-gray-700: #3A3841;
-    --color-gray-800: #26252C;
-    --color-gray-900: #18171C;
+    --color-gray-50: #F7FBFA;
+    --color-gray-100: #EAF3F0;
+    --color-gray-200: #DCE9E5;
+    --color-gray-300: #C3D5D0;
+    --color-gray-400: #8FA6A0;
+    --color-gray-500: #566B66;
+    --color-gray-600: #405550;
+    --color-gray-700: #2D433E;
+    --color-gray-800: #20352F;
+    --color-gray-900: #17302C;
 
     /* Purple */
     --color-purple-50: #FAF5FF;
@@ -103,12 +125,12 @@
     --color-success: #34D399;
     --color-error: #F87171;
     --color-warning: #FBBF24;
-    --color-background: #131217;
-    --color-surface: #1C1B21;
-    --color-text: #F0EFF3;
-    --color-text-secondary: #A6A4AE;
-    --color-border: #2D2C33;
-    --color-white: #1C1B21;
+    --color-background: #101817;
+    --color-surface: #182321;
+    --color-text: #EAF4F1;
+    --color-text-secondary: #9DB3AD;
+    --color-border: #273633;
+    --color-white: #182321;
 
     /* Blue */
     --color-blue-50: #172554;
@@ -147,16 +169,16 @@
     --color-red-900: #FEF2F2;
 
     /* Gray */
-    --color-gray-50: #17161B;
-    --color-gray-100: #26252C;
-    --color-gray-200: #2D2C33;
-    --color-gray-300: #45434D;
-    --color-gray-400: #63616B;
-    --color-gray-500: #A6A4AE;
-    --color-gray-600: #C9C7D0;
-    --color-gray-700: #DDDCE2;
-    --color-gray-800: #EAE9EE;
-    --color-gray-900: #F0EFF3;
+    --color-gray-50: #141E1C;
+    --color-gray-100: #212F2C;
+    --color-gray-200: #273633;
+    --color-gray-300: #3C504B;
+    --color-gray-400: #5D746E;
+    --color-gray-500: #9DB3AD;
+    --color-gray-600: #C0D1CC;
+    --color-gray-700: #D6E4E0;
+    --color-gray-800: #E4EFEC;
+    --color-gray-900: #EAF4F1;
 
     /* Purple */
     --color-purple-50: #3B0764;
@@ -278,7 +300,7 @@ html:root {
 
 /* 글꼴 — index.html이 부르는 Pretendard 조각 글꼴(쓰는 글자만 내려받음)의 이름을 DS 글꼴 목록 맨 앞에 둔다. */
 html:root {
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui,
+  --font-sans: "NanumSquareRound", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui,
     sans-serif;
 }
 
@@ -319,22 +341,61 @@ html .cds-btn.app-btn--danger:hover:not(:disabled) {
   background: var(--danger-soft);
 }
 
-/* AppTabs — 탭 사이 간격은 앱 기준 8px (탭 좌우 여백 12px로 탭끼리 떨어지므로). [유지: 사용자 결정 — DS 기본값이 바뀌면 이전] */
-html .app-tabs .cds-tabs__list {
-  gap: var(--space-2);
+/* 모서리 — tailwind.config.js의 borderRadius와 같은 둥글기로 맞춘다. [유지: 앱 모서리 기준] */
+html:root {
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
 }
 
-/* 탭 좌우 여백 12px — DS(2px)는 밑줄이 글자 폭에 딱 붙고 탭 사이 빈 곳은 눌리지 않아, 예전 화면처럼 넓혀
-   밑줄을 글자보다 조금 넓게, 누를 수 있는 영역도 넓게 한다. [유지: 사용자 결정 — DS 기본값이 바뀌면 이전] */
+/* 고른 탭·칩의 연한 바탕 — 앱 바탕도 옅은 민트라 DS 기본값으로는 묻혀 한 단계 진하게 한다. [유지: 앱 바탕색 기준] */
+html:root:not([data-theme="dark"]) {
+  --brand-soft: #c9eee6;
+}
+
+/* 버튼 — 알약 모양. 채운 버튼은 아래에 두께를 주고 누르면 쏙 들어간다. [유지: 앱 버튼 모양] */
+html .cds-btn {
+  border-radius: var(--radius-full);
+  font-weight: 700;
+}
+
+html .cds-btn.cds-btn--primary:not(:disabled) {
+  transition: background-color 0.12s ease, transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+html .cds-btn.cds-btn--primary:not(:disabled, :focus-visible) {
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--brand) 72%, black);
+}
+
+html .cds-btn.cds-btn--primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .cds-btn.cds-btn--primary:not(:disabled) {
+    transition: none;
+  }
+}
+
+/* AppTabs — 밑줄 대신 고른 탭을 연한 알약으로 채운다. [유지: 앱 탭 모양] */
+html .app-tabs .cds-tabs__list,
+html .app-tabs .cds-tabs__row {
+  gap: var(--space-1);
+  box-shadow: none;
+}
+
 html .app-tabs .cds-tabs__tab {
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 0;
+  border-radius: var(--radius-full);
 }
 
-/* 선택된 탭 글자는 밑줄과 같은 브랜드색 + 중간 굵기 — 앱의 "현재 위치" 표시(내비게이션·예전 탭)와 맞춘다.
-   DS 브랜드색은 흰 바탕 글자 대비 4.5:1로 보정된 값이다. [유지: 사용자 결정 — DS에 옵션이 생기면 이전] */
 html .app-tabs .cds-tabs__tab.is-active {
-  color: var(--brand);
-  font-weight: 500;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: 700;
 }
 
 /* AppModal size="xl" — DS 크기는 lg(800)까지라 넓은 표(시트 가져오기)를 위해 1000px로 넓힌다.

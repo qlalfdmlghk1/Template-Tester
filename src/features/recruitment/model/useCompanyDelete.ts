@@ -56,13 +56,13 @@ export function useCompanyDelete(onDeleted: () => void) {
       setTarget(null);
       showToast(
         removedApplications > 0
-          ? `기업과 지원 건 ${removedApplications}건을 삭제했습니다.`
-          : "기업을 삭제했습니다.",
+          ? `기업과 지원 건 ${removedApplications}건을 삭제했어요.`
+          : "기업을 삭제했어요.",
       );
       onDeleted();
     } catch (cause) {
       console.error("기업 삭제 실패:", cause);
-      showToast("삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.", "error");
+      showToast("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     } finally {
       setDeleting(false);
     }

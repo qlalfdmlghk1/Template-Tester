@@ -59,8 +59,8 @@ export function DailyStats() {
     return (
       <div className="text-center py-16">
         <AppIconTile name="chart-bar" className="mb-3" />
-        <p className="text-text font-medium">아직 통계가 없습니다.</p>
-        <p className="mt-1 text-sm text-textSecondary">주제를 만들고 학습을 시작하면 여기에 기록이 쌓입니다.</p>
+        <p className="text-text font-medium">아직 통계가 없어요.</p>
+        <p className="mt-1 text-sm text-textSecondary">주제를 만들고 학습을 시작하면 여기에 기록이 쌓여요.</p>
       </div>
     );
   }

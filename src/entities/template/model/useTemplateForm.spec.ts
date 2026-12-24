@@ -110,7 +110,7 @@ describe("useTemplateForm", () => {
       renderHook(() => useTemplateForm("nonexistent-id"));
 
       await waitFor(() => {
-        expect(mockAlert).toHaveBeenCalledWith("템플릿을 찾을 수 없습니다.");
+        expect(mockAlert).toHaveBeenCalledWith("템플릿을 찾을 수 없어요.");
       });
 
       expect(mockNavigate).toHaveBeenCalledWith("/");
@@ -123,7 +123,7 @@ describe("useTemplateForm", () => {
 
       await waitFor(() => {
         expect(mockAlert).toHaveBeenCalledWith(
-          "템플릿을 불러오는데 실패했습니다.",
+          "템플릿을 불러오는데 실패했어요.",
         );
       });
     });
@@ -221,7 +221,7 @@ describe("useTemplateForm", () => {
         "problem",
       );
       expect(mockAlert).toHaveBeenCalledWith(
-        "템플릿이 성공적으로 등록되었습니다!",
+        "템플릿이 성공적으로 등록되었어요!",
       );
       expect(mockNavigate).toHaveBeenCalledWith("/templates/my");
     });
@@ -262,7 +262,7 @@ describe("useTemplateForm", () => {
         "paragraph",
       );
       expect(mockAlert).toHaveBeenCalledWith(
-        "템플릿이 성공적으로 수정되었습니다!",
+        "템플릿이 성공적으로 수정되었어요!",
       );
       expect(mockNavigate).toHaveBeenCalledWith("/templates/my");
     });

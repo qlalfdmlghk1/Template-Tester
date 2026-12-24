@@ -14,7 +14,7 @@ const parse = (patch: object = {}) => parseExamImport(JSON.stringify({ ...base, 
 
 describe("parseExamImport", () => {
   it("앞뒤에 다른 글이 있어도 읽고 밑줄을 강조로 바꾼다", () => {
-    const exam = parseExamImport(`결과입니다\n${JSON.stringify(base)}\n끝`);
+    const exam = parseExamImport(`결과예요\n${JSON.stringify(base)}\n끝`);
     expect(exam.questions).toHaveLength(2);
     expect(exam.questions[0].question).toBe("**옳은** 것은?");
     expect(exam.questions[1].reason).toBe("confused");

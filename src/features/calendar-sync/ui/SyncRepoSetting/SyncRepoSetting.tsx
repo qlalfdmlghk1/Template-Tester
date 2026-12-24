@@ -32,7 +32,7 @@ export default function SyncRepoSetting({
   const [input, setInput] = useState("");
 
   const handleDisconnect = () => {
-    if (window.confirm("연동을 해제할까요? 이미 저장된 기록은 그대로 남습니다.")) {
+    if (window.confirm("연동을 해제할까요? 이미 저장된 기록은 그대로 남아요.")) {
       onDisconnect();
     }
   };
@@ -75,7 +75,7 @@ export default function SyncRepoSetting({
               size="sm"
               onClick={() => onResync(true)}
               disabled={isSyncing}
-              title="전체 히스토리를 다시 훑습니다. 기록이 어긋났을 때 사용하세요."
+              title="전체 히스토리를 다시 훑어요. 기록이 어긋났을 때 사용하세요."
             >
               전체 다시 읽기
             </AppButton>
@@ -96,7 +96,7 @@ export default function SyncRepoSetting({
             <h3 className="text-sm font-semibold text-text m-0 mb-1">GitHub 저장소 연동</h3>
             <p className="text-xs text-textSecondary m-0">
               BaekjoonHub 확장이 풀이를 자동 커밋하는 <strong>공개 저장소</strong> 경로를
-              입력하세요. 커밋 기록을 읽어 달력을 채웁니다. 로그인·토큰은 필요하지 않습니다.
+              입력하세요. 커밋 기록을 읽어 달력을 채워요. 로그인·토큰은 필요하지 않아요.
             </p>
           </div>
 
@@ -133,7 +133,7 @@ export default function SyncRepoSetting({
 
       {isSyncing && (
         <p className="text-xs text-textSecondary mt-3 m-0">
-          커밋을 읽어오는 중입니다. 첫 연동은 전체 히스토리를 훑어 조금 걸릴 수 있습니다.
+          커밋을 읽어오는 중이에요. 첫 연동은 전체 히스토리를 훑어 조금 걸릴 수 있어요.
         </p>
       )}
 
@@ -145,12 +145,12 @@ export default function SyncRepoSetting({
 
       {!error && !isSyncing && lastResult && (
         <p className="text-xs text-textSecondary mt-3 m-0">
-          커밋 {lastResult.scanned}개를 확인해 풀이 기록 {lastResult.saved}건을 반영했습니다.
+          커밋 {lastResult.scanned}개를 확인해 풀이 기록 {lastResult.saved}건을 반영했어요.
           {lastResult.truncated && (
             <>
               {" "}
               <span className="text-warning">
-                커밋이 너무 많아 오래된 이력 일부는 읽지 못했습니다.
+                커밋이 너무 많아 오래된 이력 일부는 읽지 못했어요.
               </span>
             </>
           )}

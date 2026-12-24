@@ -30,7 +30,7 @@ export function useApplications() {
       setApplications(await getApplications());
     } catch (cause) {
       console.error("지원 건 목록 조회 실패:", cause);
-      setError(cause instanceof Error ? cause : new Error("지원 현황을 불러오지 못했습니다."));
+      setError(cause instanceof Error ? cause : new Error("지원 현황을 불러오지 못했어요."));
     } finally {
       setIsLoading(false);
     }

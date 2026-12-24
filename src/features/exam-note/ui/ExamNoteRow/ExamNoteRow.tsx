@@ -76,7 +76,7 @@ export function ExamNoteRow({ note, onDelete }: ExamNoteRowProps) {
             <button
               type="button"
               onClick={() => setIsAnswerShown(true)}
-              className="w-full min-h-[48px] text-[15px] font-semibold rounded-md bg-brand-soft text-brand-ink hover:opacity-80 transition-opacity"
+              className="w-full min-h-[48px] text-[15px] font-semibold rounded-full bg-brand-soft text-brand-ink hover:opacity-80 transition-opacity"
             >
               정답 보기
             </button>

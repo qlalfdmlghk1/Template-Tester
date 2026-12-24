@@ -33,8 +33,8 @@ export function AiResearchPreview({
   return (
     <AiFieldPreview
       heading="AI 조사 결과"
-      description="반영할 항목만 골라 주세요. 출처를 열어 내용이 맞는지 확인하는 걸 권합니다."
-      emptyMessage="검색으로 확인된 내용이 없어 결과가 비어 있습니다. 기업명을 정확히 적었는지 확인해 보세요."
+      description="반영할 항목만 골라 주세요. 출처를 열어 내용이 맞는지 확인하는 걸 권해요."
+      emptyMessage="검색으로 확인된 내용이 없어 결과가 비어 있어요. 기업명을 정확히 적었는지 확인해 보세요."
       fields={AI_RESEARCH_FIELDS}
       labels={AI_RESEARCH_FIELD_LABELS}
       values={result}

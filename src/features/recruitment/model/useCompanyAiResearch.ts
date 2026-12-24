@@ -68,7 +68,7 @@ export function useCompanyAiResearch() {
         setError(
           cause instanceof CompanyResearchError
             ? cause.message
-            : "조사에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+            : "조사에 실패했어요. 잠시 후 다시 시도해 주세요.",
         );
       } finally {
         // 취소됐다면 뒤이은 조사가 이미 진행 중이거나 화면을 떠난 뒤다

@@ -134,7 +134,7 @@ export function CompanyResearchCard({
       ) : (
         !hasResearch(company) && (
           <p className="m-0 text-sm text-textSecondary">
-            아직 조사 내용이 없습니다. 다음 반기에 지원할 기업이라면 미리 채워두세요.
+            아직 조사 내용이 없어요. 다음 반기에 지원할 기업이라면 미리 채워두세요.
           </p>
         )
       )}

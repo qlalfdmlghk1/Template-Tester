@@ -32,7 +32,7 @@ export default function CompanyResearch() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="기업 조사"
-          description="채용기간이 아닐 때 미리 조사해 두는 공간입니다. 지원 여부와 관계없이 기업 단위로 모입니다."
+          description="채용기간이 아닐 때 미리 조사해 두는 공간이에요. 지원 여부와 관계없이 기업 단위로 모아 둬요."
           actions={
             <AppButton
               size="sm"
@@ -58,7 +58,7 @@ export default function CompanyResearch() {
         ) : page.totalCount === 0 ? (
           <AppFallback
             type="empty"
-            title="등록된 기업이 없습니다."
+            title="등록된 기업이 없어요."
             description="관심 있는 기업을 추가하거나, 지원 현황 화면에서 시트를 가져오세요."
             buttonText="기업 추가"
             buttonIcon={null}
@@ -170,7 +170,7 @@ export default function CompanyResearch() {
             {page.companies.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="조건에 맞는 기업이 없습니다."
+                title="조건에 맞는 기업이 없어요."
                 description="검색어나 필터를 바꿔보세요."
                 hideButton
               />

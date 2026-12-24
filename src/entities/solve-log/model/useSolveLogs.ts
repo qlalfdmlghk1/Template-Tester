@@ -47,7 +47,7 @@ export function useSolveLogs() {
 
       // 조회 실패를 빈 목록으로 두면 "기록 없음"과 구분되지 않는다
       console.error("풀이 기록 조회 실패:", cause);
-      setError("기록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
+      setError("기록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
     }

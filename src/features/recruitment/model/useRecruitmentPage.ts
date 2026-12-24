@@ -77,7 +77,7 @@ export function useRecruitmentPage() {
         const companyId =
           value.companyId ?? (value.newCompany ? await addCompany(value.newCompany) : null);
 
-        if (!companyId) throw new Error("기업 정보가 없습니다.");
+        if (!companyId) throw new Error("기업 정보가 없어요.");
 
         const payload = {
           companyId,
@@ -118,10 +118,10 @@ export function useRecruitmentPage() {
         }
 
         setFormTarget(undefined);
-        showToast(formTarget ? "지원 건을 수정했습니다." : "지원 건을 추가했습니다.");
+        showToast(formTarget ? "지원 건을 수정했어요." : "지원 건을 추가했어요.");
       } catch (error) {
         console.error("지원 건 저장 실패:", error);
-        showToast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", "error");
+        showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
       } finally {
         setSaving(false);
       }
@@ -139,7 +139,7 @@ export function useRecruitmentPage() {
         setStageTarget(null);
       } catch (error) {
         console.error("전형 단계 저장 실패:", error);
-        showToast("저장하지 못했습니다. 이전 값으로 되돌렸습니다.", "error");
+        showToast("저장하지 못했어요. 이전 값으로 되돌렸어요.", "error");
       } finally {
         setSaving(false);
       }
@@ -155,10 +155,10 @@ export function useRecruitmentPage() {
       await removeApplication(deleteTarget.id);
       if (selectedApplicationId === deleteTarget.id) setSelectedApplicationId(null);
       setDeleteTarget(null);
-      showToast("지원 건을 삭제했습니다.");
+      showToast("지원 건을 삭제했어요.");
     } catch (error) {
       console.error("지원 건 삭제 실패:", error);
-      showToast("삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.", "error");
+      showToast("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     } finally {
       setSaving(false);
     }
@@ -179,10 +179,10 @@ export function useRecruitmentPage() {
       setResetOpen(false);
       await board.reload();
 
-      showToast(`지원 건 ${removedApplications}건, 기업 ${removedCompanies}건을 삭제했습니다.`);
+      showToast(`지원 건 ${removedApplications}건, 기업 ${removedCompanies}건을 삭제했어요.`);
     } catch (error) {
       console.error("채용 데이터 전체 삭제 실패:", error);
-      showToast("삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.", "error");
+      showToast("삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     } finally {
       setSaving(false);
     }
@@ -205,14 +205,14 @@ export function useRecruitmentPage() {
         .join(", ");
 
       showToast(
-        failed > 0 ? `${done}을 가져왔습니다. ${failed}건은 실패했습니다.` : `${done}을 가져왔습니다.`,
+        failed > 0 ? `${done}을 가져왔어요. ${failed}건은 실패했어요.` : `${done}을 가져왔어요.`,
         failed > 0 ? "error" : "success",
       );
       closeImport();
       return;
     }
 
-    showToast("가져오지 못했습니다. 잠시 후 다시 시도해 주세요.", "error");
+    showToast("가져오지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
   }, [xlsxImport, showToast, closeImport]);
 
   return {

@@ -110,7 +110,7 @@ describe("useFriendList", () => {
 
       expect(mockGetFriendshipStatus).toHaveBeenCalledWith("user1");
       expect(mockDeleteFriendship).toHaveBeenCalledWith("fs-1");
-      expect(mockAlert).toHaveBeenCalledWith("친구를 삭제했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("친구를 삭제했어요.");
     });
 
     it("삭제 실패 시 alert을 표시해야 한다", async () => {
@@ -123,7 +123,7 @@ describe("useFriendList", () => {
         await result.current.handleDeleteFriend("user1");
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("친구 삭제에 실패했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("친구 삭제에 실패했어요.");
     });
   });
 });

@@ -16,10 +16,10 @@ describe("AppCheckbox (DS 어댑터)", () => {
   });
 
   it("label이 이름이 되고, description을 함께 보여준다", () => {
-    render(<AppCheckbox label="함께 삭제" description="체크하지 않으면 남습니다." checked onChange={vi.fn()} />);
+    render(<AppCheckbox label="함께 삭제" description="체크하지 않으면 남아요." checked onChange={vi.fn()} />);
 
     expect(screen.getByRole("checkbox", { name: /함께 삭제/ })).toBeChecked();
-    expect(screen.getByText("체크하지 않으면 남습니다.")).toBeInTheDocument();
+    expect(screen.getByText("체크하지 않으면 남아요.")).toBeInTheDocument();
   });
 
   it("문구 없이 aria-label로 이름을 준다 (표의 행 선택)", () => {

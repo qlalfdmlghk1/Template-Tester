@@ -53,7 +53,7 @@ function Section({ icon, title, body, sources, aiField }: SectionProps) {
         </>
       ) : (
         <p className="m-0 text-sm text-textSecondary">
-          {aiField ? "아직 비어 있습니다. AI 조사로 채울 수 있습니다." : "아직 비어 있습니다."}
+          {aiField ? "아직 비어 있어요. AI 조사로 채울 수 있어요." : "아직 비어 있어요."}
         </p>
       )}
     </section>
@@ -187,8 +187,8 @@ export function CompanyResearchDetail({ companyId }: CompanyResearchDetailProps)
         ) : detail.notFound || !detail.company ? (
           <AppFallback
             type="empty"
-            title="기업을 찾을 수 없습니다."
-            description="이미 삭제됐거나 주소가 잘못됐습니다."
+            title="기업을 찾을 수 없어요."
+            description="이미 삭제됐거나 주소가 잘못됐어요."
             buttonText="목록으로"
             buttonIcon={null}
             onAction={detail.goToList}

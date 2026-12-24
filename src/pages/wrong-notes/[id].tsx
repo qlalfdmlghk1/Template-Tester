@@ -80,7 +80,7 @@ export default function WrongNoteDetail() {
         <Navbar />
         <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12">
-            <p className="text-textSecondary mb-4">오답노트를 찾을 수 없습니다.</p>
+            <p className="text-textSecondary mb-4">오답노트를 찾을 수 없어요.</p>
             <AppButton variant="solid" onClick={() => window.history.back()}>
               목록으로 돌아가기
             </AppButton>

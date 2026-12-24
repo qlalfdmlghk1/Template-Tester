@@ -47,9 +47,9 @@ describe("AppTextarea (DS 어댑터)", () => {
   });
 
   it("error가 있으면 문구를 보여주고 aria-invalid를 단다", () => {
-    render(<AppTextarea aria-label="메모" error="필수 항목입니다." value="" onChange={vi.fn()} />);
+    render(<AppTextarea aria-label="메모" error="필수 항목이에요." value="" onChange={vi.fn()} />);
 
-    expect(screen.getByText("필수 항목입니다.")).toBeInTheDocument();
+    expect(screen.getByText("필수 항목이에요.")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
   });
 });

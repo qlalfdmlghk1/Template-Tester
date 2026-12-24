@@ -25,13 +25,13 @@ export interface AppFallbackProps {
 const defaults: Record<FallbackType, { icon: string; title: string; description: string; buttonText: string }> = {
   error: {
     icon: "exclamation-triangle",
-    title: "데이터를 불러오는 중 문제가 발생했습니다.",
+    title: "데이터를 불러오는 중 문제가 발생했어요.",
     description: "새로고침 하거나 다시 시도해 주세요.",
     buttonText: "재시도",
   },
   empty: {
     icon: "magnifying-glass",
-    title: "검색 결과가 없습니다.",
+    title: "검색 결과가 없어요.",
     description: "검색 조건 변경 후 다시 시도해 주세요.",
     buttonText: "검색 조건 초기화",
   },

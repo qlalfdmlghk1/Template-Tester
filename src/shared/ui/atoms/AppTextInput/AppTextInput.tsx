@@ -33,7 +33,7 @@ export interface AppTextInputProps
  */
 function AppTextInputAdapter({ size = "md", className, ...props }: AppTextInputProps) {
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("w-full min-w-0", className)}>
       <AppTextInput size={size} fullWidth {...props} />
     </div>
   );

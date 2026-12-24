@@ -39,7 +39,7 @@ export function useWrongNoteDetail(id: string | undefined) {
       navigate("/wrong-notes");
     } catch (error) {
       console.error("삭제 실패:", error);
-      alert("삭제에 실패했습니다.");
+      alert("삭제에 실패했어요.");
     }
   };
 
@@ -61,7 +61,7 @@ export function useWrongNoteDetail(id: string | undefined) {
   });
 
   const handleSaveSuccess = () => {
-    alert("수정되었습니다.");
+    alert("수정되었어요.");
     navigate("/wrong-notes");
   };
 

@@ -16,7 +16,7 @@ export default function SubmissionHistory() {
       const data = await getRecentSubmissions(10);
       setSubmissions(data);
     } catch (err) {
-      setError("제출 기록을 불러오는데 실패했습니다.");
+      setError("제출 기록을 불러오는데 실패했어요.");
       console.error(err);
     } finally {
       setLoading(false);
@@ -71,8 +71,8 @@ export default function SubmissionHistory() {
         <h3 className="text-xl font-bold text-text mb-4">최근 제출 기록</h3>
         <AppFallback
           type="empty"
-          title="아직 제출 기록이 없습니다."
-          description="템플릿을 학습하고 제출하면 여기에 기록됩니다."
+          title="아직 제출 기록이 없어요."
+          description="템플릿을 학습하고 제출하면 여기에 기록돼요."
           hideButton
         />
       </div>

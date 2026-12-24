@@ -24,7 +24,7 @@ interface TodayPlanProps {
   onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested">>) => void;
 }
 
-const mainButton = "min-h-[52px] px-6 text-base font-bold rounded-full bg-white text-primary";
+const mainButton = "min-h-[52px] px-6 text-base font-bold rounded-full bg-white text-primary shadow-[0_3px_0_rgba(0,0,0,0.2)] active:translate-y-[3px] active:shadow-none";
 const subButton = "min-h-[44px] px-3 text-sm font-semibold rounded-md text-white underline-offset-4 hover:underline";
 
 function Hero({ mood, eyebrow, title, detail, children }: { mood: MascotMood; eyebrow: string; title: string; detail?: ReactNode; children: ReactNode }) {

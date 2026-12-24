@@ -107,7 +107,7 @@ export default function Friends() {
               ) : friends.length === 0 ? (
                 <AppFallback
                   type="empty"
-                  title="아직 친구가 없습니다."
+                  title="아직 친구가 없어요."
                   description="닉네임을 검색해서 친구를 추가해보세요."
                   buttonText="친구 추가하기"
                   buttonIcon={null}
@@ -153,8 +153,8 @@ export default function Friends() {
                 ) : receivedRequests.length === 0 ? (
                   <AppFallback
                     type="empty"
-                    title="받은 친구 요청이 없습니다."
-                    description="친구가 요청을 보내면 여기에 표시됩니다."
+                    title="받은 친구 요청이 없어요."
+                    description="친구가 요청을 보내면 여기에 표시돼요."
                     hideButton
                   />
                 ) : (
@@ -190,7 +190,7 @@ export default function Friends() {
                 {sentRequests.length === 0 ? (
                   <AppFallback
                     type="empty"
-                    title="보낸 친구 요청이 없습니다."
+                    title="보낸 친구 요청이 없어요."
                     description="친구를 검색해서 요청을 보내보세요."
                     hideButton
                   />
@@ -270,7 +270,7 @@ export default function Friends() {
               ) : searchQuery && !isSearching ? (
                 <AppFallback
                   type="empty"
-                  title="검색 결과가 없습니다."
+                  title="검색 결과가 없어요."
                   description="다른 닉네임으로 다시 검색해보세요."
                   hideButton
                 />

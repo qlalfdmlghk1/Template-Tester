@@ -111,7 +111,7 @@ describe("useFriendSearch", () => {
         await result.current.handleSearch();
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("사용자 검색에 실패했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("사용자 검색에 실패했어요.");
     });
   });
 
@@ -135,7 +135,7 @@ describe("useFriendSearch", () => {
 
     it("요청 실패 시 에러 메시지를 alert으로 표시해야 한다", async () => {
       mockSendFriendRequest.mockRejectedValue(
-        new Error("이미 요청된 사용자입니다."),
+        new Error("이미 요청된 사용자예요."),
       );
 
       const { result } = renderHook(() => useFriendSearch("my-id"));
@@ -144,7 +144,7 @@ describe("useFriendSearch", () => {
         await result.current.handleSendRequest("u1");
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("이미 요청된 사용자입니다.");
+      expect(mockAlert).toHaveBeenCalledWith("이미 요청된 사용자예요.");
     });
   });
 

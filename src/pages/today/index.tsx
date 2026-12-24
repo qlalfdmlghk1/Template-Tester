@@ -114,7 +114,7 @@ export default function Today() {
         </h1>
 
         <div className="grid lg:grid-cols-[3fr_2fr] items-start gap-3 sm:gap-4">
-          <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="flex flex-col min-w-0 gap-3 sm:gap-4">
             {!isReady && !hasError && (
               <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>
             )}
@@ -188,7 +188,7 @@ export default function Today() {
             )}
           </div>
 
-          <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="flex flex-col min-w-0 gap-3 sm:gap-4">
             <Card title="공부한 것">
               {isLogsLoading || isExamLoading ? (
                 <p className="py-2 text-sm text-textSecondary">불러오는 중...</p>

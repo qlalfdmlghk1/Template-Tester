@@ -28,7 +28,7 @@ export function useFriendSearch(currentUserId?: string) {
       setSearchedUserStatuses(statuses);
     } catch (error) {
       console.error("사용자 검색 실패:", error);
-      alert("사용자 검색에 실패했습니다.");
+      alert("사용자 검색에 실패했어요.");
     } finally {
       setIsSearching(false);
     }
@@ -45,7 +45,7 @@ export function useFriendSearch(currentUserId?: string) {
       }));
     } catch (error: unknown) {
       console.error("친구 요청 실패:", error);
-      const message = error instanceof Error ? error.message : "친구 요청에 실패했습니다.";
+      const message = error instanceof Error ? error.message : "친구 요청에 실패했어요.";
       alert(message);
     }
   };

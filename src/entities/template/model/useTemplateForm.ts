@@ -32,7 +32,7 @@ export function useTemplateForm(templateId?: string | null) {
       const template = templates.find((t) => t.id === id);
 
       if (!template) {
-        alert("템플릿을 찾을 수 없습니다.");
+        alert("템플릿을 찾을 수 없어요.");
         navigate("/");
         return;
       }
@@ -44,7 +44,7 @@ export function useTemplateForm(templateId?: string | null) {
       setTemplateType(template.type || "paragraph");
     } catch (error) {
       console.error("템플릿 로드 실패:", error);
-      alert("템플릿을 불러오는데 실패했습니다.");
+      alert("템플릿을 불러오는데 실패했어요.");
     } finally {
       setIsLoading(false);
     }
@@ -73,7 +73,7 @@ export function useTemplateForm(templateId?: string | null) {
           answer,
           templateType,
         );
-        alert("템플릿이 성공적으로 수정되었습니다!");
+        alert("템플릿이 성공적으로 수정되었어요!");
       } else {
         await saveUserTemplate(
           currentCategory,
@@ -82,13 +82,13 @@ export function useTemplateForm(templateId?: string | null) {
           answer,
           templateType,
         );
-        alert("템플릿이 성공적으로 등록되었습니다!");
+        alert("템플릿이 성공적으로 등록되었어요!");
       }
 
       navigate("/templates/my");
     } catch (error: unknown) {
       console.error("템플릿 저장 실패:", error);
-      const message = error instanceof Error ? error.message : "템플릿 저장에 실패했습니다.";
+      const message = error instanceof Error ? error.message : "템플릿 저장에 실패했어요.";
       alert(message);
     } finally {
       setIsSubmitting(false);

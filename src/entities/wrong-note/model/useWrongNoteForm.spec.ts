@@ -297,7 +297,7 @@ describe("useWrongNoteForm", () => {
         await result.current.handleSubmit();
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("저장에 실패했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("저장에 실패했어요.");
     });
 
     it("제출 중 중복 호출을 방지해야 한다", async () => {

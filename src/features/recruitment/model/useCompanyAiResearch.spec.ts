@@ -149,7 +149,7 @@ describe("useCompanyAiResearch", () => {
 
   it("실패하면 사용자용 메시지를 노출하고 결과를 비워야 한다", async () => {
     researchCompanyMock.mockRejectedValue(
-      new CompanyResearchError("API 키가 올바르지 않습니다.", "auth"),
+      new CompanyResearchError("API 키가 올바르지 않아요.", "auth"),
     );
 
     const { result } = renderHook(() => useCompanyAiResearch());
@@ -159,7 +159,7 @@ describe("useCompanyAiResearch", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.error).toBe("API 키가 올바르지 않습니다.");
+      expect(result.current.error).toBe("API 키가 올바르지 않아요.");
     });
     expect(result.current.result).toBeNull();
     expect(result.current.isResearching).toBe(false);

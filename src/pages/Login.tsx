@@ -18,7 +18,7 @@ function Login() {
       await signInWithGoogle();
       navigate("/");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Google 로그인에 실패했습니다.");
+      setError(error instanceof Error ? error.message : "Google 로그인에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -31,7 +31,7 @@ function Login() {
       await signInWithGithub();
       navigate("/");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "GitHub 로그인에 실패했습니다.");
+      setError(error instanceof Error ? error.message : "GitHub 로그인에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -50,20 +50,20 @@ function Login() {
       await signInWithUsername(username, password);
       navigate("/");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "로그인에 실패했습니다.");
+      setError(error instanceof Error ? error.message : "로그인에 실패했어요.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-6">
+    <div className="min-h-screen bg-background flex items-center justify-center px-6 py-10">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
           <h1 className="text-2xl font-bold tracking-tight text-text mb-2">로그인</h1>
           <p className="text-textSecondary">
-            upsolve를 사용하려면 로그인이 필요합니다.
+            upsolve를 사용하려면 로그인이 필요해요.
           </p>
         </div>
 
@@ -106,7 +106,7 @@ function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full px-6 py-3 bg-primary text-white rounded-md font-medium hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-6 py-3 bg-primary text-white rounded-full font-bold hover:bg-brand-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? "로그인 중..." : "로그인"}
               </button>
@@ -128,7 +128,7 @@ function Login() {
             <button
               onClick={handleGoogleLogin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-surface border border-border rounded-md text-text font-medium hover:bg-gray-100 hover:border-gray-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-surface border border-border rounded-full text-text font-medium hover:bg-gray-100 hover:border-gray-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
@@ -154,7 +154,7 @@ function Login() {
             <button
               onClick={handleGithubLogin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-gray-900 border border-gray-900 rounded-md text-white font-medium hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-gray-900 border border-gray-900 rounded-full text-white font-medium hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path

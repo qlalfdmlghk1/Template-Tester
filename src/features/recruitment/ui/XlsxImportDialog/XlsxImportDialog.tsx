@@ -73,7 +73,7 @@ export function XlsxImportDialog({
     <AppModal
       size="xl"
       title="시트에서 가져오기"
-      description="구글 시트를 xlsx로 내려받아 올리면 전형 일정과 셀 색상(합격·불합격 등)을 함께 읽습니다."
+      description="구글 시트를 xlsx로 내려받아 올리면 전형 일정과 셀 색상(합격·불합격 등)을 함께 읽어요."
       onClose={onClose}
       busy={isApplying}
       footer={
@@ -132,7 +132,7 @@ export function XlsxImportDialog({
           onChange={(event) => onToggleResearch(event.target.checked)}
           className="w-full px-3 py-2 bg-gray-100 rounded-sm"
           label={`기업 조사 내용 ${researchRows.length}건도 함께 가져오기`}
-          description="직무 설명·자격 요건이 기업에 저장되며, 「기업 조사」 화면에서 볼 수 있습니다. 이미 등록된 기업이면 조사 내용만 채웁니다."
+          description="직무 설명·자격 요건이 기업에 저장되며, 「기업 조사」 화면에서 볼 수 있어요. 이미 등록된 기업이면 조사 내용만 채워요."
         />
       )}
 

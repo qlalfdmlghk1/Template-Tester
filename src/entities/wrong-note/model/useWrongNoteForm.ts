@@ -108,7 +108,7 @@ export function useWrongNoteForm(options?: UseWrongNoteFormOptions) {
       options?.onSuccess?.();
     } catch (error) {
       console.error("저장 실패:", error);
-      alert("저장에 실패했습니다.");
+      alert("저장에 실패했어요.");
     } finally {
       setIsSubmitting(false);
     }

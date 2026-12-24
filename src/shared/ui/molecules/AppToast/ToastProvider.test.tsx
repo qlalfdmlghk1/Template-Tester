@@ -9,10 +9,10 @@ function Trigger() {
 
   return (
     <>
-      <button type="button" onClick={() => showToast("저장했습니다.")}>
+      <button type="button" onClick={() => showToast("저장했어요.")}>
         성공
       </button>
-      <button type="button" onClick={() => showToast("저장하지 못했습니다.", "error")}>
+      <button type="button" onClick={() => showToast("저장하지 못했어요.", "error")}>
         실패
       </button>
     </>
@@ -33,7 +33,7 @@ describe("ToastProvider (DS 어댑터)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "성공" }));
 
-    const toast = screen.getByText("저장했습니다.").closest(".cds-toast");
+    const toast = screen.getByText("저장했어요.").closest(".cds-toast");
     expect(toast).toHaveClass("cds-toast--success");
   });
 
@@ -42,7 +42,7 @@ describe("ToastProvider (DS 어댑터)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "실패" }));
 
-    const toast = screen.getByText("저장하지 못했습니다.").closest(".cds-toast");
+    const toast = screen.getByText("저장하지 못했어요.").closest(".cds-toast");
     expect(toast).toHaveClass("cds-toast--danger");
     expect(toast).toHaveAttribute("role", "alert");
   });

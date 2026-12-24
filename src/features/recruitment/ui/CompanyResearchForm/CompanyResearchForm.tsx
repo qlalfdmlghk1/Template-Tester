@@ -232,7 +232,7 @@ export function CompanyResearchForm({
               }
               placeholder="예: 4000"
               suffix="만원"
-              helperText="비워 두면 미정으로 둡니다. 공고마다 달라지므로 대략치로 적습니다."
+              helperText="비워 두면 미정으로 둬요. 공고마다 달라지므로 대략만 적어요."
             />
           </div>
 
@@ -325,7 +325,7 @@ export function CompanyResearchForm({
               rows={6}
               value={jobDescription}
               onChange={(event) => setJobDescription(event.target.value)}
-              placeholder="공고의 직무 소개를 붙여넣어 두면 나중에 비교하기 좋습니다."
+              placeholder="공고의 직무 소개를 붙여넣어 두면 나중에 비교하기 좋아요."
             />
           </div>
 
@@ -361,7 +361,7 @@ export function CompanyResearchForm({
             <div>
               <h3 className="m-0 text-sm font-semibold text-text">기업 조사</h3>
               <p className="m-0 mt-0.5 text-xs text-textSecondary">
-                자소서·면접에서 바로 인용할 항목입니다.
+                자소서·면접에서 바로 인용할 항목이에요.
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -391,7 +391,7 @@ export function CompanyResearchForm({
 
           {!ai.hasApiKey && (
             <p className="m-0 p-2 text-xs text-textSecondary bg-background border border-border rounded-sm">
-              AI 조사를 쓰려면 본인 API 키가 필요합니다.{" "}
+              AI 조사를 쓰려면 본인 API 키가 필요해요.{" "}
               <button
                 type="button"
                 onClick={onOpenKeySettings}
@@ -404,7 +404,7 @@ export function CompanyResearchForm({
 
           {ai.hasApiKey && !canSubmit && (
             <p className="m-0 text-xs text-textSecondary">
-              기업명을 먼저 입력하면 조사할 수 있습니다.
+              기업명을 먼저 입력하면 조사할 수 있어요.
             </p>
           )}
 

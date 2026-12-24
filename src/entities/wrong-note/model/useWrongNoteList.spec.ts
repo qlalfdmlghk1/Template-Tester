@@ -184,7 +184,7 @@ describe("useWrongNoteList", () => {
         await result.current.handleDelete("1");
       });
 
-      expect(mockAlert).toHaveBeenCalledWith("삭제에 실패했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("삭제에 실패했어요.");
       // 삭제 실패 시 목록은 유지
       expect(result.current.notes).toHaveLength(3);
     });

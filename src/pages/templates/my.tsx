@@ -27,7 +27,7 @@ export default function MyTemplates() {
       <Navbar />
 
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
-        <PageHeader title="내 템플릿 관리" description="등록한 템플릿을 확인하고 수정/삭제할 수 있습니다." />
+        <PageHeader title="내 템플릿 관리" description="등록한 템플릿을 확인하고 수정/삭제할 수 있어요." />
 
         <div className="mb-6 flex justify-end">
           <AppButton onClick={handleCreateNew} variant="solid">
@@ -40,7 +40,7 @@ export default function MyTemplates() {
         ) : templates.length === 0 ? (
           <AppFallback
             type="empty"
-            title="등록된 템플릿이 없습니다."
+            title="등록된 템플릿이 없어요."
             description="새 템플릿을 등록해보세요."
             buttonText="템플릿 등록하기"
             buttonIcon={null}

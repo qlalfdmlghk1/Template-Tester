@@ -32,33 +32,33 @@ export function useFriendRequests() {
   const handleAccept = async (friendshipId: string) => {
     try {
       await acceptFriendRequest(friendshipId);
-      alert("친구 요청을 수락했습니다.");
+      alert("친구 요청을 수락했어요.");
       loadRequests();
     } catch (error) {
       console.error("친구 수락 실패:", error);
-      alert("친구 요청 수락에 실패했습니다.");
+      alert("친구 요청 수락에 실패했어요.");
     }
   };
 
   const handleReject = async (friendshipId: string) => {
     try {
       await rejectFriendRequest(friendshipId);
-      alert("친구 요청을 거절했습니다.");
+      alert("친구 요청을 거절했어요.");
       loadRequests();
     } catch (error) {
       console.error("친구 거절 실패:", error);
-      alert("친구 요청 거절에 실패했습니다.");
+      alert("친구 요청 거절에 실패했어요.");
     }
   };
 
   const handleCancelRequest = async (friendshipId: string) => {
     try {
       await deleteFriendship(friendshipId);
-      alert("친구 요청을 취소했습니다.");
+      alert("친구 요청을 취소했어요.");
       loadRequests();
     } catch (error) {
       console.error("요청 취소 실패:", error);
-      alert("친구 요청 취소에 실패했습니다.");
+      alert("친구 요청 취소에 실패했어요.");
     }
   };
 

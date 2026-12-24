@@ -53,7 +53,7 @@ export default function Daily() {
   };
 
   const handleDeleteSubject = (subjectId: string) => {
-    if (window.confirm("이 주제와 소속된 개념·학습 데이터가 모두 삭제됩니다. 계속할까요?")) {
+    if (window.confirm("이 주제와 소속된 개념·학습 데이터가 모두 삭제돼요. 계속할까요?")) {
       removeSubject(subjectId);
     }
   };
@@ -94,8 +94,8 @@ export default function Daily() {
             ) : subjects.length === 0 ? (
               <AppFallback
                 type="empty"
-                title="아직 등록한 학습 주제가 없습니다."
-                description="주제를 만들고 개념을 등록하면 매일 적응형 문제로 복습할 수 있습니다."
+                title="아직 등록한 학습 주제가 없어요."
+                description="주제를 만들고 개념을 등록하면 매일 적응형 문제로 복습할 수 있어요."
                 buttonText="첫 주제 만들기"
                 buttonIcon={null}
                 onAction={() => setActiveTab("create")}
@@ -195,7 +195,7 @@ export default function Daily() {
                     disabled={!canRecommend}
                     title={
                       canRecommend
-                        ? "AI가 세부주제로부터 개념 목록을 추천합니다."
+                        ? "AI가 세부주제로부터 개념 목록을 추천해요."
                         : "대주제·소주제·세부주제를 먼저 입력하세요."
                     }
                     className="text-xs font-medium text-primary border border-primary rounded-md px-3 py-1.5 transition-colors hover:bg-primary hover:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-primary"
@@ -242,9 +242,9 @@ export default function Daily() {
                 <h3 className="text-sm font-semibold text-text mb-3">이렇게 학습해요</h3>
                 <ol className="space-y-3">
                   {[
-                    { n: "1", t: "주제 지정", d: "대 › 소 › 세부 3단계로 학습 범위를 정합니다." },
-                    { n: "2", t: "개념 등록", d: "세부주제 안의 개념을 직접 넣거나 AI 추천으로 채웁니다." },
-                    { n: "3", t: "매일 적응형 문제", d: "약한 개념 위주로 매일 문제가 출제됩니다." },
+                    { n: "1", t: "주제 지정", d: "대 › 소 › 세부 3단계로 학습 범위를 정해요." },
+                    { n: "2", t: "개념 등록", d: "세부주제 안의 개념을 직접 넣거나 AI 추천으로 채워요." },
+                    { n: "3", t: "매일 적응형 문제", d: "약한 개념 위주로 매일 문제가 출제돼요." },
                   ].map((step) => (
                     <li key={step.n} className="flex gap-3">
                       <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-brand-soft text-brand-ink text-xs font-semibold">
@@ -265,7 +265,7 @@ export default function Daily() {
                 </h4>
                 {form.concepts.length === 0 ? (
                   <p className="text-xs text-textSecondary">
-                    아직 추가한 개념이 없습니다. 개념을 등록하면 여기에 표시됩니다.
+                    아직 추가한 개념이 없어요. 개념을 등록하면 여기에 표시돼요.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">

@@ -107,16 +107,16 @@ export default {
         '2xl': '48px',
       },
       borderRadius: {
-        sm: '6px',
-        md: '10px',
-        lg: '16px',
+        sm: '8px',
+        md: '14px',
+        lg: '22px',
       },
       keyframes: {
         hop: { '0%, 100%': { transform: 'translateY(0)' }, '40%': { transform: 'translateY(-10px)' } },
       },
       animation: { hop: 'hop 0.5s ease-out 2' },
       boxShadow: {
-        card: '0 1px 2px rgba(16, 15, 20, 0.04), 0 4px 16px rgba(16, 15, 20, 0.04)',
+        card: '0 2px 0 rgba(15, 118, 110, 0.06), 0 6px 20px rgba(15, 118, 110, 0.05)',
       },
       // 겹침 순서를 토큰으로 고정한다. 임의 값(z-[1000])이 흩어져 있으면
       // 새 오버레이를 만들 때마다 서로 가리는 사고가 난다 —

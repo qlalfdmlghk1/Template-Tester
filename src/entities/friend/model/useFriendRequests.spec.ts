@@ -118,7 +118,7 @@ describe("useFriendRequests", () => {
       });
 
       expect(mockAcceptFriendRequest).toHaveBeenCalledWith("fr-1");
-      expect(mockAlert).toHaveBeenCalledWith("친구 요청을 수락했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("친구 요청을 수락했어요.");
     });
 
     it("수락 실패 시 에러 alert을 표시해야 한다", async () => {
@@ -131,7 +131,7 @@ describe("useFriendRequests", () => {
       });
 
       expect(mockAlert).toHaveBeenCalledWith(
-        "친구 요청 수락에 실패했습니다.",
+        "친구 요청 수락에 실패했어요.",
       );
     });
   });
@@ -149,7 +149,7 @@ describe("useFriendRequests", () => {
       });
 
       expect(mockRejectFriendRequest).toHaveBeenCalledWith("fr-1");
-      expect(mockAlert).toHaveBeenCalledWith("친구 요청을 거절했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("친구 요청을 거절했어요.");
     });
 
     it("거절 실패 시 에러 alert을 표시해야 한다", async () => {
@@ -162,7 +162,7 @@ describe("useFriendRequests", () => {
       });
 
       expect(mockAlert).toHaveBeenCalledWith(
-        "친구 요청 거절에 실패했습니다.",
+        "친구 요청 거절에 실패했어요.",
       );
     });
   });
@@ -180,7 +180,7 @@ describe("useFriendRequests", () => {
       });
 
       expect(mockDeleteFriendship).toHaveBeenCalledWith("fr-2");
-      expect(mockAlert).toHaveBeenCalledWith("친구 요청을 취소했습니다.");
+      expect(mockAlert).toHaveBeenCalledWith("친구 요청을 취소했어요.");
     });
 
     it("취소 실패 시 에러 alert을 표시해야 한다", async () => {
@@ -193,7 +193,7 @@ describe("useFriendRequests", () => {
       });
 
       expect(mockAlert).toHaveBeenCalledWith(
-        "친구 요청 취소에 실패했습니다.",
+        "친구 요청 취소에 실패했어요.",
       );
     });
   });

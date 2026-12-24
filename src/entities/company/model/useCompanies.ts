@@ -20,7 +20,7 @@ export function useCompanies() {
       setCompanies(await getCompanies());
     } catch (cause) {
       console.error("기업 목록 조회 실패:", cause);
-      setError(cause instanceof Error ? cause : new Error("기업 목록을 불러오지 못했습니다."));
+      setError(cause instanceof Error ? cause : new Error("기업 목록을 불러오지 못했어요."));
     } finally {
       setIsLoading(false);
     }

@@ -110,7 +110,7 @@ export function PostingPasteDialog({
       // 자리가 없으면 읽지 않는다 — 어차피 버릴 파일을 base64 로 읽을 이유가 없다.
       // 안내는 탭 패널 밖에 렌더되므로 어느 탭에서 붙여넣어도 보인다.
       if (imagesRef.current.length >= MAX_IMAGES) {
-        setImageError(`캡처는 최대 ${MAX_IMAGES}장까지 붙일 수 있습니다.`);
+        setImageError(`캡처는 최대 ${MAX_IMAGES}장까지 붙일 수 있어요.`);
         return;
       }
 
@@ -145,7 +145,7 @@ export function PostingPasteDialog({
         failure
           ? READ_IMAGE_MESSAGES[failure]
           : overflowed
-            ? `캡처는 최대 ${MAX_IMAGES}장까지 붙일 수 있습니다.`
+            ? `캡처는 최대 ${MAX_IMAGES}장까지 붙일 수 있어요.`
             : null,
       );
     },
@@ -329,7 +329,7 @@ export function PostingPasteDialog({
               로 붙여넣기
             </span>
             <span className="text-xs text-textSecondary">
-              끌어다 놓거나, 눌러서 이미지 파일을 고를 수도 있습니다
+              끌어다 놓거나, 눌러서 이미지 파일을 고를 수도 있어요
             </span>
           </button>
 
@@ -351,7 +351,7 @@ export function PostingPasteDialog({
               Win+Shift+S
             </kbd>{" "}
             로 공고 화면을 캡처한 뒤 붙여넣으세요. 모집요강이 이미지로 된
-            공고도 읽습니다. 길면 나눠서 최대 {MAX_IMAGES}장까지 됩니다.
+            공고도 읽어요. 길면 나눠서 최대 {MAX_IMAGES}장까지 돼요.
           </span>
 
           {images.length > 0 && (
@@ -397,7 +397,7 @@ export function PostingPasteDialog({
             <kbd className="px-1 border border-border rounded-sm">
               Ctrl+C
             </kbd>{" "}
-            한 내용을 붙여넣으세요. 메뉴나 푸터가 섞여도 됩니다. 글자가
+            한 내용을 붙여넣으세요. 메뉴나 푸터가 섞여도 돼요. 글자가
             선택되지 않는 공고라면 캡처 탭을 쓰세요.
           </span>
           <AppTextarea
@@ -409,7 +409,7 @@ export function PostingPasteDialog({
           />
           {textTooShort && (
             <span className="text-xs text-red-600">
-              본문이 너무 짧습니다. 공고 내용을 더 붙여넣어 주세요.
+              본문이 너무 짧아요. 공고 내용을 더 붙여넣어 주세요.
             </span>
           )}
         </section>
