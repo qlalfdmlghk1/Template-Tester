@@ -1,0 +1,183 @@
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import Navbar from "@/widgets/Navbar/Navbar";
+import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { useToast } from "@/shared/ui/molecules/AppToast";
+import { cn } from "@/shared/lib/cn";
+import { WEEKDAY_LABELS, addDaysToDateKey, getTodayKey, parseDateKey, toKstDateKey } from "@/shared/lib/date";
+import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
+import type { StudyDay } from "@/entities/study-day/model/study-day.type";
+import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
+import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
+import { getExamProgress, getLeftovers, getMonthlySolves, getStudiedDates } from "@/features/study-diary/model/diary";
+import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
+import { MemoField } from "@/features/study-diary/ui/MemoField";
+import { TodoList } from "@/features/study-diary/ui/TodoList";
+import { WeekStrip } from "@/features/study-diary/ui/WeekStrip";
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="p-5 bg-surface rounded-lg shadow-card">
+      <h2 className="mb-2 text-lg font-bold tracking-tight text-text">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function Today() {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const todayKey = getTodayKey();
+  const [selected, setSelected] = useState(todayKey);
+  const { logs, logsByDate, isLoading: isLogsLoading } = useSolveLogs(todayKey);
+  const { notes, records, isLoading: isExamLoading } = useExamNotes();
+  const { days, daysByDate, isLoading: isDiaryLoading, hasError, updateDay } = useStudyDays();
+
+  const isToday = selected === todayKey;
+  const { month, day } = parseDateKey(selected);
+  const weekday = WEEKDAY_LABELS[new Date(`${selected}T00:00:00Z`).getUTCDay()];
+  const diary = daysByDate.get(selected);
+  const dueCount = notes.filter((note) => isDue(note, todayKey)).length;
+  const solves = getMonthlySolves(logs.map((log) => log.dateKey), todayKey);
+  const weakTopics = getWeakTopics(notes);
+
+  const done = [
+    ...(logsByDate.get(selected) ?? []).map((log) => ({ key: log.id, label: log.title, kind: "코테" })),
+    ...records
+      .filter((record) => toKstDateKey(new Date(record.takenAt)) === selected)
+      .map((record) => ({ key: record.id, label: `${record.title} ${record.correct}/${record.total}`, kind: "시험" })),
+    ...(diary?.csReviewed ? [{ key: "cs", label: `CS 오답 ${diary.csReviewed}문제 다시 풀기`, kind: "CS" }] : []),
+  ];
+
+  const save = async (patch: Partial<Pick<StudyDay, "todos" | "memo">>) => {
+    try {
+      await updateDay(selected, patch);
+    } catch (error) {
+      console.error("공부 다이어리 저장 실패:", error);
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <div className="max-w-[1040px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+        <h1 className="mb-4 text-2xl md:text-[28px] leading-tight tracking-tight font-bold text-text">
+          {month}월 {day}일 {weekday}요일
+        </h1>
+
+        <div className="grid lg:grid-cols-[3fr_2fr] items-start gap-3 sm:gap-4">
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <WeekStrip
+              selected={selected}
+              todayKey={todayKey}
+              studied={getStudiedDates(logsByDate.keys(), records, days)}
+              onSelect={setSelected}
+            />
+
+            {isToday && dueCount > 0 && (
+              <section
+                aria-label="다시 풀 CS 오답"
+                className="flex items-center justify-between gap-4 p-5 rounded-lg shadow-card bg-primary text-white"
+              >
+                <p className="text-lg leading-snug font-bold tracking-tight">
+                  CS 오답 {dueCount}문제가
+                  <br />
+                  기다리고 있어요
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate("/theory/review")}
+                  className="shrink-0 min-h-[48px] px-6 text-base font-bold rounded-md bg-white text-primary"
+                >
+                  풀기
+                </button>
+              </section>
+            )}
+
+            <Card title="할 공부">
+              {isDiaryLoading && <p className="py-4 text-sm text-textSecondary">불러오는 중...</p>}
+              {hasError && <p className="py-4 text-sm text-error">다이어리를 불러오지 못했어요. 새로고침해 주세요.</p>}
+              {!isDiaryLoading && !hasError && (
+                <TodoList
+                  key={selected}
+                  todos={diary?.todos ?? []}
+                  leftovers={isToday ? getLeftovers(daysByDate.get(addDaysToDateKey(todayKey, -1)), diary) : []}
+                  onChange={(todos) => save({ todos })}
+                />
+              )}
+            </Card>
+
+            {!isDiaryLoading && !hasError && (
+              <Card title="메모">
+                <MemoField key={selected} memo={diary?.memo ?? ""} onSave={(memo) => save({ memo })} />
+              </Card>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-3 sm:gap-4">
+            <Card title="공부한 것">
+              {isLogsLoading || isExamLoading ? (
+                <p className="py-2 text-sm text-textSecondary">불러오는 중...</p>
+              ) : done.length === 0 ? (
+                <p className="py-2 text-sm text-textSecondary">코테나 CS 문제를 풀면 자동으로 기록돼요.</p>
+              ) : (
+                <ul className="list-none">
+                  {done.map((item) => (
+                    <li key={item.key} className="flex items-center gap-3 py-2 text-base text-text">
+                      <span className="shrink-0 w-11 py-1 text-center text-xs font-semibold rounded-sm bg-brand-soft text-brand-ink">
+                        {item.kind}
+                      </span>
+                      <span className="min-w-0 truncate">{item.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            <Card title="내 실력">
+              <dl className="flex flex-col divide-y divide-border">
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-sm text-textSecondary">이번 달 코테</dt>
+                  <dd className="text-right">
+                    <span className="text-xl font-bold text-text tabular-nums">{solves.current}문제</span>
+                    <span className="block text-xs text-textSecondary">지난달 {solves.previous}문제</span>
+                  </dd>
+                </div>
+                {getExamProgress(records).map((exam) => (
+                  <div key={exam.title} className="flex items-baseline justify-between gap-3 py-3">
+                    <dt className="min-w-0 text-sm text-textSecondary truncate">{exam.title}</dt>
+                    <dd className="shrink-0 text-right">
+                      <span className="text-xl font-bold text-text tabular-nums">
+                        {exam.correct}
+                        <span className="text-sm font-medium text-textSecondary"> / {exam.total}</span>
+                      </span>
+                      <span className={cn("block text-xs", exam.change && exam.change > 0 ? "font-semibold text-primary" : "text-textSecondary")}>
+                        {exam.change === null
+                          ? `${exam.total}문제 중`
+                          : exam.change === 0
+                            ? "지난번과 같아요"
+                            : `지난번보다 ${Math.abs(exam.change)}문제 ${exam.change > 0 ? "더" : "덜"} 맞혔어요`}
+                      </span>
+                    </dd>
+                  </div>
+                ))}
+                {weakTopics.length > 0 && (
+                  <div className="flex items-baseline justify-between gap-3 py-3">
+                    <dt className="shrink-0 text-sm text-textSecondary">약한 주제</dt>
+                    <dd className="text-right text-sm font-semibold text-text">{weakTopics.map((topic) => topic.name).join(", ")}</dd>
+                  </div>
+                )}
+              </dl>
+              <AppButton variant="outline" color="gray" size="sm" fullWidth className="mt-2" onClick={() => navigate("/theory")}>
+                CS 오답 보기
+              </AppButton>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

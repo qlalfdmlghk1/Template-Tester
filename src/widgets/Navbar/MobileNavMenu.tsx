@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn";
 import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
 import { AppDrawer } from "@/shared/ui/molecules/AppDrawer";
 import { InstallAppButton } from "@/features/install-app/ui/InstallAppButton";
-import { navMenu, isPathActive, getEntryItems } from "./model/navMenu";
+import { navMenu, isNavMenuGroup, isPathActive, getEntryItems } from "./model/navMenu";
 
 const menuIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
@@ -42,7 +42,7 @@ export default function MobileNavMenu() {
         <nav aria-label="전체 메뉴" className="flex flex-col gap-4 -mx-3">
           {navMenu.map((entry) => (
             <section key={entry.id} aria-label={entry.label}>
-              <p className="px-3 pb-1 text-xs font-medium text-textSecondary">{entry.label}</p>
+              {isNavMenuGroup(entry) && <p className="px-3 pb-1 text-xs font-medium text-textSecondary">{entry.label}</p>}
               {getEntryItems(entry).map((item) => {
                 const isActive = isPathActive(pathname, item.path, item.exact);
 

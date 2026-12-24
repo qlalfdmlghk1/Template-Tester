@@ -162,6 +162,16 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // ── studyDays (공부 다이어리) ─────────────────────────────────────────
+    // 날짜별 할 일·메모. 문서 ID 는 {uid}__{YYYY-MM-DD}, 접두사 검증 이유는 solveLogs 와 같다.
+    match /studyDays/{dayId} {
+      allow read: if isOwner();
+      allow create: if isCreatingOwn()
+        && dayId[0:request.auth.uid.size() + 2] == request.auth.uid + '__';
+      allow update: if isOwner() && isCreatingOwn();
+      allow delete: if isOwner();
+    }
+
     // ── 그 외 ────────────────────────────────────────────────────────────
     // 명시하지 않은 경로는 전부 차단. 새 컬렉션을 만들면 위에 규칙을 추가해야 한다.
     match /{document=**} {

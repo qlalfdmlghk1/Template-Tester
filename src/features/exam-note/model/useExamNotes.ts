@@ -8,6 +8,7 @@ import {
   saveExam,
   updateExamNoteReview,
 } from "@/entities/exam-note/api/examNote.api";
+import { countCsReview } from "@/entities/study-day/api/studyDay.api";
 import type { ExamImport, ExamNote, ExamRecord } from "@/entities/exam-note/model/exam-note.type";
 import { buildExamDocs, getNextReview } from "./schedule";
 import type { ReviewOutcome } from "./schedule";
@@ -52,6 +53,8 @@ export function useExamNotes() {
   const reviewNote = useCallback(async (note: ExamNote, outcome: ReviewOutcome): Promise<string> => {
     const review = getNextReview(note, outcome, getTodayKey());
     await updateExamNoteReview(note.id, review);
+    // 다이어리 기록은 덤이다 — 실패해도 복습 결과는 이미 저장됐으므로 막지 않는다
+    countCsReview(getTodayKey()).catch((error) => console.error("복습 수 기록 실패:", error));
     setNotes((prev) => prev.map((item) => (item.id === note.id ? { ...item, ...review } : item)));
     return review.nextReviewDate;
   }, []);
