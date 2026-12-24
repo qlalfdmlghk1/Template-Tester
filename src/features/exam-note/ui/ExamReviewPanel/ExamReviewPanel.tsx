@@ -20,6 +20,7 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
   const [answer, setAnswer] = useState("");
   const [isGraded, setIsGraded] = useState(false);
   const [isAccepted, setIsAccepted] = useState(false);
+  const [isSkipped, setIsSkipped] = useState(false);
   const isCorrect = isAccepted || isCorrectAnswer(note, answer);
 
   return (
@@ -77,15 +78,30 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
 
         {isGraded ? (
           <div className="flex flex-col gap-3 mt-5" role="status">
-            <p className={cn("text-xl font-bold tracking-tight", isCorrect ? "text-primary" : "text-error")}>
-              {isCorrect ? "맞았어요" : "아직 틀렸어요"}
+            <p className={cn("text-xl font-bold tracking-tight", isCorrect ? "text-primary" : isSkipped ? "text-text" : "text-error")}>
+              {isCorrect ? "맞았어요" : isSkipped ? "괜찮아요, 지금 익혀 두면 돼요" : "아직 틀렸어요"}
             </p>
             <AnswerExplanation note={note} myAnswer={answer} />
           </div>
         ) : (
-          <AppButton type="submit" size="lg" fullWidth className="mt-5" disabled={!answer.trim()}>
-            채점하기
-          </AppButton>
+          <div className="flex flex-col gap-2 mt-5">
+            <AppButton type="submit" size="lg" fullWidth disabled={!answer.trim()}>
+              채점하기
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="ghost"
+              color="gray"
+              fullWidth
+              onClick={() => {
+                setAnswer("");
+                setIsSkipped(true);
+                setIsGraded(true);
+              }}
+            >
+              모르겠어요
+            </AppButton>
+          </div>
         )}
       </form>
 
@@ -105,7 +121,7 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
           <AppButton size="lg" fullWidth loading={isSaving} onClick={() => onFinish("wrong")}>
             내일 다시 풀기
           </AppButton>
-          {note.type === "short" && (
+          {note.type === "short" && !isSkipped && (
             <AppButton variant="ghost" color="gray" disabled={isSaving} onClick={() => setIsAccepted(true)}>
               표기만 달라요, 맞은 걸로 할게요
             </AppButton>
