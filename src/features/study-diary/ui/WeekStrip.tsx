@@ -66,7 +66,7 @@ export function WeekStrip({ selected, todayKey, studied, status, message, isOff,
               </span>
               <span
                 className={cn(
-                  "flex items-center justify-center w-10 h-10 rounded-full text-sm font-semibold tabular-nums",
+                  "flex items-center justify-center w-8 h-8 min-[360px]:w-10 min-[360px]:h-10 rounded-full text-sm font-semibold tabular-nums",
                   isStudied ? "bg-primary text-white" : "bg-gray-100 text-textSecondary",
                   isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-surface",
                 )}

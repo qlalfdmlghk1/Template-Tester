@@ -75,7 +75,7 @@ export function Mascot({ mood, className }: MascotProps) {
 /** 공부한 날에 찍는 웃는 얼굴 도장 */
 export function SmileStamp() {
   return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" className="w-10 h-10">
+    <svg viewBox="0 0 40 40" aria-hidden="true" className="w-full h-full">
       <g fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10 18q3-4 6 0M24 18q3-4 6 0M15 24q5 6 10 0" />
       </g>
