@@ -129,7 +129,7 @@ export default function CsNotes() {
 
             {tab === "notes" ? (
               <>
-                <div role="group" aria-label="상태" className="flex flex-wrap gap-2 mt-4">
+                <div role="group" aria-label="상태" className="flex flex-wrap gap-1.5 mt-4">
                   {STATUS_OPTIONS.map(({ value, label }) => (
                     <button
                       key={value}
@@ -137,8 +137,8 @@ export default function CsNotes() {
                       aria-pressed={status === value}
                       onClick={() => setStatus(value)}
                       className={cn(
-                        "min-h-[40px] px-4 text-sm font-semibold rounded-full transition-colors",
-                        status === value ? "bg-text text-surface" : "bg-surface text-textSecondary shadow-card hover:text-text",
+                        "relative h-8 px-3 text-xs font-medium rounded-full border transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0",
+                        status === value ? "border-transparent bg-brand-soft text-brand-ink font-semibold" : "border-border bg-surface text-textSecondary hover:text-text",
                       )}
                     >
                       {label}
@@ -149,7 +149,7 @@ export default function CsNotes() {
                       type="button"
                       onClick={() => setTopic("")}
                       aria-label={`${topic} 주제 해제`}
-                      className="min-h-[40px] px-4 text-sm font-semibold rounded-full bg-brand-soft text-brand-ink"
+                      className="h-8 px-3 text-xs font-semibold rounded-full bg-brand-soft text-brand-ink"
                     >
                       {topic} ✕
                     </button>
