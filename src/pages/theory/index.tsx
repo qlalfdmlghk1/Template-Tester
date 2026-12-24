@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
@@ -14,8 +14,10 @@ import { getForecast, getWeakTopics, groupBySchedule, isDue, isLearned } from "@
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { ExamImportDialog } from "@/features/exam-note/ui/ExamImportDialog";
 import { ExamNoteRow } from "@/features/exam-note/ui/ExamNoteRow";
+import { ExamTrend } from "@/features/exam-note/ui/ExamTrend";
 import { ExamRecordCard } from "@/features/exam-note/ui/ExamRecordCard";
 import { ReviewHero } from "@/features/exam-note/ui/ReviewHero";
+import { TopicAccuracy } from "@/features/exam-note/ui/TopicAccuracy";
 import { WeakTopics } from "@/features/exam-note/ui/WeakTopics";
 
 const STATUS_OPTIONS = [
@@ -29,7 +31,9 @@ export default function CsNotes() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { notes, records, isLoading, hasError, reload, importExam, removeNote } = useExamNotes();
-  const [tab, setTab] = useState<"notes" | "records">("notes");
+  const [searchParams] = useSearchParams();
+  // Daily의 기록에서 점수를 누르면 시험 기록을 바로 연다
+  const [tab, setTab] = useState<"notes" | "records">(searchParams.get("tab") === "records" ? "records" : "notes");
   const [status, setStatus] = useState("active");
   const [topic, setTopic] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -173,11 +177,17 @@ export default function CsNotes() {
                 )}
               </>
             ) : (
-              <ul className="grid lg:grid-cols-2 items-start gap-3 mt-4 list-none">
-                {records.map((record) => (
-                  <ExamRecordCard key={record.id} record={record} />
-                ))}
-              </ul>
+              <>
+                <div className="grid lg:grid-cols-2 items-start gap-3 mt-4">
+                  <ExamTrend records={records} />
+                  <TopicAccuracy records={records} />
+                </div>
+                <ul className="grid lg:grid-cols-2 items-start gap-3 mt-3 list-none">
+                  {records.map((record) => (
+                    <ExamRecordCard key={record.id} record={record} />
+                  ))}
+                </ul>
+              </>
             )}
           </>
         )}

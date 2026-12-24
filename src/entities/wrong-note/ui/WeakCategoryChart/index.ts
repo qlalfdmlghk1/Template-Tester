@@ -1,0 +1,1 @@
+export { WeakCategoryChart } from "./WeakCategoryChart";

@@ -1,0 +1,1 @@
+export { ExamTrend } from "./ExamTrend";

@@ -6,6 +6,9 @@ import { getTodayKey, parseDateKey } from "@/shared/lib/date";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import DaySolveBadge from "@/entities/solve-log/ui/DaySolveBadge/DaySolveBadge";
 import { SolveSummary } from "@/entities/solve-log/ui/SolveSummary";
+import { MonthlySolveChart } from "@/entities/solve-log/ui/MonthlySolveChart";
+import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
+import { WeakCategoryChart } from "@/entities/wrong-note/ui/WeakCategoryChart";
 import DayDetailPanel from "@/entities/solve-log/ui/DayDetailPanel/DayDetailPanel";
 import { useCalendarSync } from "@/features/calendar-sync/model/useCalendarSync";
 import SyncRepoSetting from "@/features/calendar-sync/ui/SyncRepoSetting/SyncRepoSetting";
@@ -20,8 +23,9 @@ export default function CodingCalendar() {
   });
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(todayKey);
 
-  const { logsByDate, stats, isLoading, error, reload, addManualLog, removeLog } =
+  const { logs, logsByDate, stats, isLoading, error, reload, addManualLog, removeLog } =
     useSolveLogs();
+  const wrongNotes = useWrongNotes();
   const sync = useCalendarSync({ onSynced: reload });
 
   // 탭으로 돌아왔을 때 날짜가 바뀌었으면 맞춘다 (밤샘 학습에서 실제로 겪는 상황)
@@ -100,6 +104,13 @@ export default function CodingCalendar() {
               onAddManualLog={addManualLog}
               onRemoveLog={removeLog}
             />
+          </div>
+        )}
+
+        {!isLoading && (
+          <div className="grid lg:grid-cols-2 items-start gap-4 mt-4">
+            <MonthlySolveChart logs={logs} todayKey={todayKey} />
+            <WeakCategoryChart notes={wrongNotes} />
           </div>
         )}
       </div>
