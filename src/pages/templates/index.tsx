@@ -39,10 +39,10 @@ export default function TemplateTesterPage() {
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="템플릿 선택" />
 
-        <div className="bg-surface p-3 sm:p-4 rounded-lg border border-border mb-4 sm:mb-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label id="template-page-category-label" htmlFor="template-page-category" className="text-xs font-medium text-textSecondary">
+        <div className="bg-surface p-4 sm:p-6 rounded-lg border border-border mb-4 sm:mb-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-4">
+            <div className="flex flex-col gap-2">
+              <label id="template-page-category-label" htmlFor="template-page-category" className="text-sm font-semibold text-text">
                 카테고리
               </label>
               <AppSelect
@@ -55,13 +55,13 @@ export default function TemplateTesterPage() {
                   label: cat.label,
                 }))}
                 placeholder="카테고리 선택"
-                size="sm"
+                size="lg"
                 width="100%"
-                className="sm:!w-[140px]"
+                className="sm:!w-[200px]"
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label id="template-page-template-label" htmlFor="template-page-template" className="text-xs font-medium text-textSecondary">
+            <div className="flex flex-col gap-2 sm:flex-1 sm:min-w-0">
+              <label id="template-page-template-label" htmlFor="template-page-template" className="text-sm font-semibold text-text">
                 템플릿
               </label>
               <AppSelect
@@ -74,13 +74,12 @@ export default function TemplateTesterPage() {
                   label: template.title,
                 }))}
                 placeholder="템플릿을 선택하세요"
-                size="sm"
+                size="lg"
                 width="100%"
-                className="sm:!w-[260px]"
               />
             </div>
-            <div className="sm:ml-auto">
-              <AppButton onClick={() => navigate("/templates/register")} variant="outline" size="sm" className="w-full sm:w-auto">
+            <div>
+              <AppButton onClick={() => navigate("/templates/register")} variant="outline" size="lg" className="w-full sm:w-auto">
                 + 템플릿 생성하기
               </AppButton>
             </div>

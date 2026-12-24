@@ -341,61 +341,27 @@ html .cds-btn.app-btn--danger:hover:not(:disabled) {
   background: var(--danger-soft);
 }
 
-/* 모서리 — tailwind.config.js의 borderRadius와 같은 둥글기로 맞춘다. [유지: 앱 모서리 기준] */
-html:root {
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
-}
-
-/* 고른 탭·칩의 연한 바탕 — 앱 바탕도 옅은 민트라 DS 기본값으로는 묻혀 한 단계 진하게 한다. [유지: 앱 바탕색 기준] */
+/* 고른 칩·메뉴의 연한 바탕 — 앱 바탕도 옅은 민트라 DS 기본값으로는 묻혀 한 단계 진하게 한다. [유지: 앱 바탕색 기준] */
 html:root:not([data-theme="dark"]) {
   --brand-soft: #c9eee6;
 }
 
-/* 버튼 — 알약 모양. 채운 버튼은 아래에 두께를 주고 누르면 쏙 들어간다. [유지: 앱 버튼 모양] */
-html .cds-btn {
-  border-radius: var(--radius-full);
-  font-weight: 700;
+/* AppTabs — 탭 사이 간격은 앱 기준 8px (탭 좌우 여백 12px로 탭끼리 떨어지므로). [유지: 사용자 결정 — DS 기본값이 바뀌면 이전] */
+html .app-tabs .cds-tabs__list {
+  gap: var(--space-2);
 }
 
-html .cds-btn.cds-btn--primary:not(:disabled) {
-  transition: background-color 0.12s ease, transform 0.08s ease, box-shadow 0.08s ease;
-}
-
-html .cds-btn.cds-btn--primary:not(:disabled, :focus-visible) {
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--brand) 72%, black);
-}
-
-html .cds-btn.cds-btn--primary:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html .cds-btn.cds-btn--primary:not(:disabled) {
-    transition: none;
-  }
-}
-
-/* AppTabs — 밑줄 대신 고른 탭을 연한 알약으로 채운다. [유지: 앱 탭 모양] */
-html .app-tabs .cds-tabs__list,
-html .app-tabs .cds-tabs__row {
-  gap: var(--space-1);
-  box-shadow: none;
-}
-
+/* 탭 좌우 여백 12px — DS(2px)는 밑줄이 글자 폭에 딱 붙고 탭 사이 빈 곳은 눌리지 않아, 예전 화면처럼 넓혀
+   밑줄을 글자보다 조금 넓게, 누를 수 있는 영역도 넓게 한다. [유지: 사용자 결정 — DS 기본값이 바뀌면 이전] */
 html .app-tabs .cds-tabs__tab {
-  height: 40px;
-  padding: 0 16px;
-  border-bottom: 0;
-  border-radius: var(--radius-full);
+  padding: 0 12px;
 }
 
+/* 선택된 탭 글자는 밑줄과 같은 브랜드색 + 중간 굵기 — 앱의 "현재 위치" 표시(내비게이션·예전 탭)와 맞춘다.
+   DS 브랜드색은 흰 바탕 글자 대비 4.5:1로 보정된 값이다. [유지: 사용자 결정 — DS에 옵션이 생기면 이전] */
 html .app-tabs .cds-tabs__tab.is-active {
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  font-weight: 700;
+  color: var(--brand);
+  font-weight: 500;
 }
 
 /* AppModal size="xl" — DS 크기는 lg(800)까지라 넓은 표(시트 가져오기)를 위해 1000px로 넓힌다.

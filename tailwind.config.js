@@ -107,9 +107,9 @@ export default {
         '2xl': '48px',
       },
       borderRadius: {
-        sm: '8px',
-        md: '14px',
-        lg: '22px',
+        sm: '6px',
+        md: '10px',
+        lg: '16px',
       },
       keyframes: {
         hop: { '0%, 100%': { transform: 'translateY(0)' }, '40%': { transform: 'translateY(-10px)' } },
