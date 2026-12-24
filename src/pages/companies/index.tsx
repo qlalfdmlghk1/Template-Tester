@@ -30,6 +30,9 @@ export default function Companies() {
       <Navbar />
 
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+        <AppButton variant="ghost" color="gray" size="sm" className="mb-2 -ml-2" onClick={() => navigate("/companies/research")}>
+          ← 기업
+        </AppButton>
         <PageHeader
           title="지원 현황"
           description="지원한 공고를 전형 단계별로 관리해요."
@@ -181,7 +184,7 @@ export default function Companies() {
         open={page.resetOpen}
         danger
         title="채용 데이터를 모두 삭제할까요?"
-        description={`지원 건 ${page.totalCount}건과 등록된 기업 ${page.companies.length}건이 전부 사라져요.\n전형 진행 기록도 함께 지워지며 되돌릴 수 없어요.`}
+        description={`지원 건 ${page.totalCount}건과 등록된 기업 ${page.companies.length}건이 전부 사라져요.\n전형 진행 기록과 기업에 적어 둔 면접 후기도 함께 지워지며 되돌릴 수 없어요.`}
         confirmText="전부 삭제"
         loading={page.saving}
         onConfirm={page.confirmResetAll}

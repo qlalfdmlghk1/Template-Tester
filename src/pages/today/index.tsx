@@ -8,6 +8,8 @@ import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getStudyDateKey, getTodayKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
+import { getPracticeQuestions } from "@/entities/company/model/interview";
+import { useCompanies } from "@/entities/company/model/useCompanies";
 import type { DayAvailability, StudyDayPatch } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
@@ -53,6 +55,7 @@ export default function Today() {
   const { notes, records, isLoading: isExamLoading } = useExamNotes();
   const { days, daysByDate, isLoading: isDiaryLoading, hasError, updateDay } = useStudyDays();
   const wrongNotes = useWrongNotes();
+  const { companies } = useCompanies();
 
   const selected = picked ?? todayKey;
   const isToday = selected === todayKey;
@@ -72,6 +75,7 @@ export default function Today() {
   const weakTopics = getWeakTopics(notes);
   const taskSource = {
     retryNotes: getRetryNotes(wrongNotes, days, thisWeek[0]),
+    questions: getPracticeQuestions(companies),
     topics: weakTopics.map((topic) => topic.name),
     days,
     monday: thisWeek[0],

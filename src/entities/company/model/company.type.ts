@@ -1,4 +1,5 @@
 import type { ResearchSource } from "@/shared/model/aiSource";
+import type { InterviewReview } from "./interview";
 
 /**
  * 기업 유형.
@@ -70,6 +71,9 @@ export interface Company {
   researchSources?: Partial<Record<AiResearchField, ResearchSource[]>>;
   /** AI 자동 조사를 마지막으로 실행한 시각 — 내용이 언제 기준인지 판단용 */
   researchedAt?: Date;
+
+  /** 면접 후기 — 최근 면접부터 */
+  interviews?: InterviewReview[];
 
   createdAt: Date;
   updatedAt?: Date;
@@ -145,6 +149,7 @@ export type CompanyInput = Pick<Company, "name"> &
       | "recentIssues"
       | "researchSources"
       | "researchedAt"
+      | "interviews"
     >
   >;
 

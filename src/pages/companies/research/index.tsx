@@ -31,16 +31,15 @@ export default function CompanyResearch() {
 
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
-          title="기업 조사"
-          description="채용기간이 아닐 때 미리 조사해 두는 공간이에요. 지원 여부와 관계없이 기업 단위로 모아 둬요."
+          title="기업"
+          description="면접 후기와 기업 조사를 한곳에 모아 둬요."
           actions={
-            <AppButton
-              size="sm"
-              className="ml-auto shrink-0"
-              onClick={() => goToForm("/companies/research/new")}
-            >
-              기업 추가
-            </AppButton>
+            <div className="flex gap-2 ml-auto shrink-0">
+              <AppButton variant="ghost" color="gray" onClick={() => navigate("/companies")}>
+                지원 현황
+              </AppButton>
+              <AppButton onClick={() => goToForm("/companies/research/new")}>기업 추가</AppButton>
+            </div>
           }
         />
 
@@ -50,7 +49,7 @@ export default function CompanyResearch() {
           <div
             className="flex flex-col gap-3"
             role="status"
-            aria-label="기업 조사 불러오는 중"
+            aria-label="기업 불러오는 중"
           >
             <div className="h-8 w-64 bg-gray-100 rounded-md animate-pulse" />
             <div className="h-40 bg-gray-100 rounded-md animate-pulse" />
@@ -69,7 +68,6 @@ export default function CompanyResearch() {
             <div className="flex flex-wrap items-center gap-2">
               <AppTextInput
                 type="search"
-                size="sm"
                 value={page.keyword}
                 onChange={(event) => page.setKeyword(event.target.value)}
                 placeholder="기업명·직무·직무 설명·자격 요건 검색"

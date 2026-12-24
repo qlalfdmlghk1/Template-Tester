@@ -94,7 +94,7 @@ export function CompanyResearchEditor({
         open={remove.target !== null}
         danger
         title="기업을 삭제할까요?"
-        description={`"${remove.target?.name ?? ""}" 의 조사 내용이 사라져요.`}
+        description={`"${remove.target?.name ?? ""}" 의 조사 내용과 면접 후기가 사라져요.`}
         confirmText="삭제"
         loading={remove.deleting}
         onConfirm={remove.confirm}

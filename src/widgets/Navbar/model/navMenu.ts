@@ -47,14 +47,7 @@ export const navMenu: NavMenuEntry[] = [
       { path: "/daily", label: "데일리 학습" },
     ],
   },
-  {
-    id: "company",
-    label: "채용",
-    items: [
-      { path: "/companies", label: "지원 현황", exact: true },
-      { path: "/companies/research", label: "기업 조사" },
-    ],
-  },
+  { id: "company", label: "기업", path: "/companies/research" },
 ];
 
 export function isNavMenuGroup(entry: NavMenuEntry): entry is NavMenuGroup {

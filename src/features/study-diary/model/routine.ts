@@ -1,4 +1,5 @@
 import { addDaysToDateKey, getWeekday } from "@/shared/lib/date";
+import type { PracticeQuestion } from "@/entities/company/model/interview";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
 
@@ -130,6 +131,8 @@ export interface Task {
 
 interface TaskSource {
   retryNotes: WrongNote[];
+  /** 면접에서 대답 못 해 다시 연습할 질문 */
+  questions: PracticeQuestion[];
   /** 약한 주제 순 */
   topics: string[];
   days: StudyDay[];
@@ -137,7 +140,7 @@ interface TaskSource {
 }
 
 /** 할 일 번호를 이번 주에 실제로 풀 문제·개념과 잇는다 */
-export function getTask(step: number, { retryNotes, topics, days, monday }: TaskSource): Task {
+export function getTask(step: number, { retryNotes, questions, topics, days, monday }: TaskSource): Task {
   const newProblem: Task = { step, label: "새 문제 풀기", detail: null, target: null, path: null };
 
   if (step === WEEKEND_STEP) return { ...newProblem, label: "시간 재고 2문제 풀기", detail: "틀린 문제는 오답노트에 남겨 두세요" };
@@ -153,11 +156,21 @@ export function getTask(step: number, { retryNotes, topics, days, monday }: Task
     };
   }
   if (step === 3) {
-    // 지난 2주 동안 설명한 개념은 뒤로 미룬다
+    // 지난 2주 동안 연습한 질문·개념은 뒤로 미룬다
     const since = addDaysToDateKey(monday, -14);
     const explained = new Set(
       days.filter((day) => day.dateKey >= since && day.dateKey < monday).flatMap((day) => day.sessions.map((session) => session.target)),
     );
+    const question = questions.find((item) => !explained.has(item.id));
+    if (question) {
+      return {
+        step,
+        label: "면접 질문에 1분 동안 답하기",
+        detail: `${question.question} (${question.companyName})`,
+        target: question.id,
+        path: `/companies/research/${question.companyId}`,
+      };
+    }
     const topic = topics.find((name) => !explained.has(name)) ?? topics[0] ?? null;
     return { step, label: "개념 하나를 1분 동안 설명하기", detail: topic, target: topic, path: topic && "/theory" };
   }

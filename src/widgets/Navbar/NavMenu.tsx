@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn";
 import { navMenu, isNavMenuGroup, isEntryActive, isPathActive, getEntryItems } from "./model/navMenu";
 
 const TRIGGER_CLASS =
-  "flex items-center gap-1 px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 border-none bg-transparent text-xs sm:text-sm md:text-base font-medium cursor-pointer rounded-md transition-colors duration-200 whitespace-nowrap hover:text-primary";
+  "flex items-center gap-1 px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 border-none bg-transparent text-xs sm:text-sm lg:text-base font-medium cursor-pointer rounded-md transition-colors duration-200 whitespace-nowrap hover:text-primary";
 
 /** 펼침 패널 컬럼을 트리거 바로 아래 정렬하기 위한 측정값 */
 interface ColumnLayout {
@@ -179,7 +179,7 @@ export default function NavMenu() {
           <div className="flex gap-1 sm:gap-2 py-3" style={{ paddingLeft: columnLayout?.left }}>
             {navMenu.map((entry, index) => (
               // 트리거 너비는 컬럼의 하한일 뿐이다. width 로 고정하면 트리거 라벨이 짧은 그룹
-              // (예: "채용")의 컬럼이 항목 라벨("지원 현황")보다 좁아져 글자가 줄바꿈된다.
+              // 의 컬럼이 항목 라벨보다 좁아져 글자가 줄바꿈된다.
               <div
                 key={entry.id}
                 className="flex flex-col gap-0.5"

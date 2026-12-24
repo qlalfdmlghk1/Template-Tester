@@ -95,6 +95,7 @@ export async function getCompanies(): Promise<Company[]> {
         recentIssues: data.recentIssues,
         researchSources: toResearchSources(data.researchSources),
         researchedAt: data.researchedAt?.toDate(),
+        interviews: Array.isArray(data.interviews) ? data.interviews : undefined,
         createdAt: data.createdAt?.toDate() ?? new Date(),
         updatedAt: data.updatedAt?.toDate(),
       } satisfies Company;

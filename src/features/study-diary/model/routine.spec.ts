@@ -68,10 +68,17 @@ describe("할 일", () => {
     expect(getRetryNotes(notes, days, MON).map((item) => item.id)).toEqual(["토", "최근"]);
   });
   it("다시 풀 오답이 없으면 새 문제를 준다", () => {
-    const source = { retryNotes: [note("하나", "2026-12-19")], topics: ["정규화", "SQL"], days: [day("2026-12-17", { sessions: [session({ target: "정규화" })] })], monday: MON };
+    const source = { retryNotes: [note("하나", "2026-12-19")], questions: [], topics: ["정규화", "SQL"], days: [day("2026-12-17", { sessions: [session({ target: "정규화" })] })], monday: MON };
     expect(getTask(1, source).detail).toBe("하나");
     expect(getTask(2, source).label).toBe("새 문제 풀기");
     expect(getTask(3, source).target).toBe("SQL");
+  });
+  it("면접 질문을 개념보다 먼저 주고, 연습한 질문은 2주 동안 쉰다", () => {
+    const question = { id: "q1", question: "이벤트 루프란?", companyId: "c1", companyName: "가온" };
+    const source = { retryNotes: [], questions: [question], topics: ["SQL"], days: [] as StudyDay[], monday: MON };
+    expect(getTask(3, source)).toMatchObject({ target: "q1", detail: "이벤트 루프란? (가온)", path: "/companies/research/c1" });
+    const days = [day("2026-12-16", { sessions: [session({ target: "q1" })] })];
+    expect(getTask(3, { ...source, days }).target).toBe("SQL");
   });
   it("끝낸 번호만 세고, 시작 없이 푼 코테는 새 문제로 친다", () => {
     const days = [day(MON, { sessions: [session()] }), day(TUE, { sessions: [session({ step: 2, endedAt: null, endsAt: at(`${WED}T00:00:00`) })] })];

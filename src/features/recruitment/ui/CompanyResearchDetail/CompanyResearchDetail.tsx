@@ -10,8 +10,14 @@ import {
 } from "@/entities/company/model/company.type";
 import type { Company, ResearchSource } from "@/entities/company/model/company.type";
 import { computeResearchProgress } from "@/entities/company/model/research";
+import { APPLICATION_STATUS_LABELS } from "@/entities/job-application/model/application.type";
+import type { JobApplication } from "@/entities/job-application/model/application.type";
+import { formatHalfId, getApplicationHalfId } from "@/entities/job-application/model/half";
+import { STAGE_LABELS } from "@/entities/job-application/model/stage";
+import { getApplicationStatus, getCurrentStage } from "@/entities/job-application/model/stats";
 import { formatSalary } from "@/entities/company/model/salary";
 import { useCompanyDetail } from "../../model/useCompanyDetail";
+import { InterviewSection } from "../InterviewSection/InterviewSection";
 import { PreferenceBadge } from "../PreferenceBadge/PreferenceBadge";
 import { ResearchSourceLinks } from "../ResearchSourceLinks/ResearchSourceLinks";
 import { ResearchText } from "../ResearchText/ResearchText";
@@ -60,11 +66,20 @@ function Section({ icon, title, body, sources, aiField }: SectionProps) {
   );
 }
 
+/** "2026 하반기, 1차 면접 탈락"처럼 지원 건 하나를 한 줄로 */
+function summarizeApplication(application: JobApplication): string {
+  const stage = getCurrentStage(application);
+  const status = APPLICATION_STATUS_LABELS[getApplicationStatus(application)];
+  return `${formatHalfId(getApplicationHalfId(application))}, ${stage ? `${STAGE_LABELS[stage]} ` : ""}${status}`;
+}
+
 function DetailHeader({
   company,
+  applications,
   onEdit,
 }: {
   company: Company;
+  applications: JobApplication[];
   onEdit: () => void;
 }) {
   const { filled, total, percent } = computeResearchProgress(company);
@@ -122,6 +137,12 @@ function DetailHeader({
               </a>
             )}
           </div>
+
+          {applications.map((application) => (
+            <p key={application.id} className="mt-1.5 text-sm font-medium text-text">
+              {summarizeApplication(application)}
+            </p>
+          ))}
         </div>
 
         <AppButton variant="outline" size="sm" className="shrink-0" onClick={onEdit}>
@@ -195,7 +216,9 @@ export function CompanyResearchDetail({ companyId }: CompanyResearchDetailProps)
           />
         ) : (
           <div className="flex flex-col gap-4">
-            <DetailHeader company={detail.company} onEdit={detail.goToEdit} />
+            <DetailHeader company={detail.company} applications={detail.applications} onEdit={detail.goToEdit} />
+
+            <InterviewSection company={detail.company} onSave={detail.saveInterviews} />
 
             {/* 편집 화면과 같은 배치 — 오갈 때 시선이 같은 자리에 머문다 */}
             <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 items-start">

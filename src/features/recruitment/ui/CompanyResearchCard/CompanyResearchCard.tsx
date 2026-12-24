@@ -99,7 +99,7 @@ export function CompanyResearchCard({
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-textSecondary">
             {company.targetJob && <span>{company.targetJob}</span>}
-            {company.location && <span>· {company.location}</span>}
+            {company.location && <span>{company.targetJob && "· "}{company.location}</span>}
             {postingUrl && (
               <a
                 href={postingUrl}
@@ -125,6 +125,10 @@ export function CompanyResearchCard({
       </header>
 
       <ResearchProgressBar company={company} />
+
+      {company.interviews && company.interviews.length > 0 && (
+        <p className="m-0 text-sm font-semibold text-primary">면접 후기 {company.interviews.length}개</p>
+      )}
 
       {/* 요약할 본문이 없으면 빈 문단을 그리지 않는다 — 관심 직무만 적은 기업이 그렇고,
           그 직무는 이미 위 헤더에 나와 있다 */}
