@@ -60,7 +60,10 @@ function parseTopic(raw: unknown): ExamTopicScore | null {
   return name && correct !== null && total ? { name, correct, total } : null;
 }
 
-/** 시험지의 "upsolve로 보내기"가 복사한 글을 해석한다 */
+/** 이미 만든 시험지가 이 이름으로 결과를 보내므로, 서비스 이름이 바뀌어도 그대로 둔다 */
+const EXAM_APP_ID = "upsolve";
+
+/** 시험지의 보내기 버튼가 복사한 글을 해석한다 */
 export function parseExamImport(text: string): ExamImport {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
@@ -68,8 +71,8 @@ export function parseExamImport(text: string): ExamImport {
   if (start < 0 || end < start) {
     throw new ExamImportError(
       text.includes("결과]")
-        ? "문제 내용이 빠진 결과예요. 시험지에서 ‘upsolve로 보내기’를 눌러 복사해 주세요."
-        : "시험 결과를 찾지 못했어요. 시험지에서 ‘upsolve로 보내기’를 눌러 복사해 주세요.",
+        ? "문제 내용이 빠진 결과예요. 시험지에서 ‘보내기’를 눌러 복사해 주세요."
+        : "시험 결과를 찾지 못했어요. 시험지에서 ‘보내기’를 눌러 복사해 주세요.",
     );
   }
 
@@ -80,8 +83,8 @@ export function parseExamImport(text: string): ExamImport {
     throw new ExamImportError("복사한 내용이 중간에 잘린 것 같아요. 다시 복사해서 붙여 넣어 주세요.");
   }
 
-  if (!isRaw(raw) || raw.app !== "upsolve" || !Array.isArray(raw.questions)) {
-    throw new ExamImportError("upsolve에서 읽을 수 있는 시험 결과가 아니에요.");
+  if (!isRaw(raw) || raw.app !== EXAM_APP_ID || !Array.isArray(raw.questions)) {
+    throw new ExamImportError("Build-UP에서 읽을 수 있는 시험 결과가 아니에요.");
   }
 
   const title = toText(raw.title);

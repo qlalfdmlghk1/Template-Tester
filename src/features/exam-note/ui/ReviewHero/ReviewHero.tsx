@@ -15,7 +15,7 @@ export function ReviewHero({ dueCount, forecast, onStart }: ReviewHeroProps) {
   return (
     <section
       aria-label="오늘 다시 풀 문제"
-      className="flex flex-col sm:flex-row sm:items-stretch sm:justify-between gap-6 p-6 rounded-lg shadow-card bg-primary text-white"
+      className="flex flex-col sm:flex-row sm:items-stretch sm:justify-between gap-6 p-6 rounded-lg shadow-card bg-hero text-hero-ink"
     >
       <div className="flex flex-col justify-between gap-5">
         <h3 className="text-[26px] leading-snug font-bold tracking-tight">

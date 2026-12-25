@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppIconTile } from "@/shared/ui/atoms/AppIconTile";
@@ -7,7 +7,7 @@ import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import { useToast } from "@/shared/ui/molecules/AppToast";
 import { getTodayKey } from "@/shared/lib/date";
 import type { ExamNote } from "@/entities/exam-note/model/exam-note.type";
-import { isDue } from "@/features/exam-note/model/schedule";
+import { isDue, isLearned } from "@/features/exam-note/model/schedule";
 import type { ReviewOutcome } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { ScoreRing } from "@/features/exam-note/ui/ScoreRing";
@@ -17,6 +17,9 @@ export default function CsNotesReview() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { notes, isLoading, hasError, reload, reviewNote } = useExamNotes();
+  const [searchParams] = useSearchParams();
+  // 주제를 넘기면 복습 날이 안 됐어도 그 주제를 모두 푼다
+  const topic = searchParams.get("topic");
   // 풀 때마다 다음 날짜가 바뀌어 '오늘 문제'가 줄어들므로, 처음 불러온 목록을 고정해 두고 푼다
   const [queue, setQueue] = useState<ExamNote[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -26,8 +29,8 @@ export default function CsNotesReview() {
   useEffect(() => {
     if (isLoading || hasError || queue) return;
     const todayKey = getTodayKey();
-    setQueue(notes.filter((note) => isDue(note, todayKey)));
-  }, [isLoading, hasError, notes, queue]);
+    setQueue(notes.filter((note) => (topic ? note.topic === topic && !isLearned(note) : isDue(note, todayKey))));
+  }, [isLoading, hasError, notes, queue, topic]);
 
   const current = queue?.[index];
 
@@ -53,8 +56,8 @@ export default function CsNotesReview() {
 
       <div className="max-w-[720px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <div className="flex items-center justify-between mb-3">
-          <AppButton variant="ghost" color="gray" size="sm" className="-ml-2" onClick={() => navigate("/theory")}>
-            ← CS 오답
+          <AppButton variant="ghost" color="gray" size="sm" className="-ml-3" onClick={() => navigate("/theory")}>
+            ← CS
           </AppButton>
           {queue && current && (
             <span className="text-sm text-textSecondary tabular-nums">
@@ -86,7 +89,7 @@ export default function CsNotesReview() {
               <AppIconTile name="check-circle" />
             )}
             <h2 className="mt-6 text-2xl font-bold tracking-tight text-text">
-              {queue.length > 0 ? `${queue.length}문제 중 ${correctCount}개를 맞혔어요` : "오늘 다시 풀 문제가 없어요"}
+              {queue.length > 0 ? `${queue.length}문제 중 ${correctCount}개를 맞혔어요` : topic ? "이 주제는 다 익혔어요" : "오늘 다시 풀 문제가 없어요"}
             </h2>
             <p className="mt-2 text-sm text-textSecondary">
               {queue.length > correctCount ? "틀린 문제는 내일 다시 나와요." : "다음 복습 날에 다시 만나요."}

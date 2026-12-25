@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildExamDocs, getForecast, getNextReview, getWeakTopics, groupBySchedule, isDue, isLearned } from "./schedule";
+import { buildExamDocs, getForecast, getMastery, getNextReview, getWeakTopics, groupBySchedule, isDue, isLearned } from "./schedule";
 import type { ExamImport, ExamQuestion } from "@/entities/exam-note/model/exam-note.type";
 
 const TODAY = "2026-12-24";
@@ -33,16 +33,30 @@ describe("buildExamDocs", () => {
 describe("복습 일정", () => {
   const note = buildExamDocs(exam(1, [question("q1")]), [], "u", TODAY).notes[0];
   it("맞힐수록 간격이 늘고 틀리면 내일로 돌아온다", () => {
-    const first = getNextReview(note, "sure", TODAY);
-    const second = getNextReview(first, "sure", TODAY);
-    const third = getNextReview(second, "sure", TODAY);
+    const first = getNextReview(note, "sure", note.nextReviewDate);
+    const second = getNextReview(first, "sure", first.nextReviewDate);
+    const third = getNextReview(second, "sure", second.nextReviewDate);
     expect([first.interval, second.interval]).toEqual([1, 6]);
     expect(third.interval).toBeGreaterThan(6);
     expect(getNextReview(third, "wrong", TODAY).nextReviewDate).toBe("2026-12-25");
   });
   it("헷갈렸으면 확실할 때보다 간격이 짧게 늘어난다", () => {
-    const run = (outcome: "sure" | "unsure") => [1, 2, 3, 4].reduce((state) => getNextReview(state, outcome, TODAY), note as ReturnType<typeof getNextReview>);
+    const run = (outcome: "sure" | "unsure") => [1, 2, 3, 4].reduce((state) => getNextReview(state, outcome, state.nextReviewDate), note as ReturnType<typeof getNextReview>);
     expect(run("unsure").interval).toBeLessThan(run("sure").interval);
+  });
+  it("복습 날 전에 미리 맞히면 일정은 그대로 두고, 틀리면 앞당긴다", () => {
+    const later = { ...note, interval: 6, repetitions: 2, nextReviewDate: "2026-12-30" };
+    expect(getNextReview(later, "sure", TODAY)).toMatchObject({ interval: 6, repetitions: 2, nextReviewDate: "2026-12-30" });
+    expect(getNextReview(later, "wrong", TODAY)).toMatchObject({ interval: 1, repetitions: 0, nextReviewDate: "2026-12-25" });
+  });
+  it("익힌 정도를 전체와 주제별로 세고, 남은 문제가 많은 주제를 먼저 둔다", () => {
+    const { all, topics } = getMastery([
+      { ...note, topic: "정규화", interval: 30, repetitions: 4 },
+      { ...note, topic: "SQL", repetitions: 1 },
+      { ...note, topic: "SQL" },
+    ]);
+    expect(all).toEqual({ fresh: 1, practicing: 1, learned: 1, total: 3 });
+    expect(topics.map(({ name, learned }) => [name, learned])).toEqual([["SQL", 0], ["정규화", 1]]);
   });
   it("오늘과 지난 날짜만 오늘 풀 문제다", () => {
     expect(isDue({ nextReviewDate: "2026-12-23" }, TODAY)).toBe(true);

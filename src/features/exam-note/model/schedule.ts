@@ -1,5 +1,5 @@
 import { addDaysToDateKey, WEEKDAY_LABELS } from "@/shared/lib/date";
-import { applySM2, DEFAULT_EASE_FACTOR } from "@/entities/daily/model/sm2";
+import { applySM2, DEFAULT_EASE_FACTOR } from "@/shared/lib/sm2";
 import { toTextKey } from "@/entities/exam-note/model/examKey";
 import type { ExamImport, ExamNote, ExamNoteReview, ExamRecord } from "@/entities/exam-note/model/exam-note.type";
 
@@ -22,7 +22,12 @@ export function isLearned(note: Pick<ExamNote, "interval">): boolean {
   return note.interval >= LEARNED_INTERVAL_DAYS;
 }
 
+/** 복습 날이 되기 전에 미리 맞힌 것은 일정에 넣지 않는다 — 금방 본 문제를 맞혀 간격만 늘어나는 것을 막는다 */
 export function getNextReview(note: ExamNoteReview, outcome: ReviewOutcome, todayKey: string): ExamNoteReview {
+  if (outcome !== "wrong" && !isDue(note, todayKey)) {
+    const { easeFactor, interval, repetitions, nextReviewDate } = note;
+    return { easeFactor, interval, repetitions, nextReviewDate };
+  }
   const state = applySM2(note, GRADE[outcome]);
   return { ...state, nextReviewDate: addDaysToDateKey(todayKey, state.interval) };
 }
@@ -67,6 +72,28 @@ export function getWeakTopics(notes: ExamNote[], limit = 3): { name: string; cou
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+export interface Mastery {
+  /** 한 번도 다시 맞히지 못한 문제 */
+  fresh: number;
+  practicing: number;
+  learned: number;
+  total: number;
+}
+
+function countMastery(notes: ExamNote[]): Mastery {
+  const learned = notes.filter(isLearned).length;
+  const practicing = notes.filter((note) => !isLearned(note) && note.repetitions > 0).length;
+  return { fresh: notes.length - learned - practicing, practicing, learned, total: notes.length };
+}
+
+/** 전체와 주제별로 얼마나 익혔는지. 남은 문제가 많은 주제가 먼저 온다 */
+export function getMastery(notes: ExamNote[]): { all: Mastery; topics: (Mastery & { name: string })[] } {
+  const topics = [...new Set(notes.map((note) => note.topic))]
+    .map((name) => ({ name, ...countMastery(notes.filter((note) => note.topic === name)) }))
+    .sort((a, b) => b.total - b.learned - (a.total - a.learned) || a.name.localeCompare(b.name));
+  return { all: countMastery(notes), topics };
 }
 
 export interface DayLoad {

@@ -47,7 +47,7 @@ export function ExamImportDialog({ onClose, onImport }: ExamImportDialogProps) {
       onClose={onClose}
       busy={isSaving}
       title="시험 결과 가져오기"
-      description="시험지에서 ‘upsolve로 보내기’를 누른 뒤 여기에 붙여 넣으세요."
+      description="시험지에서 ‘보내기’를 누른 뒤 여기에 붙여 넣으세요."
       footer={
         <>
           <AppButton variant="outline" color="gray" size="sm" onClick={onClose} disabled={isSaving}>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
@@ -8,9 +8,10 @@ import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import { useToast } from "@/shared/ui/molecules/AppToast";
 import { cn } from "@/shared/lib/cn";
-import { getTodayKey } from "@/shared/lib/date";
+import { getStudyDateKey, getTodayKey } from "@/shared/lib/date";
 import type { ExamImport } from "@/entities/exam-note/model/exam-note.type";
-import { getForecast, getWeakTopics, groupBySchedule, isDue, isLearned } from "@/features/exam-note/model/schedule";
+import { getWeeklyReviews } from "@/features/exam-note/model/examStats";
+import { getForecast, getMastery, groupBySchedule, isDue, isLearned } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { ExamImportDialog } from "@/features/exam-note/ui/ExamImportDialog";
 import { ExamNoteRow } from "@/features/exam-note/ui/ExamNoteRow";
@@ -18,7 +19,9 @@ import { ExamTrend } from "@/features/exam-note/ui/ExamTrend";
 import { ExamRecordCard } from "@/features/exam-note/ui/ExamRecordCard";
 import { ReviewHero } from "@/features/exam-note/ui/ReviewHero";
 import { TopicAccuracy } from "@/features/exam-note/ui/TopicAccuracy";
-import { WeakTopics } from "@/features/exam-note/ui/WeakTopics";
+import { TopicMastery } from "@/features/exam-note/ui/TopicMastery";
+import { WeeklyReviews } from "@/features/exam-note/ui/WeeklyReviews";
+import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "전체" },
@@ -32,8 +35,10 @@ export default function CsNotes() {
   const { showToast } = useToast();
   const { notes, records, isLoading, hasError, reload, importExam, removeNote } = useExamNotes();
   const [searchParams] = useSearchParams();
-  // Daily의 기록에서 점수를 누르면 시험 기록을 바로 연다
-  const [tab, setTab] = useState<"notes" | "records">(searchParams.get("tab") === "records" ? "records" : "notes");
+  // Daily의 기록에서 점수를 누르면 통계를 바로 연다
+  const [tab, setTab] = useState<"review" | "notes" | "records">(searchParams.get("tab") === "records" ? "records" : "review");
+  const { days } = useStudyDays();
+  const weeklyReviews = useMemo(() => getWeeklyReviews(days, getStudyDateKey(new Date())), [days]);
   const [status, setStatus] = useState("active");
   const [topic, setTopic] = useState("");
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -41,7 +46,8 @@ export default function CsNotes() {
 
   const todayKey = getTodayKey();
   const dueCount = notes.filter((note) => isDue(note, todayKey)).length;
-  const weakTopics = getWeakTopics(notes);
+  const mastery = getMastery(notes);
+  const topicCount = notes.filter((note) => note.topic === topic && !isLearned(note)).length;
   const visibleNotes = notes
     .filter((note) => {
       if (topic && note.topic !== topic) return false;
@@ -75,13 +81,12 @@ export default function CsNotes() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
-          compact
-          title="CS 오답"
-          description="모의고사에서 틀리거나 헷갈린 문제를 모아 잊을 때쯤 다시 풀어요."
+          title="CS"
+          description="모의고사에서 틀린 문제를 잊을 때쯤 다시 풀어요."
           actions={
-            <AppButton size="sm" className="ml-auto" onClick={() => setIsImportOpen(true)}>
+            <AppButton onClick={() => setIsImportOpen(true)}>
               결과 가져오기
             </AppButton>
           }
@@ -95,7 +100,7 @@ export default function CsNotes() {
           <AppFallback
             type="empty"
             title="아직 담은 오답이 없어요"
-            description="시험지에서 ‘upsolve로 보내기’를 누르고 결과를 가져오세요."
+            description="시험지에서 ‘보내기’를 누르고 결과를 가져오세요."
             buttonText="결과 가져오기"
             buttonIcon={null}
             onAction={() => setIsImportOpen(true)}
@@ -104,34 +109,35 @@ export default function CsNotes() {
 
         {!isLoading && !hasError && !isEmpty && (
           <>
-            <div className="grid lg:grid-cols-[2fr_1fr] gap-3 sm:gap-4">
-              <ReviewHero
-                dueCount={dueCount}
-                forecast={getForecast(notes, todayKey)}
-                onStart={() => navigate("/theory/review")}
-              />
-              <WeakTopics
-                topics={weakTopics}
-                selected={topic}
-                onSelect={(next) => {
-                  setTopic(next);
-                  setTab("notes");
-                }}
-              />
-            </div>
-
             <AppTabs
-              className="mt-8"
-              ariaLabel="CS 오답 보기"
+              ariaLabel="CS 보기"
               items={[
+                { value: "review", label: "복습" },
                 { value: "notes", label: "오답", count: notes.length },
-                { value: "records", label: "시험 기록", count: records.length },
+                { value: "records", label: "통계" },
               ]}
               value={tab}
               onChange={setTab}
             />
 
-            {tab === "notes" ? (
+            {tab === "review" && (
+              <div className="flex flex-col gap-3 sm:gap-4 mt-4">
+                <ReviewHero dueCount={dueCount} forecast={getForecast(notes, todayKey)} onStart={() => navigate("/theory/review")} />
+                {notes.length > 0 && (
+                  <TopicMastery
+                    {...mastery}
+                    onSelect={(next) => {
+                      setTopic(next);
+                      setStatus("active");
+                      setTab("notes");
+                      window.scrollTo({ top: 0 });
+                    }}
+                  />
+                )}
+              </div>
+            )}
+
+            {tab === "notes" && (
               <>
                 <div role="group" aria-label="상태" className="flex flex-wrap gap-1.5 mt-4">
                   {STATUS_OPTIONS.map(({ value, label }) => (
@@ -141,7 +147,7 @@ export default function CsNotes() {
                       aria-pressed={status === value}
                       onClick={() => setStatus(value)}
                       className={cn(
-                        "relative h-8 px-3 text-xs font-medium rounded-full border transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0",
+                        "relative h-9 px-3.5 text-sm font-medium rounded-full border transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0",
                         status === value ? "border-transparent bg-brand-soft text-brand-ink font-semibold" : "border-border bg-surface text-textSecondary hover:text-text",
                       )}
                     >
@@ -153,12 +159,17 @@ export default function CsNotes() {
                       type="button"
                       onClick={() => setTopic("")}
                       aria-label={`${topic} 주제 해제`}
-                      className="h-8 px-3 text-xs font-semibold rounded-full bg-brand-soft text-brand-ink"
+                      className="h-9 px-3.5 text-sm font-semibold rounded-full bg-brand-soft text-brand-ink"
                     >
                       {topic} ✕
                     </button>
                   )}
                 </div>
+                {topic && topicCount > 0 && (
+                  <AppButton size="lg" className="w-full sm:w-auto mt-4" onClick={() => navigate(`/theory/review?topic=${encodeURIComponent(topic)}`)}>
+                    {topic} {topicCount}문제 풀기
+                  </AppButton>
+                )}
                 {groups.length === 0 ? (
                   <p className="py-12 text-center text-sm text-textSecondary">조건에 맞는 문제가 없어요.</p>
                 ) : (
@@ -176,13 +187,21 @@ export default function CsNotes() {
                   ))
                 )}
               </>
-            ) : (
+            )}
+
+            {tab === "records" && (
               <>
-                <div className="grid lg:grid-cols-2 items-start gap-3 mt-4">
-                  <ExamTrend records={records} />
+                <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4 mt-4">
+                  <div className="flex flex-col min-w-0 gap-3 sm:gap-4">
+                    <ExamTrend records={records} />
+                    <WeeklyReviews weeks={weeklyReviews} />
+                  </div>
                   <TopicAccuracy records={records} />
                 </div>
-                <ul className="grid lg:grid-cols-2 items-start gap-3 mt-3 list-none">
+                <h2 className="mt-8 mb-3 text-lg font-bold tracking-tight text-text">
+                  본 시험 <span className="text-primary tabular-nums">{records.length}</span>
+                </h2>
+                <ul className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4 list-none">
                   {records.map((record) => (
                     <ExamRecordCard key={record.id} record={record} />
                   ))}

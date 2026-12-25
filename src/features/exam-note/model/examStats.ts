@@ -1,5 +1,6 @@
-import { parseDateKey, toKstDateKey } from "@/shared/lib/date";
+import { addDaysToDateKey, getWeek, parseDateKey, toKstDateKey } from "@/shared/lib/date";
 import type { ExamRecord } from "@/entities/exam-note/model/exam-note.type";
+import type { StudyDay } from "@/entities/study-day/model/study-day.type";
 
 export interface ExamTrendItem {
   title: string;
@@ -43,4 +44,19 @@ export function getTopicAccuracy(records: ExamRecord[], limit = 8): { name: stri
     .map(([name, { correct, total }]) => ({ name, correct, total, rate: Math.round((correct / total) * 100) }))
     .sort((a, b) => a.rate - b.rate || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+/** 최근 몇 주 동안 다시 푼 문제 수. 기록을 시작하기 전 주는 뺀다 */
+export function getWeeklyReviews(days: Pick<StudyDay, "dateKey" | "csReviewed">[], todayKey: string, weeks = 8): { label: string; count: number }[] {
+  const reviewed = days.filter((day) => day.csReviewed > 0);
+  const first = reviewed.map((day) => day.dateKey).sort()[0];
+  if (!first) return [];
+
+  return Array.from({ length: weeks }, (_, index) => getWeek(addDaysToDateKey(todayKey, (index - weeks + 1) * 7)))
+    .filter((week) => week[6] >= first)
+    .map((week) => {
+      const { month, day } = parseDateKey(week[0]);
+      const count = reviewed.filter(({ dateKey }) => dateKey >= week[0] && dateKey <= week[6]).reduce((sum, item) => sum + item.csReviewed, 0);
+      return { label: `${month}/${day}`, count };
+    });
 }
