@@ -38,6 +38,7 @@ import {
 } from "@/features/study-diary/model/routine";
 import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
+import { DayPlanCard } from "@/features/study-diary/ui/DayPlanCard";
 import { MemoField } from "@/features/study-diary/ui/MemoField";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
@@ -109,6 +110,17 @@ export default function Today() {
   const availability = getAvailability(todayKey, daysByDate);
   const fill = getFill(thisWeek, daysByDate, filledDates, todayKey, remaining);
   const fixedBlock = isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : availability === "light" ? getLightBlock(taskSource) : null;
+  const getPlans = (week: string[]) =>
+    getWeekPlan(week, {
+      days: daysByDate,
+      studied,
+      filledDates,
+      todayKey,
+      now,
+      remaining: week[0] === thisWeek[0] ? remaining : getPlan(week[0], days),
+      taskSource,
+    });
+  const selectedPlan = isToday ? undefined : getPlans(getWeek(selected)).find((item) => item.dateKey === selected);
   const done = [
     ...(diary?.sessions ?? [])
       .filter((session) => isSessionDone(session, now))
@@ -200,15 +212,7 @@ export default function Today() {
             {isReady && editingWeek && <div className="max-w-[640px]">{weekCheck}</div>}
             {isReady && !editingWeek && (
               <WeekPlan
-                plans={getWeekPlan(planWeek, {
-                  days: daysByDate,
-                  studied,
-                  filledDates,
-                  todayKey,
-                  now,
-                  remaining: planWeek[0] === thisWeek[0] ? remaining : getPlan(planWeek[0], days),
-                  taskSource,
-                })}
+                plans={getPlans(planWeek)}
                 todayKey={todayKey}
                 onMove={(amount) => setPlanDate(addDaysToDateKey(planWeek[0], amount * 7))}
                 onEdit={planWeek[0] >= editableWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
@@ -251,6 +255,8 @@ export default function Today() {
                     onChange={(patch) => save(todayKey, patch)}
                   />
                 )}
+
+                {isReady && selectedPlan && <DayPlanCard plan={selectedPlan} onBackToToday={() => setPicked(null)} />}
 
                 {isReady && weekCheck}
 

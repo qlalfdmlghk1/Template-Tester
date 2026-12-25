@@ -3,7 +3,9 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { formatMinutes, getPlannedMinutes } from "../model/routine";
-import type { DayPlan, DayPlanTask, StudyArea } from "../model/routine";
+import type { DayPlan } from "../model/routine";
+import { EMPTY_TEXT, getArea } from "./planStyle";
+import { TaskCard } from "./TaskCard";
 import { RestStamp, SmileStamp } from "./Mascot";
 
 interface WeekPlanProps {
@@ -15,33 +17,6 @@ interface WeekPlanProps {
   /** 지난 주는 바꿀 수 없어 넘기지 않는다 */
   onEdit?: () => void;
 }
-
-interface AreaStyle {
-  label: string;
-  /** 할 일 카드의 바탕과 분야 이름 */
-  card: string;
-  text: string;
-  /** 시간 막대 */
-  bar: string;
-}
-
-const AREAS: Record<StudyArea, AreaStyle> = {
-  coding: { label: "코테", card: "bg-brand-soft", text: "text-brand-ink", bar: "bg-hero" },
-  cs: { label: "CS", card: "bg-green-100", text: "text-green-800", bar: "bg-green-400" },
-  interview: { label: "면접", card: "bg-purple-100", text: "text-purple-700", bar: "bg-purple-400" },
-  aice: { label: "AICE", card: "bg-yellow-100", text: "text-yellow-800", bar: "bg-yellow-400" },
-};
-const OTHER: AreaStyle = { label: "가볍게·채우기", card: "bg-gray-100", text: "text-textSecondary", bar: "bg-gray-300" };
-
-const getArea = (area: StudyArea | null) => (area ? AREAS[area] : OTHER);
-
-const EMPTY_TEXT: Record<DayPlan["status"], string> = {
-  done: "공부했어요",
-  madeUp: "금요일에 채웠어요",
-  missed: "쉬어 갔어요",
-  off: "쉬는 날",
-  planned: "",
-};
 
 const formatDay = (dateKey: string) => {
   const { month, day } = parseDateKey(dateKey);
@@ -75,22 +50,6 @@ function PlannedTime({ plans }: { plans: DayPlan[] }) {
         ))}
       </ul>
     </div>
-  );
-}
-
-function TaskCard({ task }: { task: DayPlanTask }) {
-  const { label, card, text } = getArea(task.area);
-  const tag = task.area ? label : task.tag;
-  return (
-    <li className={cn("px-3.5 py-3 rounded-md", card)}>
-      {tag && (
-        <span className={cn("flex justify-between gap-2 mb-1 text-sm font-semibold whitespace-nowrap", text)}>
-          {tag}
-          {task.minutes !== null && <span className="tabular-nums">{task.minutes}분</span>}
-        </span>
-      )}
-      <span className="block text-base font-semibold leading-snug text-text">{task.label}</span>
-    </li>
   );
 }
 
