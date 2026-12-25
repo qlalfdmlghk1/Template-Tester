@@ -225,9 +225,6 @@
 
   html {
     overflow-y: scroll;
-    /* 한국어 낱말이 줄 끝에서 "제공합니|다"처럼 끊기지 않게 한다. 긴 주소는 칸을 넘지 않게 끊는다 */
-    word-break: keep-all;
-    overflow-wrap: anywhere;
   }
 
   /* ===== Scrollbar ===== */
@@ -271,8 +268,9 @@
      `html body`로 specificity를 올려 프로젝트 기본값을 유지한다. */
   html body {
     @apply m-0 min-h-screen bg-background text-text;
-    word-break: normal;
-    overflow-wrap: normal;
+    /* 한국어 낱말이 줄 끝에서 "제공합니|다"처럼 끊기지 않게 한다. 띄어쓰기 없는 긴 글·주소는 넘치지 않게 끊는다 */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     font-family: var(--font-sans);
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
@@ -407,11 +405,3 @@ html .cds-badge.app-chip--purple {
   }
 }
 
-/* 좁은 폭은 줄이 짧아 한글이 단어 중간에서 자주 끊긴다 — DS 기준(keep-all)을 모바일에만 되살린다.
-   띄어쓰기 없는 긴 글·주소는 anywhere로 넘침 없이 끊는다. */
-@media (max-width: 639px) {
-  html body {
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
-}
