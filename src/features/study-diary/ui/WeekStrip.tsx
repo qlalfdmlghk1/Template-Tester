@@ -1,7 +1,6 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { addDaysToDateKey, getWeek, parseDateKey } from "@/shared/lib/date";
-import { WEEKEND_GOAL } from "../model/routine";
 import type { DayAvailability } from "@/entities/study-day/model/study-day.type";
 import type { WeekStatus } from "../model/routine";
 import { SmileStamp } from "./Mascot";
@@ -30,13 +29,12 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
   const [first, last] = [parseDateKey(week[0]), parseDateKey(week[6])];
   const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
 
-  const days = week.map((dateKey, index) => {
+  const days = week.map((dateKey) => {
     const availability = getAvailability(dateKey);
     const isStudied = studied.has(dateKey);
     const isMadeUp = !isStudied && filledDates.has(dateKey);
-    const isWeekday = index < 5;
-    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : isWeekday && availability === "off" ? "쉬는 날" : isWeekday && availability === "light" ? "가벼운 날" : null;
-    const caption = isMadeUp ? "채움" : isWeekday && availability === "light" ? "가볍게" : null;
+    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : null;
+    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : null;
     return { dateKey, isStudied, isMadeUp, isOff: state === "쉬는 날", state, caption, isPast: dateKey < todayKey };
   });
   const hasCaption = days.some((day) => day.caption);
@@ -60,7 +58,13 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
         <p className="text-sm text-textSecondary tabular-nums">
           평일 <strong className="text-base text-primary">{status.filled}</strong>/{status.goal}일
           <span className="ml-3">
-            주말 <strong className="text-base text-primary">{status.weekendFilled}</strong>/{WEEKEND_GOAL}일
+            {status.weekendGoal > 0 ? (
+              <>
+                주말 <strong className="text-base text-primary">{status.weekendFilled}</strong>/{status.weekendGoal}일
+              </>
+            ) : (
+              "주말 쉼"
+            )}
           </span>
         </p>
         {onEditWeek && (

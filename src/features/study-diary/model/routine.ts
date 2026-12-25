@@ -14,7 +14,6 @@ const END_GRACE_MS = 10 * MINUTE_MS;
 const AICE_FOCUS_FROM = "2027-02-20";
 const AICE_EXAM = "2027-03-27";
 
-export const WEEKEND_GOAL = 2;
 export const DEFAULT_PLAN: TaskKind[] = ["retry", "new", "retry", "new"];
 
 type DayMap = ReadonlyMap<string, StudyDay>;
@@ -80,6 +79,8 @@ export interface WeekStatus {
   remaining: number;
   /** 못 한 날을 금요일에 채울 수 있는지 */
   canFill: boolean;
+  /** 이번 주에 하기로 한 주말 (쉬기로 한 날은 뺀다) */
+  weekendGoal: number;
   weekendFilled: number;
 }
 
@@ -95,13 +96,15 @@ function hasFillSlot(friday: string, days: DayMap): boolean {
 
 /** filledDates — 공부했거나 금요일에 대신 채운 날 */
 export function getWeekStatus(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string): WeekStatus {
-  const planned = week.slice(0, 5).filter((dateKey) => filledDates.has(dateKey) || getAvailability(dateKey, days) !== "off");
+  const isPlanned = (dateKey: string) => filledDates.has(dateKey) || getAvailability(dateKey, days) !== "off";
+  const planned = week.slice(0, 5).filter(isPlanned);
 
   return {
     goal: planned.length,
     filled: planned.filter((dateKey) => filledDates.has(dateKey)).length,
     remaining: planned.filter((dateKey) => dateKey >= todayKey && !filledDates.has(dateKey)).length,
     canFill: todayKey <= week[4] && hasFillSlot(week[4], days) && getMissedDates(week, days, filledDates, todayKey).length > 0,
+    weekendGoal: week.slice(5).filter(isPlanned).length,
     weekendFilled: week.slice(5).filter((dateKey) => filledDates.has(dateKey)).length,
   };
 }
@@ -122,9 +125,9 @@ export function getWeekMessage({ goal, filled, remaining, canFill }: WeekStatus)
   return `${remaining}일 더 하면 이번 주 계획을 다 해요`;
 }
 
-/** 오늘을 가벼운 날로 바꿀 수 있는지 — 보통 날만, 한 주에 한 번 */
+/** 오늘을 가벼운 날로 바꿀 수 있는지 — 보통 날만, 평일과 주말에 한 번씩 */
 export function canLighten(week: string[], days: DayMap, todayKey: string): boolean {
-  return !isWeekend(todayKey) && getAvailability(todayKey, days) === "ok" && !week.some((dateKey) => days.get(dateKey)?.isLightened);
+  return getAvailability(todayKey, days) === "ok" && !week.some((dateKey) => isWeekend(dateKey) === isWeekend(todayKey) && days.get(dateKey)?.isLightened);
 }
 
 export interface Fill {
@@ -290,13 +293,21 @@ export function getFillBlock({ kind, makeupFor }: Fill, source: TaskSource): Stu
   };
 }
 
-export function getLightBlock(source: TaskSource): StudyBlock {
+/** 주말을 AICE에만 쓰는 기간인지 */
+function isAiceFocus(dateKey: string): boolean {
+  return isWeekend(dateKey) && dateKey >= AICE_FOCUS_FROM && dateKey <= AICE_EXAM;
+}
+
+/** 가벼운 날 30분. AICE만 하는 주말에는 모델링을 조금 한다 */
+export function getLightBlock(dateKey: string, source: TaskSource): StudyBlock {
   return {
     kind: "light",
     title: "오늘은 가볍게 해요",
     detail: "처음 10분만 해도 돼요",
     target: null,
-    steps: [getRecallStep(source, null), { label: "풀었던 코테 하나 훑어보기", minutes: 20, path: null }],
+    steps: isAiceFocus(dateKey)
+      ? [{ label: "모델링 코드 손에 익히기", minutes: 30, path: null }]
+      : [getRecallStep(source, null), { label: "풀었던 코테 하나 훑어보기", minutes: 20, path: null }],
   };
 }
 
@@ -309,7 +320,7 @@ export function getWeekendBlock(dateKey: string, source: TaskSource): StudyBlock
     target: null,
     steps: steps.map(([label, minutes, path = null]) => ({ label, minutes, path })),
   });
-  if (dateKey >= AICE_FOCUS_FROM && dateKey <= AICE_EXAM) {
+  if (isAiceFocus(dateKey)) {
     return block("AICE 준비하기", [["모델링 코드 손에 익히기", 90], ["틀린 전처리 유형 다시 보기", 30]]);
   }
 
@@ -421,7 +432,7 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
 
   return week.map((dateKey): DayPlan => {
     const availability = getAvailability(dateKey, days);
-    const isLight = !isWeekend(dateKey) && availability === "light";
+    const isLight = availability === "light";
     const past = { dateKey, isLight, time: null };
 
     if (studied.has(dateKey)) {
@@ -430,18 +441,20 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
       return { ...past, status: "done", tasks };
     }
     if (filledDates.has(dateKey)) return { ...past, status: "madeUp", tasks: [] };
-    if (!isWeekend(dateKey) && availability === "off") return { ...past, status: "off", tasks: [] };
+    if (availability === "off") return { ...past, status: "off", tasks: [] };
     if (dateKey < todayKey || (dateKey === todayKey && isBedtime(dateKey, now))) return { ...past, status: "missed", tasks: [] };
 
     const hours = getStudyHours(dateKey, availability);
+    const time = hours ? `${formatClock(hours.startsAt)}~12시` : "편한 시간에";
+    if (isLight) {
+      const task: DayPlanTask = isAiceFocus(dateKey) ? { area: "aice", label: "모델링 연습하기", minutes: 30 } : { area: null, tag: "가볍게", label: "오답 떠올리기", minutes: 30 };
+      return { dateKey, isLight, status: "planned", tasks: [task], time };
+    }
     if (!hours) {
       const { steps } = getWeekendBlock(dateKey, taskSource);
       const tasks = steps.map(({ label, minutes }) => ({ area: getWeekendArea(label), label: label.split(":")[0], minutes }));
-      return { dateKey, isLight, status: "planned", tasks, time: "편한 시간에" };
+      return { dateKey, isLight, status: "planned", tasks, time };
     }
-
-    const time = `${formatClock(hours.startsAt)}~12시`;
-    if (isLight) return { dateKey, isLight, status: "planned", tasks: [{ area: null, tag: "가볍게", label: "오답 떠올리기", minutes: 30 }], time };
 
     const kind = queue.shift() ?? "new";
     const tasks: DayPlanTask[] = [{ area: TASK_AREAS[kind], label: TASK_LABELS[kind], minutes: 60 }];

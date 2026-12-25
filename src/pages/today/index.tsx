@@ -7,6 +7,7 @@ import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import { useToast } from "@/shared/ui/molecules/AppToast";
 import { WEEKDAY_LABELS, addDaysToDateKey, getStudyDateKey, getTodayKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
+import { cn } from "@/shared/lib/cn";
 import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import { getPracticeQuestions } from "@/entities/company/model/interview";
@@ -109,7 +110,7 @@ export default function Today() {
   const remaining = getRemainingKinds(plan, doneKinds);
   const availability = getAvailability(todayKey, daysByDate);
   const fill = getFill(thisWeek, daysByDate, filledDates, todayKey, remaining);
-  const fixedBlock = isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : availability === "light" ? getLightBlock(taskSource) : null;
+  const fixedBlock = availability === "light" ? getLightBlock(todayKey, taskSource) : isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : null;
   const getPlans = (week: string[]) =>
     getWeekPlan(week, {
       days: daysByDate,
@@ -120,7 +121,6 @@ export default function Today() {
       remaining: week[0] === thisWeek[0] ? remaining : getPlan(week[0], days),
       taskSource,
     });
-  const selectedPlan = isToday ? undefined : getPlans(getWeek(selected)).find((item) => item.dateKey === selected);
   const done = [
     ...(diary?.sessions ?? [])
       .filter((session) => isSessionDone(session, now))
@@ -143,7 +143,7 @@ export default function Today() {
 
   const saveWeek = (week: string[], choices: Record<string, DayAvailability>, nextPlan: TaskKind[]) => {
     setEditingWeek(null);
-    week.slice(0, 5).forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], isRested: false, ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
+    week.forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], isRested: false, ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
   const weekCheck = checkWeek && (
@@ -151,7 +151,7 @@ export default function Today() {
       key={checkWeek[0]}
       title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}는 어떻게 할까요?`}
       week={checkWeek}
-      initial={Object.fromEntries(checkWeek.slice(0, 5).map((dateKey) => [dateKey, getAvailability(dateKey, daysByDate)]))}
+      initial={Object.fromEntries(checkWeek.map((dateKey) => [dateKey, getAvailability(dateKey, daysByDate)]))}
       // 이미 지난 날은 바꾸지 않는다. 오늘은 위에서 가벼운 날로 바꾼다
       lockedUntil={editingWeek ? todayKey : null}
       initialPlan={getPlan(checkWeek[0], days)}
@@ -238,7 +238,41 @@ export default function Today() {
                   </p>
                 )}
 
-                {/* 날짜 줄이 맨 위라, 고른 날의 카드 길이가 달라져도 밀리지 않는다 */}
+                {isReady && (
+                  // 한 주의 카드를 겹쳐 두어, 어느 날을 골라도 카드 높이가 같다
+                  <div className="grid grid-cols-1">
+                    {getPlans(getWeek(selected)).map((plan) => (
+                      <div key={plan.dateKey} className={cn("flex flex-col col-start-1 row-start-1 min-w-0", plan.dateKey !== selected && "invisible")}>
+                        {plan.dateKey === todayKey ? (
+                          <TodayPlan
+                            todayKey={todayKey}
+                            now={now}
+                            day={daysByDate.get(todayKey)}
+                            availability={availability}
+                            fixedBlock={fixedBlock}
+                            // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
+                            taskBlocks={(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const)).map((kind) => getTaskBlock(kind, taskSource))}
+                            fill={fill && { ...getFillBlock(fill, taskSource), makeupFor: fill.makeupFor }}
+                            canLighten={canLighten(thisWeek, daysByDate, todayKey)}
+                            isStudied={studied.has(todayKey)}
+                            weekMessage={thisWeekMessage}
+                            onChange={(patch) => save(todayKey, patch)}
+                          />
+                        ) : (
+                          <DayPlanCard
+                            plan={plan}
+                            availability={getAvailability(plan.dateKey, daysByDate)}
+                            onChangeAvailability={plan.dateKey > todayKey ? (value) => save(plan.dateKey, { availability: value, isRested: false }) : undefined}
+                            onBackToToday={() => setPicked(null)}
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {isReady && weekCheck}
+
                 {isReady && !checkWeek && (
                   <WeekStrip
                     selected={selected}
@@ -253,28 +287,6 @@ export default function Today() {
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
                   />
                 )}
-
-                {isReady && isToday && (
-                  <TodayPlan
-                    key={todayKey}
-                    todayKey={todayKey}
-                    now={now}
-                    day={diary}
-                    availability={availability}
-                    fixedBlock={fixedBlock}
-                    // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
-                    taskBlocks={(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const)).map((kind) => getTaskBlock(kind, taskSource))}
-                    fill={fill && { ...getFillBlock(fill, taskSource), makeupFor: fill.makeupFor }}
-                    canLighten={canLighten(thisWeek, daysByDate, todayKey)}
-                    isStudied={studied.has(todayKey)}
-                    weekMessage={thisWeekMessage}
-                    onChange={(patch) => save(todayKey, patch)}
-                  />
-                )}
-
-                {isReady && selectedPlan && <DayPlanCard plan={selectedPlan} onBackToToday={() => setPicked(null)} />}
-
-                {isReady && weekCheck}
 
                 {isToday && dueCount > 0 && (
                   <section aria-label="다시 풀 CS 오답" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">

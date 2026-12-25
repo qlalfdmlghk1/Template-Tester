@@ -1,10 +1,11 @@
+import { addDaysToDateKey } from "@/shared/lib/date";
 import { describe, it, expect } from "vitest";
 import { getWeek } from "@/shared/lib/date";
 import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, canLighten, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, canLighten, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
 
 // 2026-12-21(월) ~ 12-27(일)
@@ -66,7 +67,7 @@ describe("가벼운 날과 금요일 채우기", () => {
   it("당일에는 한 주에 한 번만 보통 날을 가볍게 바꾼다", () => {
     expect(canLighten(week, toMap([]), MON)).toBe(true);
     expect(canLighten(week, toMap([]), WED)).toBe(false);
-    expect(canLighten(week, toMap([]), SAT)).toBe(false);
+    expect(canLighten(week, toMap([]), SAT)).toBe(true);
     expect(canLighten(week, toMap([day(MON, { availability: "light", isLightened: true })]), TUE)).toBe(false);
   });
 });
@@ -195,6 +196,23 @@ describe("주간 계획", () => {
   it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
     const days = [day(MON, { sessions: [session({ label: "토마토" })] }), day(THU, { availability: "off" })];
     expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "오답 떠올리기", "off", "새 코테 풀기, 못 한 날 채우기"]);
+  });
+});
+
+describe("주말 약속", () => {
+  const week = Array.from({ length: 7 }, (_, index) => addDaysToDateKey(MON, index));
+  it("쉬기로 한 주말은 목표에서 빼고, 평일에 가볍게 바꿨어도 주말에 한 번 바꿀 수 있다", () => {
+    const days = toMap([day(SAT, { availability: "off" }), day(MON, { availability: "light", isLightened: true })]);
+    expect(getWeekStatus(week, days, new Set(), MON)).toMatchObject({ weekendGoal: 1, weekendFilled: 0 });
+    expect(canLighten(week, days, addDaysToDateKey(SAT, 1))).toBe(true);
+  });
+  it("가벼운 주말은 30분, AICE만 하는 기간에는 모델링을 한다", () => {
+    const source = { plan: [], done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: MON };
+    expect(getTotalMinutes(getLightBlock(SAT, source).steps)).toBe(30);
+    expect(getLightBlock("2027-02-20", source).steps.map((step) => step.label)).toEqual(["모델링 코드 손에 익히기"]);
+    const [sat, sun] = getWeekPlan(week, { days: toMap([day(SAT, { availability: "light" }), day(addDaysToDateKey(SAT, 1), { availability: "off" })]), studied: new Set(), filledDates: new Set(), todayKey: MON, now: Date.parse(`${MON}T12:00:00+09:00`), remaining: [], taskSource: source }).slice(5);
+    expect(sat).toMatchObject({ status: "planned", isLight: true, time: "편한 시간에", tasks: [{ minutes: 30 }] });
+    expect(sun).toMatchObject({ status: "off", tasks: [] });
   });
 });
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, toggleStep } from "../model/routine";
+import { fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, isWeekend, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
 import { Hero } from "./Hero";
 import { StepList } from "./StepList";
@@ -164,6 +164,11 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
       {!isStudied && canLighten && !isBedtime(todayKey, now) && (
         <button type="button" className={subButton} onClick={() => onChange({ availability: "light", isLightened: true })}>
           오늘은 가볍게
+        </button>
+      )}
+      {isWeekend(todayKey) && !isStudied && !isBedtime(todayKey, now) && availability !== "off" && (
+        <button type="button" className={subButton} onClick={() => onChange({ availability: "off", isLightened: false })}>
+          오늘은 쉬기
         </button>
       )}
       {!isStudied && day?.isLightened && (
