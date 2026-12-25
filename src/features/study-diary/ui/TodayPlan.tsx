@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { fitSteps, formatClock, getCurrentStep, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone } from "../model/routine";
+import { fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
 import { Mascot } from "./Mascot";
 import type { MascotMood } from "./Mascot";
@@ -61,14 +61,20 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
 
   const replaceSession = (id: string, next: StudySession[]) => onChange({ sessions: sessions.flatMap((item) => (item.id === id ? next : [item])) });
 
+  const toggle = (session: StudySession, index: number) => {
+    setWantsMore(false);
+    replaceSession(session.id, [toggleStep(session, index, now)]);
+  };
+
   if (running) {
+    const doneCount = running.steps.filter((step) => step.isDone).length;
     return (
       <Hero
         mood="focus"
         eyebrow={`${formatClock(running.endsAt)}에 끝나요`}
         title={`${Math.ceil((running.endsAt - now) / MINUTE_MS)}분 남았어요`}
-        detail={running.label}
-        steps={running.steps.length > 0 && <StepList steps={running.steps} current={getCurrentStep(running, now)} />}
+        detail={running.steps.length > 0 ? `${running.label}, ${running.steps.length}개 중 ${doneCount}개 했어요` : running.label}
+        steps={running.steps.length > 0 && <StepList steps={running.steps} isRunning onToggle={(index) => toggle(running, index)} />}
       >
         <button
           type="button"
@@ -94,7 +100,13 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
 
   if (isStudied && !wantsMore && !isFilling) {
     return (
-      <Hero mood="done" eyebrow="오늘 공부 끝" title="오늘도 해냈어요!" detail={weekMessage}>
+      <Hero mood="done" eyebrow="오늘 공부 끝" title="오늘도 해냈어요!" detail={weekMessage}
+        steps={sessions
+          .filter((session) => session.steps.length > 0)
+          .map((session) => (
+            <StepList key={session.id} steps={session.steps} onToggle={(index) => toggle(session, index)} />
+          ))}
+      >
         <button type="button" className={mainButton} onClick={() => setWantsMore(true)}>
           하나 더 하기
         </button>
@@ -130,25 +142,23 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
   const detail = steps.some((step) => block.detail && step.label.includes(block.detail)) ? null : block.detail;
   const canPick = !isFilling && options.length > 1;
 
-  const start = () => {
+  /** 시작 버튼을 누르지 않고 바로 체크해도 그때부터 시작한 것으로 본다 */
+  const start = (checked?: number) => {
+    const session: StudySession = {
+      id: `${now}-${sessions.length}`,
+      kind: block.kind,
+      label: block.detail && block.target ? `${block.title}: ${block.detail}` : block.title,
+      target: block.target,
+      startedAt: now,
+      endsAt,
+      endedAt: null,
+      steps,
+      isFill: isFilling,
+      makeupFor: isFilling ? nextFill.makeupFor : null,
+    };
     setIsPicking(false);
-    onChange({
-      sessions: [
-        ...sessions,
-        {
-          id: `${now}-${sessions.length}`,
-          kind: block.kind,
-          label: block.detail && block.target ? `${block.title}: ${block.detail}` : block.title,
-          target: block.target,
-          startedAt: now,
-          endsAt,
-          endedAt: null,
-          steps,
-          isFill: isFilling,
-          makeupFor: isFilling ? nextFill.makeupFor : null,
-        },
-      ],
-    });
+    if (checked !== undefined) setWantsMore(false);
+    onChange({ sessions: [...sessions, checked === undefined ? session : toggleStep(session, checked, now)] });
   };
 
   return (
@@ -161,9 +171,9 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
       }
       title={block.title}
       detail={detail}
-      steps={<StepList steps={steps} next={!isStudied && nextFill ? { label: nextFill.title, minutes: getTotalMinutes(nextFill.steps) } : undefined} />}
+      steps={<StepList steps={steps} onToggle={start} next={!isStudied && nextFill ? { label: nextFill.title, minutes: getTotalMinutes(nextFill.steps) } : undefined} />}
     >
-      <button type="button" className={mainButton} onClick={start}>
+      <button type="button" className={mainButton} onClick={() => start()}>
         시작
       </button>
       {isFilling && (

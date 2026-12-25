@@ -18,6 +18,8 @@ export interface StudyStep {
   minutes: number;
   /** 바로 갈 화면. 없으면 null */
   path: string | null;
+  /** 체크했는지 */
+  isDone?: boolean;
 }
 
 /** 시작 버튼을 눌러 한 공부 한 번 */

@@ -342,11 +342,11 @@ export function isBedtime(dateKey: string, now: number): boolean {
   return now >= Date.parse(`${addDaysToDateKey(dateKey, 1)}T01:00:00+09:00`);
 }
 
-/** 지금 할 차례 */
-export function getCurrentStep(session: StudySession, now: number): number {
-  let end = session.startedAt;
-  const index = session.steps.findIndex((step) => now < (end += step.minutes * MINUTE_MS));
-  return index === -1 ? session.steps.length - 1 : index;
+/** 순서 하나를 체크하거나 푼다. 모두 체크하면 공부를 마치고, 시간이 남았을 때 풀면 다시 이어서 한다 */
+export function toggleStep(session: StudySession, index: number, now: number): StudySession {
+  const steps = session.steps.map((step, order) => (order === index ? { ...step, isDone: !step.isDone } : step));
+  if (steps.every((step) => step.isDone)) return { ...session, steps, endedAt: session.endedAt ?? Math.min(now, session.endsAt) };
+  return { ...session, steps, endedAt: session.steps[index].isDone && now < session.endsAt ? null : session.endedAt };
 }
 
 /** 종류별 이름 — 어떤 문제인지 정해지기 전에 쓴다 */

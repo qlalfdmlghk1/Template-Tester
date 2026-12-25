@@ -4,7 +4,7 @@ import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, canLighten, fitSteps, formatClock, getAvailability, getCurrentStep, getDoneKinds, getFill, getFillBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver,
+  DEFAULT_PLAN, canLighten, fitSteps, formatClock, getAvailability, getDoneKinds, getFill, getFillBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
 
 // 2026-12-21(월) ~ 12-27(일)
@@ -168,9 +168,15 @@ describe("공부 순서", () => {
     expect(isBedtime(MON, at(`${TUE}T00:59:00`))).toBe(false);
     expect(isBedtime(MON, at(`${TUE}T01:00:00`))).toBe(true);
   });
-  it("지난 시간으로 지금 할 차례를 고른다", () => {
-    const running = session({ steps: getTaskBlock("new", source).steps });
-    expect(["23:09", "23:10", "23:50"].map((time) => getCurrentStep(running, at(`${MON}T${time}:00`)))).toEqual([0, 1, 2]);
+  it("모두 체크하면 마치고, 시간이 남았을 때 풀면 이어서 한다", () => {
+    const now = at(`${MON}T23:30:00`);
+    let running = session({ steps: getTaskBlock("new", source).steps, endedAt: null });
+    running = toggleStep(toggleStep(running, 0, now), 1, now);
+    expect(running.endedAt).toBeNull();
+    const finished = toggleStep(running, 2, now);
+    expect(finished.endedAt).toBe(now);
+    expect(toggleStep(finished, 0, now).endedAt).toBeNull();
+    expect(toggleStep(finished, 0, finished.endsAt).endedAt).toBe(now);
   });
 });
 
