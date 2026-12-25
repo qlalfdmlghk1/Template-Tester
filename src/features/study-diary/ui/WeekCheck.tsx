@@ -2,22 +2,15 @@ import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
-import { TASK_KINDS, createStudyDay } from "@/entities/study-day/model/study-day.type";
+import { TASK_KINDS } from "@/entities/study-day/model/study-day.type";
 import type { DayAvailability, TaskKind } from "@/entities/study-day/model/study-day.type";
-import { getWeekStatus } from "../model/routine";
+import { TASK_LABELS } from "../model/routine";
 
 const OPTIONS: { value: DayAvailability; label: string }[] = [
-  { value: "ok", label: "가능" },
-  { value: "late", label: "늦게" },
-  { value: "off", label: "어려움" },
+  { value: "ok", label: "보통" },
+  { value: "light", label: "가볍게" },
+  { value: "off", label: "쉬기" },
 ];
-
-const TASK_LABELS: Record<TaskKind, string> = {
-  retry: "틀린 코테 다시 풀기",
-  cs: "CS 오답 풀기",
-  explain: "1분 동안 설명하기",
-  new: "새 코테 풀기",
-};
 
 /** 평일이 5일이라 그보다 많이 고르지 않는다 */
 const MAX_TASKS = 5;
@@ -28,13 +21,14 @@ interface WeekCheckProps {
   week: string[];
   initial: Record<string, DayAvailability>;
   initialPlan: TaskKind[];
-  studied: ReadonlySet<string>;
+  /** 이 날까지는 바꿀 수 없다 */
+  lockedUntil: string | null;
   onSave: (next: Record<string, DayAvailability>, plan: TaskKind[]) => void;
   onClose?: () => void;
 }
 
-/** 한 주 정하기 — 약속이 있는 날과 할 공부를 고른다. 약속에 맞춰 목표가 정해진다 */
-export function WeekCheck({ title, week, initial, initialPlan, studied, onSave, onClose }: WeekCheckProps) {
+/** 한 주 정하기 — 약속이 있는 날과 할 공부를 고른다. 쉬는 날을 빼고 목표가 정해진다 */
+export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSave, onClose }: WeekCheckProps) {
   const [choices, setChoices] = useState(initial);
   const [taskCounts, setTaskCounts] = useState(
     () => Object.fromEntries(TASK_KINDS.map((kind) => [kind, initialPlan.filter((item) => item === kind).length])) as Record<TaskKind, number>,
@@ -45,16 +39,15 @@ export function WeekCheck({ title, week, initial, initialPlan, studied, onSave, 
   const changeCount = (kind: TaskKind, amount: number) => setTaskCounts((prev) => ({ ...prev, [kind]: prev[kind] + amount }));
   const stepButton = "flex items-center justify-center w-11 h-11 rounded-md text-xl text-text hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-transparent";
 
-  const days = new Map(week.slice(0, 5).map((dateKey) => [dateKey, { ...createStudyDay(dateKey), availability: choices[dateKey] }]));
-  const { goal } = getWeekStatus(week, days, studied, week[0]);
+  const goal = week.slice(0, 5).filter((dateKey) => choices[dateKey] !== "off").length;
 
   return (
     <section aria-label="한 주 정하기" className="p-5 bg-surface rounded-lg shadow-card">
       <h2 className="text-lg font-bold tracking-tight text-text">{title}</h2>
       <p className="mt-1 text-sm text-textSecondary">바꿀 게 없으면 그대로 저장하면 돼요.</p>
 
-      <h3 className="mt-5 text-base font-bold text-text">약속이 있는 날</h3>
-      <p className="mt-0.5 mb-1 text-sm text-textSecondary">‘늦게’는 30분 늦게 시작해요.</p>
+      <h3 className="mt-5 text-base font-bold text-text">하루를 어떻게 보낼까요?</h3>
+      <p className="mt-0.5 mb-1 text-sm text-textSecondary">약속이 있으면 10~30분만 하는 ‘가볍게’로 바꿔 두세요.</p>
 
       <div className="flex flex-col divide-y divide-border">
         {week.slice(0, 5).map((dateKey) => {
@@ -69,10 +62,11 @@ export function WeekCheck({ title, week, initial, initialPlan, studied, onSave, 
                   <button
                     key={option.value}
                     type="button"
+                    disabled={lockedUntil !== null && dateKey <= lockedUntil}
                     aria-pressed={choices[dateKey] === option.value}
                     onClick={() => setChoices((prev) => ({ ...prev, [dateKey]: option.value }))}
                     className={cn(
-                      "min-w-[60px] min-h-[40px] px-2 text-sm font-semibold rounded-sm",
+                      "min-w-[60px] min-h-[40px] px-2 text-sm font-semibold rounded-sm disabled:opacity-50",
                       choices[dateKey] === option.value ? "bg-surface text-primary shadow-card" : "text-textSecondary",
                     )}
                   >
@@ -85,8 +79,8 @@ export function WeekCheck({ title, week, initial, initialPlan, studied, onSave, 
         })}
       </div>
 
-      <h3 className="mt-6 text-base font-bold text-text">평일에 할 공부</h3>
-      <p className="mt-0.5 mb-1 text-sm text-textSecondary">하루에 하나씩 나와요. 더 하고 싶은 걸 늘려 보세요.</p>
+      <h3 className="mt-6 text-base font-bold text-text">보통 날에 할 공부</h3>
+      <p className="mt-0.5 mb-1 text-sm text-textSecondary">하루에 하나씩 나와요. 금요일에는 못 한 것도 하나 채워요.</p>
       <div className="flex flex-col divide-y divide-border">
         {TASK_KINDS.map((kind) => (
           <div key={kind} role="group" aria-label={TASK_LABELS[kind]} className="flex items-center justify-between gap-3 py-1.5">
@@ -114,7 +108,7 @@ export function WeekCheck({ title, week, initial, initialPlan, studied, onSave, 
 
       <div className="flex items-center justify-between gap-3 mt-5">
         <p className="text-base text-text">
-          평일 목표 <span className="font-bold text-primary">{goal}일</span>
+          공부할 평일 <span className="font-bold text-primary">{goal}일</span>
         </p>
         <div className="flex gap-2">
           {onClose && (

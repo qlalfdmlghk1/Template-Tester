@@ -1,19 +1,21 @@
-import { addDaysToDateKey, getWeekday } from "@/shared/lib/date";
+import { WEEKDAY_LABELS, addDaysToDateKey, getWeekday } from "@/shared/lib/date";
 import type { PracticeQuestion } from "@/entities/company/model/interview";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
-import type { DayAvailability, StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
+import type { DayAvailability, StudyDay, StudySession, StudyStep, TaskKind } from "@/entities/study-day/model/study-day.type";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 /** 늦게 시작해도 이만큼은 한다 */
-const MIN_SESSION_MS = 30 * MINUTE_MS;
-const LATE_MS = 30 * MINUTE_MS;
+const MIN_SESSION_MINUTES = 30;
 /** 마치기를 조금 늦게 눌러도 끝낼 시간을 지킨 것으로 본다 */
 const END_GRACE_MS = 10 * MINUTE_MS;
 
-const WEEKDAY_GOAL = 4;
+/** 이날부터 시험까지 주말은 AICE만 한다 */
+const AICE_FOCUS_FROM = "2027-02-20";
+const AICE_EXAM = "2027-03-27";
+
 export const WEEKEND_GOAL = 2;
-export const DEFAULT_PLAN: TaskKind[] = ["retry", "cs", "explain", "new"];
+export const DEFAULT_PLAN: TaskKind[] = ["retry", "new", "retry", "new"];
 
 type DayMap = ReadonlyMap<string, StudyDay>;
 
@@ -21,23 +23,31 @@ export function isWeekend(dateKey: string): boolean {
   return getWeekday(dateKey) % 6 === 0;
 }
 
-/** 고르지 않은 날은 평소대로, 스터디가 있는 수요일은 늦게 시작 */
-export function getAvailability(dateKey: string, days: DayMap): DayAvailability {
-  return days.get(dateKey)?.availability ?? (getWeekday(dateKey) === 3 ? "late" : "ok");
+function isFriday(dateKey: string): boolean {
+  return getWeekday(dateKey) === 5;
 }
 
-/** 평일의 시작·종료 시각 — 밤 11시부터 1시간, 금요일은 2시간. 주말은 자유라 null */
+/** 고르지 않은 날은 보통, 스터디가 있는 수요일은 가볍게 */
+export function getAvailability(dateKey: string, days: DayMap): DayAvailability {
+  const day = days.get(dateKey);
+  if (day?.isRested) return "off";
+  return day?.availability ?? (getWeekday(dateKey) === 3 ? "light" : "ok");
+}
+
+/** 평일의 시작·종료 시각 — 밤 12시에 끝난다. 보통 1시간, 가벼운 날 30분, 금요일 2시간. 주말은 자유라 null */
 export function getStudyHours(dateKey: string, availability: DayAvailability): { startsAt: number; endsAt: number } | null {
   if (isWeekend(dateKey)) return null;
-  const startsAt = Date.parse(`${dateKey}T23:00:00+09:00`) + (availability === "late" ? LATE_MS : 0);
-  return { startsAt, endsAt: startsAt + (getWeekday(dateKey) === 5 ? 2 : 1) * HOUR_MS };
+  const endsAt = Date.parse(`${dateKey}T23:59:59.999+09:00`) + 1;
+  const hours = availability === "light" ? 0.5 : isFriday(dateKey) ? 2 : 1;
+  return { startsAt: endsAt - hours * HOUR_MS, endsAt };
 }
 
-/** 지금 시작하면 끝낼 시각. 정한 종료 시각을 넘기지 않되, 너무 늦었으면 30분만 한다 */
-export function getSessionEnd(dateKey: string, availability: DayAvailability, now: number): number {
+/** 지금 시작하면 끝낼 시각. 밤 12시를 넘기지 않되, 너무 늦었으면 30분만 한다 */
+export function getSessionEnd(dateKey: string, availability: DayAvailability, minutes: number, now: number): number {
+  const end = now + minutes * MINUTE_MS;
   const hours = getStudyHours(dateKey, availability);
-  if (!hours) return now + 2 * HOUR_MS;
-  return Math.max(now + MIN_SESSION_MS, Math.min(hours.endsAt, now + (hours.endsAt - hours.startsAt)));
+  if (!hours) return end;
+  return Math.min(end, Math.max(now + MIN_SESSION_MINUTES * MINUTE_MS, hours.endsAt));
 }
 
 export function isSessionDone(session: StudySession, now: number): boolean {
@@ -57,44 +67,78 @@ export function formatClock(time: number): string {
   return `${period} ${hour % 12 || 12}시${minute ? ` ${minute}분` : ""}`;
 }
 
+/** 금요일에 대신 채운 날 */
+export function getMadeUpDates(days: StudyDay[], now: number): string[] {
+  return days.flatMap((day) => day.sessions.flatMap((session) => (session.makeupFor && isSessionDone(session, now) ? [session.makeupFor] : [])));
+}
+
 export interface WeekStatus {
-  /** 이번 주 평일 목표. 어려운 날이 이틀 이상이면 가능한 날 수로 낮아진다 */
+  /** 이번 주에 하기로 한 평일 (쉬기로 한 날은 뺀다) */
   goal: number;
   filled: number;
   /** 아직 공부할 수 있는 평일 (오늘 포함) */
   remaining: number;
-  /** 더 쉴 수 있는 날. 음수면 목표를 다 채울 수 없다 */
-  restLeft: number;
+  /** 못 한 날을 금요일에 채울 수 있는지 */
+  canFill: boolean;
   weekendFilled: number;
 }
 
-export function getWeekStatus(week: string[], days: DayMap, studied: ReadonlySet<string>, todayKey: string): WeekStatus {
-  const weekdays = week.slice(0, 5);
-  const isOpen = (dateKey: string) => studied.has(dateKey) || getAvailability(dateKey, days) !== "off";
+/** 하기로 했는데 못 한 월~목 */
+function getMissedDates(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string): string[] {
+  return week.slice(0, 4).filter((dateKey) => dateKey < todayKey && !filledDates.has(dateKey) && getAvailability(dateKey, days) !== "off");
+}
 
-  const goal = Math.min(WEEKDAY_GOAL, weekdays.filter(isOpen).length);
-  const filled = weekdays.filter((dateKey) => studied.has(dateKey)).length;
-  const remaining = weekdays.filter(
-    (dateKey) => dateKey >= todayKey && isOpen(dateKey) && !studied.has(dateKey) && !days.get(dateKey)?.isRested,
-  ).length;
+/** 금요일에 채우는 시간이 남아 있는지. 가벼운 날로 바꾸면 채우지 않는다 */
+function hasFillSlot(friday: string, days: DayMap): boolean {
+  return getAvailability(friday, days) === "ok" && !days.get(friday)?.sessions.some((session) => session.isFill);
+}
+
+/** filledDates — 공부했거나 금요일에 대신 채운 날 */
+export function getWeekStatus(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string): WeekStatus {
+  const planned = week.slice(0, 5).filter((dateKey) => filledDates.has(dateKey) || getAvailability(dateKey, days) !== "off");
 
   return {
-    goal,
-    filled,
-    remaining,
-    restLeft: remaining - Math.max(0, goal - filled),
-    weekendFilled: week.slice(5).filter((dateKey) => studied.has(dateKey)).length,
+    goal: planned.length,
+    filled: planned.filter((dateKey) => filledDates.has(dateKey)).length,
+    remaining: planned.filter((dateKey) => dateKey >= todayKey && !filledDates.has(dateKey)).length,
+    canFill: todayKey <= week[4] && hasFillSlot(week[4], days) && getMissedDates(week, days, filledDates, todayKey).length > 0,
+    weekendFilled: week.slice(5).filter((dateKey) => filledDates.has(dateKey)).length,
   };
 }
 
+/** 금요일에 정한 시간이 끝나 더 채울 수 없는지 */
+export function isFillOver(todayKey: string, days: DayMap, now: number): boolean {
+  const hours = getStudyHours(todayKey, getAvailability(todayKey, days));
+  return isFriday(todayKey) && hours !== null && now >= hours.endsAt;
+}
+
 /** 놓친 날을 탓하지 않고 지금부터 할 수 있는 만큼을 알려 준다 */
-export function getWeekMessage({ goal, filled, remaining, restLeft }: WeekStatus): string {
+export function getWeekMessage({ goal, filled, remaining, canFill }: WeekStatus): string {
   if (goal === 0) return "이번 주 평일은 쉬어 가요";
-  if (filled >= goal) return remaining > 0 ? "이번 주는 다 채웠어요. 이제 쉬어도 돼요" : "이번 주 평일을 다 채웠어요";
-  if (remaining === 0) return filled > 0 ? `이번 주 평일에 ${filled}일 공부했어요` : "월요일에 새로 시작해요";
-  if (restLeft < 0) return `이번 주는 ${filled + remaining}일까지 채울 수 있어요`;
-  if (restLeft === 0) return `앞으로 ${remaining}일 하면 ${goal}일을 채워요`;
-  return `이번 주에 ${restLeft}일 더 쉴 수 있어요`;
+  if (filled >= goal) return "이번 주 계획을 다 했어요!";
+  if (canFill) return "못 한 날은 금요일에 채워요";
+  if (remaining === 0) return filled > 0 ? `평일에 ${filled}일 공부했어요` : "월요일에 새로 시작해요";
+  if (filled + remaining < goal) return `이번 주 ${filled + remaining}일까지 할 수 있어요`;
+  return `${remaining}일 더 하면 이번 주 계획을 다 해요`;
+}
+
+/** 오늘을 가벼운 날로 바꿀 수 있는지 — 보통 날만, 한 주에 한 번 */
+export function canLighten(week: string[], days: DayMap, todayKey: string): boolean {
+  return !isWeekend(todayKey) && getAvailability(todayKey, days) === "ok" && !week.some((dateKey) => days.get(dateKey)?.isLightened);
+}
+
+export interface Fill {
+  kind: TaskKind;
+  makeupFor: string | null;
+}
+
+/** 금요일에 하루 할 일을 마치고 이어서 할 1시간. 밀린 날이 없으면 면접 대비를 한다 */
+export function getFill(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string, remaining: TaskKind[]): Fill | null {
+  if (!isFriday(todayKey) || !hasFillSlot(todayKey, days)) return null;
+  const missed = getMissedDates(week, days, filledDates, todayKey);
+  const normal = missed.find((dateKey) => getAvailability(dateKey, days) === "ok");
+  if (normal) return { kind: remaining[0] ?? "new", makeupFor: normal };
+  return missed[0] ? { kind: "cs", makeupFor: missed[0] } : { kind: "explain", makeupFor: null };
 }
 
 /** 그 주에 할 공부. 따로 고르지 않은 주는 가장 최근에 고른 구성을 잇는다 */
@@ -109,7 +153,7 @@ export function getDoneKinds(week: string[], days: DayMap, solveDates: ReadonlyS
     const day = days.get(dateKey);
     const sessions = day?.sessions ?? [];
     if (sessions.length > 0) {
-      return sessions.filter((session) => isSessionDone(session, now)).flatMap(({ kind }) => (kind === "weekend" ? [] : [kind]));
+      return sessions.filter((session) => isSessionDone(session, now)).flatMap(({ kind }) => (kind === "weekend" || kind === "light" ? [] : [kind]));
     }
     return [...(solveDates.has(dateKey) ? (["new"] as const) : []), ...(day?.csReviewed ? (["cs"] as const) : [])];
   });
@@ -137,7 +181,7 @@ export function getRetryNotes(notes: WrongNote[], days: StudyDay[], monday: stri
 }
 
 export interface Task {
-  kind: StudySession["kind"];
+  kind: TaskKind;
   label: string;
   /** 구체적으로 무엇을 할지. 없으면 null */
   detail: string | null;
@@ -145,7 +189,7 @@ export interface Task {
   path: string | null;
 }
 
-interface TaskSource {
+export interface TaskSource {
   plan: TaskKind[];
   /** 이번 주에 끝낸 공부 — 같은 종류를 두 번 할 때 다음 것을 준다 */
   done: TaskKind[];
@@ -169,9 +213,8 @@ export function getTask(kind: Task["kind"], source: TaskSource): Task {
   const getRetry = (index: number, note = retryNotes[index]): Task =>
     note
       ? { kind, label: "틀린 코테 다시 풀기", detail: note.title, target: note.id ?? null, path: `/wrong-notes/${note.id}` }
-      : { ...newProblem, detail: "다시 풀 오답이 없어요" };
+      : { ...newProblem, label: "풀었던 코테 다시 풀기", detail: "코드트리에서 가물가물한 문제를 하나 골라요" };
 
-  if (kind === "weekend") return { ...newProblem, label: "시간 재고 2문제 풀기", detail: "틀린 문제는 오답노트에 남겨 두세요" };
   if (kind === "retry") return getRetry(count(done, "retry"));
   if (kind === "cs") {
     // 오늘 풀 CS 오답이 없으면, 다시 풀기로 잡아 둔 것 다음 코테 오답을 준다
@@ -205,6 +248,161 @@ export function getTask(kind: Task["kind"], source: TaskSource): Task {
     return candidates[count(done, "explain")] ?? candidates[0] ?? { ...newProblem, label: "개념 하나를 1분 동안 설명하기" };
   }
   return newProblem;
+}
+
+/** 시작을 한 번 눌러 하는 공부 */
+export interface StudyBlock {
+  kind: StudySession["kind"];
+  title: string;
+  detail: string | null;
+  target: string | null;
+  steps: StudyStep[];
+}
+
+/** 처음 10분에 떠올릴 것 — CS 오답, 없으면 면접 질문이나 개념. 본 공부와 겹치지 않게 고른다 */
+function getRecallStep(source: TaskSource, mainKind: TaskKind | null): StudyStep {
+  if (source.csDueCount > 0 && mainKind !== "cs") return { label: "CS 오답 떠올리기", minutes: 10, path: "/theory/review" };
+  const talk = getTask("explain", source);
+  if (talk.target && mainKind !== "explain") return { label: `말로 답해 보기: ${talk.detail}`, minutes: 10, path: talk.path };
+  return { label: "지난번에 푼 문제 떠올리기", minutes: 10, path: null };
+}
+
+/** 보통 날 1시간 — 떠올리기 10분, 본 공부 40분, 남기기 10분 */
+export function getTaskBlock(kind: TaskKind, source: TaskSource): StudyBlock {
+  const { label, detail, target, path } = getTask(kind, source);
+  return {
+    kind,
+    title: label,
+    detail,
+    target,
+    steps: [getRecallStep(source, kind), { label: detail ?? (kind === "new" ? "코드트리에서 한 문제 풀기" : label), minutes: 40, path }, { label: "막힌 점 한 줄 메모하기", minutes: 10, path: null }],
+  };
+}
+
+export function getFillBlock({ kind, makeupFor }: Fill, source: TaskSource): StudyBlock {
+  const { label, detail, target, path } = getTask(kind, source);
+  return {
+    kind,
+    title: makeupFor ? `${WEEKDAY_LABELS[getWeekday(makeupFor)]}요일에 못 한 것 채우기` : "면접 대비하기",
+    detail: makeupFor ? null : "이번 주는 밀린 게 없어요",
+    target,
+    steps: [{ label: detail ? `${label}: ${detail}` : label, minutes: 60, path }],
+  };
+}
+
+export function getLightBlock(source: TaskSource): StudyBlock {
+  return {
+    kind: "light",
+    title: "오늘은 가볍게 해요",
+    detail: "처음 10분만 해도 돼요",
+    target: null,
+    steps: [getRecallStep(source, null), { label: "풀었던 코테 하나 훑어보기", minutes: 20, path: null }],
+  };
+}
+
+/** 토요일은 코테, 일요일은 CS 필기와 면접. AICE 시험 전까지 모델링을 조금씩 섞는다 */
+export function getWeekendBlock(dateKey: string, source: TaskSource): StudyBlock {
+  const block = (title: string, steps: [string, number, (string | null)?][]): StudyBlock => ({
+    kind: "weekend",
+    title,
+    detail: null,
+    target: null,
+    steps: steps.map(([label, minutes, path = null]) => ({ label, minutes, path })),
+  });
+  if (dateKey >= AICE_FOCUS_FROM && dateKey <= AICE_EXAM) {
+    return block("AICE 준비하기", [["모델링 코드 손에 익히기", 90], ["틀린 전처리 유형 다시 보기", 30]]);
+  }
+
+  const hasAice = dateKey < AICE_EXAM;
+  const aice: [string, number][] = hasAice ? [["AICE 모델링 연습하기", 30]] : [];
+  if (getWeekday(dateKey) === 6) return block("시간 재고 코테 풀기", [["코테 2문제 풀기", hasAice ? 90 : 120], ...aice]);
+
+  const talk = getTask("explain", source);
+  return block("CS 필기와 면접 대비하기", [
+    ["CS 필기 공부하기", 60, source.csDueCount > 0 ? "/theory/review" : "/theory"],
+    [talk.target ? `면접 대비: ${talk.detail}` : "면접 질문에 말로 답해 보기", hasAice ? 30 : 60, talk.path],
+    ...aice,
+  ]);
+}
+
+export function getTotalMinutes(steps: StudyStep[]): number {
+  return steps.reduce((sum, step) => sum + step.minutes, 0);
+}
+
+/** 늦게 시작해 시간이 모자라면 마지막 순서를 빼고, 그래도 넘치면 가장 긴 순서를 줄인다 */
+export function fitSteps(steps: StudyStep[], minutes: number): StudyStep[] {
+  const kept = steps.length > 2 && getTotalMinutes(steps) - minutes >= 20 ? steps.slice(0, -1) : steps;
+  const excess = Math.max(0, getTotalMinutes(kept) - minutes);
+  const longest = kept.reduce((best, step, index) => (step.minutes > kept[best].minutes ? index : best), 0);
+  return kept.map((step, index) => (index === longest ? { ...step, minutes: step.minutes - excess } : step));
+}
+
+/** 잘 시간(새벽 1시)이 지났는지. 주말은 시간을 정하지 않아 새벽이 되어도 같은 기준을 쓴다 */
+export function isBedtime(dateKey: string, now: number): boolean {
+  return now >= Date.parse(`${addDaysToDateKey(dateKey, 1)}T01:00:00+09:00`);
+}
+
+/** 지금 할 차례 */
+export function getCurrentStep(session: StudySession, now: number): number {
+  let end = session.startedAt;
+  const index = session.steps.findIndex((step) => now < (end += step.minutes * MINUTE_MS));
+  return index === -1 ? session.steps.length - 1 : index;
+}
+
+/** 종류별 이름 — 어떤 문제인지 정해지기 전에 쓴다 */
+export const TASK_LABELS: Record<TaskKind, string> = {
+  retry: "틀린 코테 다시 풀기",
+  cs: "CS 오답 풀기",
+  explain: "1분 동안 설명하기",
+  new: "새 코테 풀기",
+};
+
+export interface DayPlan {
+  dateKey: string;
+  status: "done" | "madeUp" | "missed" | "off" | "planned";
+  title: string;
+  /** 언제, 얼마나 하는지. 지난 날은 null */
+  detail: string | null;
+}
+
+interface WeekPlanSource {
+  days: DayMap;
+  studied: ReadonlySet<string>;
+  filledDates: ReadonlySet<string>;
+  todayKey: string;
+  /** 이 주에 아직 안 한 공부 */
+  remaining: TaskKind[];
+  taskSource: TaskSource;
+}
+
+/** 한 주를 요일별로 — 지난 날은 한 공부를, 앞으로는 할 공부를 적는다 */
+export function getWeekPlan(week: string[], { days, studied, filledDates, todayKey, remaining, taskSource }: WeekPlanSource): DayPlan[] {
+  const queue = [...remaining];
+  const { canFill } = getWeekStatus(week, days, filledDates, todayKey);
+
+  return week.map((dateKey): DayPlan => {
+    const availability = getAvailability(dateKey, days);
+    if (studied.has(dateKey)) {
+      const labels = (days.get(dateKey)?.sessions ?? []).map((session) => session.label);
+      return { dateKey, status: "done", title: labels.join(", ") || "공부했어요", detail: null };
+    }
+    if (filledDates.has(dateKey)) return { dateKey, status: "madeUp", title: "금요일에 채웠어요", detail: null };
+    if (!isWeekend(dateKey) && availability === "off") return { dateKey, status: "off", title: "쉬는 날", detail: null };
+    if (dateKey < todayKey) return { dateKey, status: "missed", title: "쉬어 갔어요", detail: null };
+
+    const hours = getStudyHours(dateKey, availability);
+    if (!hours) {
+      const { steps } = getWeekendBlock(dateKey, taskSource);
+      return { dateKey, status: "planned", title: steps.map((step) => step.label.split(":")[0]).join(", "), detail: "편한 시간에 2시간" };
+    }
+
+    const time = `${formatClock(hours.startsAt)}부터 12시까지`;
+    if (availability === "light") return { dateKey, status: "planned", title: "가볍게 떠올리기", detail: `${time}, 10분만 해도 돼요` };
+
+    const title = TASK_LABELS[queue.shift() ?? "new"];
+    if (!isFriday(dateKey) || !hasFillSlot(dateKey, days)) return { dateKey, status: "planned", title, detail: time };
+    return { dateKey, status: "planned", title: `${title}, ${canFill ? "못 한 것 채우기" : "면접 대비하기"}`, detail: time };
+  });
 }
 
 /** 약속 체크를 띄울 주의 월요일 — 일요일 저녁 6시부터 월요일 저녁 6시까지. 그 밖에는 null */

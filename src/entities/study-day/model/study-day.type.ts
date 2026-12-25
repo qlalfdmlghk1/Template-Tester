@@ -4,19 +4,27 @@ export interface StudyTodo {
   done: boolean;
 }
 
-/** 그날 공부할 수 있는지 — 평소대로 / 30분 늦게 / 어려움 */
-export type DayAvailability = "ok" | "late" | "off";
+/** 그날 얼마나 할지 — 보통 / 가볍게(수요일·약속 있는 날) / 쉬기 */
+export type DayAvailability = "ok" | "light" | "off";
 
 /** 평일에 고를 수 있는 공부 — 틀린 코테 다시 풀기 / CS 오답 / 1분 설명 / 새 코테 */
 export const TASK_KINDS = ["retry", "cs", "explain", "new"] as const;
 
 export type TaskKind = (typeof TASK_KINDS)[number];
 
+/** 공부 한 번을 나눈 순서 하나 */
+export interface StudyStep {
+  label: string;
+  minutes: number;
+  /** 바로 갈 화면. 없으면 null */
+  path: string | null;
+}
+
 /** 시작 버튼을 눌러 한 공부 한 번 */
 export interface StudySession {
   id: string;
-  /** 한 공부의 종류. 주말은 따로 고르지 않는다 */
-  kind: TaskKind | "weekend";
+  /** 한 공부의 종류. 주말과 가벼운 날은 따로 고르지 않는다 */
+  kind: TaskKind | "weekend" | "light";
   label: string;
   /** 다시 푼 오답노트 ID나 설명한 개념 이름 */
   target: string | null;
@@ -25,6 +33,11 @@ export interface StudySession {
   endsAt: number;
   /** 마치기를 누른 시각. 누르지 않아도 endsAt이 지나면 끝난 것으로 본다 */
   endedAt: number | null;
+  steps: StudyStep[];
+  /** 금요일에 하루 할 일을 마치고 더 한 1시간인지 */
+  isFill: boolean;
+  /** 금요일에 대신 채운 날 */
+  makeupFor: string | null;
 }
 
 /** 하루치 공부 다이어리 (문서 ID = `{uid}__{YYYY-MM-DD}`) */
@@ -36,7 +49,9 @@ export interface StudyDay {
   csReviewed: number;
   /** 고르지 않았으면 null (요일 기본값을 따른다) */
   availability: DayAvailability | null;
-  /** 오늘은 쉬기를 눌렀는지 */
+  /** 당일에 보통 날을 가벼운 날로 바꿨는지 (한 주에 한 번) */
+  isLightened: boolean;
+  /** 예전에 있던 "오늘은 쉬기"를 눌렀는지 */
   isRested: boolean;
   sessions: StudySession[];
   /** 이 날이 속한 주의 약속 체크를 마쳤는지. 월요일 문서에만 적는다 */
@@ -49,5 +64,5 @@ export interface StudyDay {
 export type StudyDayPatch = Partial<Omit<StudyDay, "dateKey" | "csReviewed">>;
 
 export function createStudyDay(dateKey: string): StudyDay {
-  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isRested: false, sessions: [], isWeekChecked: false, plan: null };
+  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null };
 }

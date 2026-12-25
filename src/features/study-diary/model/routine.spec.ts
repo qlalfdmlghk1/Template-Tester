@@ -4,14 +4,14 @@ import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, formatClock, getAvailability, getDoneKinds, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getTask, getWeekMessage, getWeekStatus, getWeekToCheck,
+  DEFAULT_PLAN, canLighten, fitSteps, formatClock, getAvailability, getCurrentStep, getDoneKinds, getFill, getFillBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver,
 } from "./routine";
 
 // 2026-12-21(월) ~ 12-27(일)
 const [MON, TUE, WED, THU, FRI, SAT] = getWeek("2026-12-21");
 const at = (text: string) => Date.parse(`${text}+09:00`);
 const session = (patch: Partial<StudySession> = {}): StudySession => ({
-  id: "s", kind: "retry", label: "", target: null, startedAt: at(`${MON}T23:00:00`), endsAt: at(`${TUE}T00:00:00`), endedAt: at(`${TUE}T00:00:00`), ...patch,
+  id: "s", kind: "retry", label: "", target: null, startedAt: at(`${MON}T23:00:00`), endsAt: at(`${TUE}T00:00:00`), endedAt: at(`${TUE}T00:00:00`), steps: [], isFill: false, makeupFor: null, ...patch,
 });
 const toMap = (days: StudyDay[]) => new Map(days.map((day) => [day.dateKey, day]));
 const day = (dateKey: string, patch: Partial<StudyDay>) => ({ ...createStudyDay(dateKey), ...patch });
@@ -22,40 +22,71 @@ describe("이번 주 상태", () => {
   const off = (dateKey: string) => day(dateKey, { availability: "off" });
 
   it.each([
-    ["월요일 0회", MON, [], [], 4, 1, "이번 주에 1일 더 쉴 수 있어요"],
-    ["약속 하루", MON, [], [off(THU)], 4, 0, "앞으로 4일 하면 4일을 채워요"],
-    ["약속 이틀이면 목표를 낮춘다", MON, [], [off(TUE), off(THU)], 3, 0, "앞으로 3일 하면 3일을 채워요"],
-    ["월요일에 쉰 화요일", TUE, [], [], 4, 0, "앞으로 4일 하면 4일을 채워요"],
-    ["4회를 채운 금요일", FRI, [MON, TUE, WED, THU], [], 4, 1, "이번 주는 다 채웠어요. 이제 쉬어도 돼요"],
-    ["1회만 한 목요일", THU, [MON], [], 4, -1, "이번 주는 3일까지 채울 수 있어요"],
-    ["하나도 못 하고 맞은 주말", SAT, [], [], 4, -4, "월요일에 새로 시작해요"],
-  ])("%s", (_, today, studied, days, goal, restLeft, message) => {
+    ["월요일 0회", MON, [], [], 5, "5일 더 하면 이번 주 계획을 다 해요"],
+    ["쉬기로 한 날은 계획에서 뺀다", MON, [], [off(THU)], 4, "4일 더 하면 이번 주 계획을 다 해요"],
+    ["못 한 화요일은 금요일에 채운다", WED, [MON], [], 5, "못 한 날은 금요일에 채워요"],
+    ["금요일을 쉬면 채울 수 없다", WED, [MON], [off(FRI)], 4, "이번 주 3일까지 할 수 있어요"],
+    ["다 한 금요일", FRI, [MON, TUE, WED, THU, FRI], [], 5, "이번 주 계획을 다 했어요!"],
+    ["하나도 못 하고 맞은 주말", SAT, [], [], 5, "월요일에 새로 시작해요"],
+  ])("%s", (_, today, studied, days, goal, message) => {
     const result = status(today, studied, days);
-    expect(result).toMatchObject({ goal, restLeft });
+    expect(result.goal).toBe(goal);
     expect(getWeekMessage(result)).toBe(message);
   });
 
-  it("오늘은 쉬기를 누르면 남은 날에서 뺀다", () => {
-    expect(status(MON, [], [day(MON, { isRested: true })])).toMatchObject({ remaining: 4, restLeft: 0 });
+  it("금요일 밤 12시가 지나면 더 채울 수 없다", () => {
+    expect(isFillOver(FRI, toMap([]), at(`${FRI}T23:59:00`))).toBe(false);
+    expect(isFillOver(FRI, toMap([]), at(`${SAT}T00:00:00`))).toBe(true);
+    expect(isFillOver(THU, toMap([]), at(`${FRI}T00:30:00`))).toBe(false);
   });
-  it("어려운 날에 공부했으면 채운 날로 센다", () => {
+  it("쉬기로 한 날에 공부했으면 채운 날로 센다", () => {
     expect(status(FRI, [THU], [off(THU), off(TUE)])).toMatchObject({ goal: 4, filled: 1 });
   });
 });
 
-describe("끝낼 시간", () => {
-  const end = (dateKey: string, now: string) => formatClock(getSessionEnd(dateKey, getAvailability(dateKey, new Map()), at(now)));
+describe("가벼운 날과 금요일 채우기", () => {
+  const week = getWeek(MON);
+  const fill = (studied: string[], days: StudyDay[] = [], today = FRI) => getFill(week, toMap(days), new Set(studied), today, ["retry"]);
 
-  it("요일마다 정한 시간에 끝난다", () => {
+  it("금요일에는 못 한 보통 날을 먼저, 그다음 가벼운 날을 채우고, 없으면 면접 대비를 한다", () => {
+    expect(fill([MON, THU])).toEqual({ kind: "retry", makeupFor: TUE });
+    expect(fill([MON, TUE, THU])).toEqual({ kind: "cs", makeupFor: WED });
+    expect(fill([MON, TUE, WED, THU])).toEqual({ kind: "explain", makeupFor: null });
+  });
+  it("금요일이 아니거나, 가볍게 바꿨거나, 이미 채웠으면 없다", () => {
+    expect(fill([], [], THU)).toBeNull();
+    expect(fill([], [day(FRI, { availability: "light" })])).toBeNull();
+    expect(fill([], [day(FRI, { sessions: [session({ isFill: true })] })])).toBeNull();
+  });
+  it("채우기를 마쳐야 못 한 날이 채워진다", () => {
+    const days = [day(FRI, { sessions: [session({ isFill: true, makeupFor: TUE, endedAt: null, endsAt: at(`${SAT}T00:00:00`) })] })];
+    expect(getMadeUpDates(days, at(`${FRI}T23:30:00`))).toEqual([]);
+    expect(getMadeUpDates(days, at(`${SAT}T00:00:00`))).toEqual([TUE]);
+  });
+  it("당일에는 한 주에 한 번만 보통 날을 가볍게 바꾼다", () => {
+    expect(canLighten(week, toMap([]), MON)).toBe(true);
+    expect(canLighten(week, toMap([]), WED)).toBe(false);
+    expect(canLighten(week, toMap([]), SAT)).toBe(false);
+    expect(canLighten(week, toMap([day(MON, { availability: "light", isLightened: true })]), TUE)).toBe(false);
+  });
+});
+
+describe("끝낼 시간", () => {
+  const end = (dateKey: string, now: string, minutes = 60) => formatClock(getSessionEnd(dateKey, getAvailability(dateKey, new Map()), minutes, at(now)));
+
+  it("평일은 밤 12시를 넘기지 않는다", () => {
     expect(end(MON, `${MON}T23:00:00`)).toBe("밤 12시");
     expect(end(MON, `${MON}T23:20:00`)).toBe("밤 12시");
-    expect(end(WED, `${WED}T23:30:00`)).toBe("밤 12시 30분");
-    expect(end(FRI, `${FRI}T23:00:00`)).toBe("새벽 1시");
-    expect(end(SAT, `${SAT}T14:00:00`)).toBe("오후 4시");
+    expect(end(FRI, `${FRI}T22:00:00`)).toBe("밤 11시");
+    expect(end(SAT, `${SAT}T14:00:00`, 120)).toBe("오후 4시");
   });
   it("일찍 시작하면 길이만큼, 너무 늦으면 30분만 한다", () => {
     expect(end(MON, `${MON}T20:00:00`)).toBe("밤 9시");
     expect(end(MON, `${TUE}T00:10:00`)).toBe("밤 12시 40분");
+  });
+  it("요일마다 시작 시각이 다르다", () => {
+    const start = (dateKey: string) => formatClock(getStudyHours(dateKey, getAvailability(dateKey, new Map()))!.startsAt);
+    expect([MON, WED, FRI].map(start)).toEqual(["밤 11시", "밤 11시 30분", "밤 10시"]);
   });
 });
 
@@ -69,15 +100,15 @@ describe("할 일", () => {
   });
   const source = { plan: DEFAULT_PLAN, done: [] as TaskKind[], retryNotes: [] as WrongNote[], csDueCount: 0, questions: [], topics: [] as string[], days: [] as StudyDay[], monday: MON };
 
-  it("다시 풀 오답이 없으면 새 문제를 준다", () => {
+  it("다시 풀 오답이 없으면 코드트리에서 고르게 한다", () => {
     const retryNotes = [note("하나", "2026-12-19")];
     expect(getTask("retry", { ...source, retryNotes }).detail).toBe("하나");
-    expect(getTask("retry", { ...source, retryNotes, done: ["retry"] }).label).toBe("새 코테 풀기");
+    expect(getTask("retry", { ...source, retryNotes, done: ["retry"] }).label).toBe("풀었던 코테 다시 풀기");
   });
   it("오늘 풀 CS 오답이 없으면 다시 풀기로 잡힌 것 다음 코테 오답을 준다", () => {
     const retryNotes = [note("하나", "2026-12-19"), note("둘", "2026-12-18")];
     expect(getTask("cs", { ...source, retryNotes, csDueCount: 3 })).toMatchObject({ label: "CS 오답 풀기", path: "/theory/review" });
-    expect(getTask("cs", { ...source, retryNotes })).toMatchObject({ kind: "cs", detail: "둘" });
+    expect(getTask("cs", { ...source, plan: ["retry", "cs"], retryNotes })).toMatchObject({ kind: "cs", detail: "둘" });
   });
   it("면접 질문을 개념보다 먼저, 두 번째에는 다음 것을 주고, 연습한 것은 2주 동안 쉰다", () => {
     const question = { id: "q1", question: "이벤트 루프란?", companyId: "c1", companyName: "가온" };
@@ -104,6 +135,58 @@ describe("할 일", () => {
     const days = [day("2026-12-07", { plan: ["new"] }), day("2026-12-14", { plan: ["cs", "cs"] }), day("2026-12-28", { plan: ["explain"] })];
     expect(getPlan(MON, days)).toEqual(["cs", "cs"]);
     expect(getPlan(MON, [])).toEqual(DEFAULT_PLAN);
+  });
+});
+
+describe("공부 순서", () => {
+  const source = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 2, questions: [], topics: ["정규화"], days: [], monday: MON };
+  const minutes = (steps: { minutes: number }[]) => steps.map((step) => step.minutes);
+
+  it("보통 날은 10·40·10분이고, 떠올리기는 본 공부와 겹치지 않는다", () => {
+    expect(minutes(getTaskBlock("new", source).steps)).toEqual([10, 40, 10]);
+    expect(getTaskBlock("new", source).steps[0].label).toBe("CS 오답 떠올리기");
+    expect(getTaskBlock("cs", source).steps[0].label).toBe("말로 답해 보기: 정규화");
+    expect(getTaskBlock("explain", { ...source, csDueCount: 0 }).steps[0].label).toBe("지난번에 푼 문제 떠올리기");
+  });
+  it("시간이 모자라면 남기기를 빼고 본 공부를 줄인다", () => {
+    const { steps } = getTaskBlock("new", source);
+    expect(minutes(fitSteps(steps, 60))).toEqual([10, 40, 10]);
+    expect(minutes(fitSteps(steps, 45))).toEqual([10, 25, 10]);
+    expect(minutes(fitSteps(steps, 30))).toEqual([10, 20]);
+    expect(minutes(fitSteps(getFillBlock({ kind: "new", makeupFor: TUE }, source).steps, 30))).toEqual([30]);
+  });
+  it("주말은 2시간이고, AICE 시험이 가까우면 AICE만, 끝나면 뺀다", () => {
+    const labels = (dateKey: string) => getWeekendBlock(dateKey, source).steps.map((step) => step.label).join();
+    for (const dateKey of [SAT, "2026-12-27", "2027-02-20", "2027-04-03", "2027-04-04"]) {
+      expect(getTotalMinutes(getWeekendBlock(dateKey, source).steps)).toBe(120);
+    }
+    expect(labels(SAT)).toBe("코테 2문제 풀기,AICE 모델링 연습하기");
+    expect(labels("2027-02-20")).not.toContain("코테");
+    expect(labels("2027-04-04")).not.toContain("AICE");
+  });
+  it("새벽 1시부터 다음 날 새벽 5시까지는 잘 시간이다", () => {
+    expect(isBedtime(MON, at(`${TUE}T00:59:00`))).toBe(false);
+    expect(isBedtime(MON, at(`${TUE}T01:00:00`))).toBe(true);
+  });
+  it("지난 시간으로 지금 할 차례를 고른다", () => {
+    const running = session({ steps: getTaskBlock("new", source).steps });
+    expect(["23:09", "23:10", "23:50"].map((time) => getCurrentStep(running, at(`${MON}T${time}:00`)))).toEqual([0, 1, 2]);
+  });
+});
+
+describe("주간 계획", () => {
+  const taskSource = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: MON };
+  const titles = (todayKey: string, studied: string[], remaining: TaskKind[], days: StudyDay[] = []) =>
+    getWeekPlan(getWeek(MON), { days: toMap(days), studied: new Set(studied), filledDates: new Set(studied), todayKey, remaining, taskSource }).map((item) => item.title);
+
+  it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일은 면접 대비를 더한다", () => {
+    expect(titles(MON, [], DEFAULT_PLAN).slice(0, 5)).toEqual([
+      "틀린 코테 다시 풀기", "새 코테 풀기", "가볍게 떠올리기", "틀린 코테 다시 풀기", "새 코테 풀기, 면접 대비하기",
+    ]);
+  });
+  it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
+    const days = [day(MON, { sessions: [session({ label: "토마토" })] }), day(THU, { availability: "off" })];
+    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "쉬어 갔어요", "가볍게 떠올리기", "쉬는 날", "새 코테 풀기, 못 한 것 채우기"]);
   });
 });
 

@@ -39,14 +39,14 @@ export interface WeeklyResult {
 }
 
 /** 최근 몇 주 동안 평일에 채운 날. 기록을 시작하기 전 주는 뺀다 */
-export function getWeeklyResults(days: ReadonlyMap<string, StudyDay>, studied: ReadonlySet<string>, todayKey: string, weeks = 8): WeeklyResult[] {
+export function getWeeklyResults(days: ReadonlyMap<string, StudyDay>, filledDates: ReadonlySet<string>, todayKey: string, weeks = 8): WeeklyResult[] {
   const thisMonday = getWeek(todayKey)[0];
-  const first = [...studied].sort()[0] ?? todayKey;
+  const first = [...filledDates].sort()[0] ?? todayKey;
 
   return Array.from({ length: weeks }, (_, index) => getWeek(addDaysToDateKey(thisMonday, (index - weeks + 1) * 7)))
     .filter((week) => week[6] >= first)
     .map((week) => {
-      const { filled, goal } = getWeekStatus(week, days, studied, todayKey);
+      const { filled, goal } = getWeekStatus(week, days, filledDates, todayKey);
       const { month, day } = parseDateKey(week[0]);
       return { label: `${month}/${day}`, filled, goal, isReached: goal > 0 && filled >= goal };
     });

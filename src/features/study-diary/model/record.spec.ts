@@ -19,7 +19,7 @@ describe("합친 기록", () => {
     const off = [day("2026-12-24", { availability: "off" }), day("2026-12-25", { availability: "off" })];
     const result = getWeeklyResults(new Map(off.map((item) => [item.dateKey, item])), studied, "2026-12-25");
     expect(result).toEqual([
-      { label: "12/14", filled: 1, goal: 4, isReached: false },
+      { label: "12/14", filled: 1, goal: 5, isReached: false },
       { label: "12/21", filled: 3, goal: 3, isReached: true },
     ]);
   });

@@ -2,9 +2,9 @@ import { cn } from "@/shared/lib/cn";
 
 export type MascotMood = "ready" | "focus" | "done" | "rest";
 
-const INK = "#1F3B38";
+const INK = "#3B2A20";
 /** 배경에 바로 닿는 팔다리는 밝은·어두운 화면 모두에서 보이는 중간색 */
-const LIMB = "#5A827C";
+const LIMB = "#9A7B68";
 const CHEEK = "#FF9E8A";
 
 /** 감은 눈은 웃을 때 위로, 잘 때 아래로 휜다 */
@@ -40,7 +40,7 @@ export function Mascot({ mood, className }: MascotProps) {
           {(mood === "ready" || mood === "rest") && <path d="M74 56q7 3 7 10" />}
         </g>
         <path d="M22 26q0-14 14-14h24q14 0 14 14v24H22z" fill="#FFF6E3" />
-        <path d="M22 50h52v22q0 9-9 9H31q-9 0-9-9z" fill="#5EEAD4" />
+        <path d="M22 50h52v22q0 9-9 9H31q-9 0-9-9z" fill="#FFA45C" />
         <path d="M22 60h52" stroke="#fff" strokeWidth="5" strokeLinecap="butt" />
         <path d="M22 50h52v22q0 9-9 9H31q-9 0-9-9z" />
         {!isAwake && <path d={EYES[mood]} />}

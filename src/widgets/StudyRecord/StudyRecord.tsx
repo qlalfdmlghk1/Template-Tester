@@ -8,7 +8,7 @@ import type { SolveLog } from "@/entities/solve-log/model/solve-log.type";
 import type { StudyDay } from "@/entities/study-day/model/study-day.type";
 import { getExamProgress, getMonthlySolves, getSolveStudyDate } from "@/features/study-diary/model/diary";
 import { getDailyCounts, getWeeklyResults } from "@/features/study-diary/model/record";
-import { getMonthReview } from "@/features/study-diary/model/routine";
+import { getMadeUpDates, getMonthReview } from "@/features/study-diary/model/routine";
 import { StudyHeatmap } from "@/features/study-diary/ui/StudyHeatmap";
 import { WeeklyGoalChart } from "@/features/study-diary/ui/WeeklyGoalChart";
 
@@ -44,7 +44,7 @@ export function StudyRecord({ todayKey, now, logs, records, days, daysByDate, st
   const counts = getDailyCounts(logs.map(getSolveStudyDate), records, days, now);
   const countsKey = JSON.stringify([...counts]);
   const stableCounts = useMemo(() => new Map<string, number>(JSON.parse(countsKey)), [countsKey]);
-  const weeklyKey = JSON.stringify(getWeeklyResults(daysByDate, studied, todayKey));
+  const weeklyKey = JSON.stringify(getWeeklyResults(daysByDate, new Set([...studied, ...getMadeUpDates(days, now)]), todayKey));
   const weekly = useMemo(() => JSON.parse(weeklyKey) as ReturnType<typeof getWeeklyResults>, [weeklyKey]);
 
   const month = getMonthReview(days, studied, todayKey);

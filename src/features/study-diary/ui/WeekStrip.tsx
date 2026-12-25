@@ -2,6 +2,7 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { addDaysToDateKey, getWeek, parseDateKey } from "@/shared/lib/date";
 import { WEEKEND_GOAL } from "../model/routine";
+import type { DayAvailability } from "@/entities/study-day/model/study-day.type";
 import type { WeekStatus } from "../model/routine";
 import { SmileStamp } from "./Mascot";
 
@@ -15,29 +16,46 @@ interface WeekStripProps {
   status: WeekStatus;
   /** 이번 주에만 넘긴다 */
   message?: string;
-  /** 쉬거나 약속이 있는 날 */
-  isOff: (dateKey: string) => boolean;
+  /** 공부했거나 금요일에 대신 채운 날 */
+  filledDates: ReadonlySet<string>;
+  getAvailability: (dateKey: string) => DayAvailability;
+  editLabel: string;
   onEditWeek?: () => void;
   onSelect: (dateKey: string) => void;
 }
 
 /** 한 주를 가로로 늘어놓고 공부한 날을 채워 보여준다. 누르면 그날 다이어리로 간다 */
-export function WeekStrip({ selected, todayKey, studied, status, message, isOff, onEditWeek, onSelect }: WeekStripProps) {
+export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, editLabel, onEditWeek, onSelect }: WeekStripProps) {
   const week = getWeek(selected);
-  const arrowClass = "flex items-center justify-center w-10 h-10 rounded-full text-textSecondary hover:bg-gray-100";
+  const [first, last] = [parseDateKey(week[0]), parseDateKey(week[6])];
+  const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
+
+  const days = week.map((dateKey, index) => {
+    const availability = getAvailability(dateKey);
+    const isStudied = studied.has(dateKey);
+    const isMadeUp = !isStudied && filledDates.has(dateKey);
+    const isWeekday = index < 5;
+    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : isWeekday && availability === "off" ? "쉬는 날" : isWeekday && availability === "light" ? "가벼운 날" : null;
+    const caption = isMadeUp ? "채움" : isWeekday && availability === "light" ? "가볍게" : null;
+    return { dateKey, isStudied, isMadeUp, isOff: state === "쉬는 날", state, caption, isPast: dateKey < todayKey };
+  });
+  const hasCaption = days.some((day) => day.caption);
 
   return (
     <section aria-label="이번 주 공부 기록" className="p-5 bg-surface rounded-lg shadow-card">
-      <div className="flex items-center justify-between -mt-1 mb-2">
-        <p className="flex items-baseline gap-4 text-sm text-textSecondary">
-          <span>
-            평일 <span className="text-xl font-bold text-primary tabular-nums">{status.filled}</span> / {status.goal}일
-          </span>
-          <span>
-            주말 <span className="text-xl font-bold text-primary tabular-nums">{status.weekendFilled}</span> / {WEEKEND_GOAL}일
-          </span>
-        </p>
-        <div className="flex -mr-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold leading-snug tracking-tight text-text">
+            {message ?? `${first.month}월 ${first.day}일 ~ ${last.month}월 ${last.day}일`}
+          </h2>
+          <p className="mt-1 text-sm text-textSecondary tabular-nums">
+            평일 <strong className="text-base text-primary">{status.filled}</strong>/{status.goal}일
+            <span className="ml-3">
+              주말 <strong className="text-base text-primary">{status.weekendFilled}</strong>/{WEEKEND_GOAL}일
+            </span>
+          </p>
+        </div>
+        <div className="flex shrink-0 -mt-2 -mr-2">
           <button type="button" aria-label="지난주" className={arrowClass} onClick={() => onSelect(addDaysToDateKey(selected, -7))}>
             <AppIcon name="chevron-left" size={18} />
           </button>
@@ -46,46 +64,46 @@ export function WeekStrip({ selected, todayKey, studied, status, message, isOff,
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-7">
-        {week.map((dateKey, index) => {
-          const isStudied = studied.has(dateKey);
-          const isSelected = dateKey === selected;
+
+      <div className="grid grid-cols-7 mt-4 -mx-2 sm:mx-0 sm:gap-1">
+        {days.map(({ dateKey, isStudied, isMadeUp, isOff, state, caption, isPast }, index) => {
+          const isToday = dateKey === todayKey;
           const { month, day } = parseDateKey(dateKey);
 
           return (
             <button
               key={dateKey}
               type="button"
-              aria-pressed={isSelected}
-              aria-label={`${month}월 ${day}일${isStudied ? ", 공부함" : isOff(dateKey) ? ", 쉬는 날" : ""}`}
+              aria-pressed={dateKey === selected}
+              aria-label={`${month}월 ${day}일${state ? `, ${state}` : ""}`}
               onClick={() => onSelect(dateKey)}
-              className="flex flex-col items-center gap-1.5 py-1"
+              className={cn("flex flex-col items-center gap-2 py-2.5 rounded-md", dateKey === selected ? "bg-brand-soft" : "hover:bg-gray-50")}
             >
-              <span className={cn("text-xs", dateKey === todayKey ? "font-bold text-primary" : "text-textSecondary")}>
-                {dateKey === todayKey ? "오늘" : WEEKDAYS[index]}
-              </span>
+              <span className={cn("text-sm", isToday ? "font-bold text-brand-ink" : "text-textSecondary")}>{isToday ? "오늘" : WEEKDAYS[index]}</span>
               <span
                 className={cn(
-                  "flex items-center justify-center w-8 h-8 min-[360px]:w-10 min-[360px]:h-10 rounded-full text-sm font-semibold tabular-nums",
-                  isStudied ? "bg-primary text-white" : "bg-gray-100 text-textSecondary",
-                  isSelected && "ring-2 ring-primary ring-offset-2 ring-offset-surface",
+                  "flex items-center justify-center w-9 h-9 min-[360px]:w-10 min-[360px]:h-10 sm:w-12 sm:h-12 rounded-full text-base font-semibold tabular-nums",
+                  isStudied
+                    ? "bg-hero text-hero-ink"
+                    : isMadeUp
+                      ? "bg-hero-soft text-hero-ink"
+                      : isPast || isOff
+                        ? "bg-gray-100 text-textSecondary"
+                        : "border-2 border-gray-200 bg-surface text-text",
                 )}
               >
-                {isStudied ? <SmileStamp /> : isOff(dateKey) ? "쉼" : day}
+                {isStudied || isMadeUp ? <SmileStamp /> : isOff ? "쉼" : day}
               </span>
+              {hasCaption && <span className="h-4 text-xs text-textSecondary whitespace-nowrap">{caption}</span>}
             </button>
           );
         })}
       </div>
-      {(message || onEditWeek) && (
-        <div className="flex items-center justify-between gap-3 mt-4">
-          <p className="text-sm font-semibold text-text">{message}</p>
-          {onEditWeek && (
-            <button type="button" onClick={onEditWeek} className="shrink-0 min-h-[40px] text-sm font-semibold text-primary">
-              이번 주 바꾸기
-            </button>
-          )}
-        </div>
+
+      {onEditWeek && (
+        <button type="button" onClick={onEditWeek} className="w-full min-h-[48px] mt-4 text-base font-semibold rounded-md bg-gray-100 text-text hover:bg-gray-200">
+          {editLabel}
+        </button>
       )}
     </section>
   );

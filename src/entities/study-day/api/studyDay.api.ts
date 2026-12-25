@@ -1,7 +1,7 @@
 import { collection, doc, getDocs, increment, query, setDoc, where } from "firebase/firestore";
 import { auth, db } from "@/shared/api/firebase";
 import { createStudyDay } from "../model/study-day.type";
-import type { StudyDay, StudyDayPatch, StudySession } from "../model/study-day.type";
+import type { DayAvailability, StudyDay, StudyDayPatch, StudySession } from "../model/study-day.type";
 
 const STUDY_DAYS = "studyDays";
 
@@ -16,7 +16,12 @@ const LEGACY_KINDS: StudySession["kind"][] = ["weekend", "retry", "retry", "expl
 
 function toSession(raw: StudySession & { step?: number }): StudySession {
   const { step, ...session } = raw;
-  return { ...session, kind: session.kind ?? LEGACY_KINDS[step ?? 4] ?? "new" };
+  return { ...session, steps: session.steps ?? [], isFill: session.isFill ?? false, makeupFor: session.makeupFor ?? null, kind: session.kind ?? LEGACY_KINDS[step ?? 4] ?? "new" };
+}
+
+/** 예전에 "늦게"로 고른 날은 가벼운 날로 본다 */
+function toAvailability(raw: DayAvailability | "late" | null | undefined): DayAvailability | null {
+  return raw === "late" ? "light" : (raw ?? null);
 }
 
 /** 문서가 없으면 만들고, 있으면 넘긴 칸만 바꾼다 */
@@ -29,7 +34,7 @@ export async function getStudyDays(): Promise<StudyDay[]> {
   const snapshot = await getDocs(query(collection(db, STUDY_DAYS), where("userId", "==", requireUserId())));
   return snapshot.docs.map((item) => {
     const data = item.data() as Partial<StudyDay> & Pick<StudyDay, "dateKey">;
-    return { ...createStudyDay(data.dateKey), ...data, sessions: (data.sessions ?? []).map(toSession) };
+    return { ...createStudyDay(data.dateKey), ...data, availability: toAvailability(data.availability), sessions: (data.sessions ?? []).map(toSession) };
   });
 }
 

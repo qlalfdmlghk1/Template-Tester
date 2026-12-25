@@ -6,7 +6,7 @@ import { StudyRecord } from "@/widgets/StudyRecord";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import { useToast } from "@/shared/ui/molecules/AppToast";
-import { WEEKDAY_LABELS, getStudyDateKey, getTodayKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
+import { WEEKDAY_LABELS, addDaysToDateKey, getStudyDateKey, getTodayKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import { getPracticeQuestions } from "@/entities/company/model/interview";
@@ -16,16 +16,25 @@ import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
+  canLighten,
   getAvailability,
   getDoneKinds,
+  getFill,
+  getFillBlock,
+  getLightBlock,
+  getMadeUpDates,
   getPlan,
   getRemainingKinds,
   getRetryNotes,
-  getTask,
+  getTaskBlock,
   getWeekMessage,
+  getWeekPlan,
   getWeekStatus,
   getWeekToCheck,
+  getWeekendBlock,
+  isFillOver,
   isSessionDone,
+  isWeekend,
 } from "@/features/study-diary/model/routine";
 import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
@@ -33,6 +42,7 @@ import { MemoField } from "@/features/study-diary/ui/MemoField";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
 import { WeekCheck } from "@/features/study-diary/ui/WeekCheck";
+import { WeekPlan } from "@/features/study-diary/ui/WeekPlan";
 import { WeekStrip } from "@/features/study-diary/ui/WeekStrip";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -52,8 +62,9 @@ export default function Today() {
   const calendarKey = getTodayKey(new Date(now));
   // null이면 오늘을 본다 — 켜 둔 채 날이 바뀌어도 따라간다
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<"today" | "record">("today");
-  const [isEditingWeek, setIsEditingWeek] = useState(false);
+  const [tab, setTab] = useState<"today" | "week" | "record">("today");
+  const [editingWeek, setEditingWeek] = useState<string[] | null>(null);
+  const [planDate, setPlanDate] = useState<string | null>(null);
   const { logs, isLoading: isLogsLoading } = useSolveLogs();
   const { notes, records, isLoading: isExamLoading } = useExamNotes();
   const { days, daysByDate, isLoading: isDiaryLoading, hasError, updateDay } = useStudyDays();
@@ -68,11 +79,17 @@ export default function Today() {
 
   const solveDates = new Set(logs.map(getSolveStudyDate));
   const studied = getStudiedDates(solveDates, records, days, now);
+  const filledDates = new Set([...studied, ...getMadeUpDates(days, now)]);
   const thisWeek = getWeek(todayKey);
-  const thisWeekMessage = getWeekMessage(getWeekStatus(thisWeek, daysByDate, studied, todayKey));
+  const thisWeekStatus = getWeekStatus(thisWeek, daysByDate, filledDates, todayKey);
+  const thisWeekMessage = getWeekMessage({ ...thisWeekStatus, canFill: thisWeekStatus.canFill && !isFillOver(todayKey, daysByDate, now) });
   const weekToCheck = getWeekToCheck(now);
   const needsCheck = weekToCheck !== null && !daysByDate.get(weekToCheck)?.isWeekChecked;
-  const checkWeek = isEditingWeek ? thisWeek : needsCheck ? getWeek(weekToCheck) : null;
+  // 주말에는 이번 주 대신 다음 주를 정한다
+  const editableWeek = isWeekend(todayKey) ? getWeek(addDaysToDateKey(todayKey, 7)) : thisWeek;
+  const checkWeek = editingWeek ?? (needsCheck ? getWeek(weekToCheck) : null);
+  // 주말에 열면 다음 주 계획부터 보여준다
+  const planWeek = planDate ? getWeek(planDate) : editableWeek;
 
   const dueCount = notes.filter((note) => isDue(note, calendarKey)).length;
   const weakTopics = getWeakTopics(notes);
@@ -88,6 +105,10 @@ export default function Today() {
     days,
     monday: thisWeek[0],
   };
+  const remaining = getRemainingKinds(plan, doneKinds);
+  const availability = getAvailability(todayKey, daysByDate);
+  const fill = getFill(thisWeek, daysByDate, filledDates, todayKey, remaining);
+  const fixedBlock = isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : availability === "light" ? getLightBlock(taskSource) : null;
   const done = [
     ...(diary?.sessions ?? [])
       .filter((session) => isSessionDone(session, now))
@@ -109,19 +130,34 @@ export default function Today() {
   };
 
   const saveWeek = (week: string[], choices: Record<string, DayAvailability>, nextPlan: TaskKind[]) => {
-    setIsEditingWeek(false);
-    week.slice(0, 5).forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
+    setEditingWeek(null);
+    week.slice(0, 5).forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], isRested: false, ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
+
+  const weekCheck = checkWeek && (
+    <WeekCheck
+      key={checkWeek[0]}
+      title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}는 어떻게 할까요?`}
+      week={checkWeek}
+      initial={Object.fromEntries(checkWeek.slice(0, 5).map((dateKey) => [dateKey, getAvailability(dateKey, daysByDate)]))}
+      // 이미 지난 날은 바꾸지 않는다. 오늘은 위에서 가벼운 날로 바꾼다
+      lockedUntil={editingWeek ? todayKey : null}
+      initialPlan={getPlan(checkWeek[0], days)}
+      onSave={(choices, nextPlan) => saveWeek(checkWeek, choices, nextPlan)}
+      onClose={editingWeek ? () => setEditingWeek(null) : undefined}
+    />
+  );
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1040px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <AppTabs
           ariaLabel="Daily 보기"
           items={[
             { value: "today", label: "오늘" },
+            { value: "week", label: "주간 계획" },
             { value: "record", label: "기록" },
           ]}
           value={tab}
@@ -152,6 +188,34 @@ export default function Today() {
           </div>
         )}
 
+        {tab === "week" && (
+          <div className="max-w-[640px] mt-4">
+            <h1 className="sr-only">주간 계획</h1>
+            {hasError && (
+              <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
+                계획을 불러오지 못했어요. 새로고침해 주세요.
+              </p>
+            )}
+            {!isReady && !hasError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
+            {isReady && editingWeek && weekCheck}
+            {isReady && !editingWeek && (
+              <WeekPlan
+                plans={getWeekPlan(planWeek, {
+                  days: daysByDate,
+                  studied,
+                  filledDates,
+                  todayKey,
+                  remaining: planWeek[0] === thisWeek[0] ? remaining : getPlan(planWeek[0], days),
+                  taskSource,
+                })}
+                todayKey={todayKey}
+                onMove={(amount) => setPlanDate(addDaysToDateKey(planWeek[0], amount * 7))}
+                onEdit={planWeek[0] >= editableWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
+              />
+            )}
+          </div>
+        )}
+
         {tab === "today" && (
           <>
             <h1 className="mt-7 mb-4 text-2xl md:text-[28px] leading-tight tracking-tight font-bold text-text">
@@ -175,37 +239,31 @@ export default function Today() {
                     todayKey={todayKey}
                     now={now}
                     day={diary}
-                    availability={getAvailability(todayKey, daysByDate)}
-                    remaining={getRemainingKinds(plan, doneKinds)}
+                    availability={availability}
+                    fixedBlock={fixedBlock}
+                    // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
+                    taskBlocks={(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const)).map((kind) => getTaskBlock(kind, taskSource))}
+                    fill={fill && { ...getFillBlock(fill, taskSource), makeupFor: fill.makeupFor }}
+                    canLighten={canLighten(thisWeek, daysByDate, todayKey)}
                     isStudied={studied.has(todayKey)}
                     weekMessage={thisWeekMessage}
-                    getTask={(kind) => getTask(kind, taskSource)}
                     onChange={(patch) => save(todayKey, patch)}
                   />
                 )}
 
-                {isReady && checkWeek && (
-                  <WeekCheck
-                    key={checkWeek[0]}
-                    title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}는 어떻게 할까요?`}
-                    week={checkWeek}
-                    initial={Object.fromEntries(checkWeek.slice(0, 5).map((dateKey) => [dateKey, getAvailability(dateKey, daysByDate)]))}
-                    studied={studied}
-                    initialPlan={getPlan(checkWeek[0], days)}
-                    onSave={(choices, nextPlan) => saveWeek(checkWeek, choices, nextPlan)}
-                    onClose={isEditingWeek ? () => setIsEditingWeek(false) : undefined}
-                  />
-                )}
+                {isReady && weekCheck}
 
                 {isReady && !checkWeek && (
                   <WeekStrip
                     selected={selected}
                     todayKey={todayKey}
                     studied={studied}
-                    status={getWeekStatus(getWeek(selected), daysByDate, studied, todayKey)}
+                    status={getWeekStatus(getWeek(selected), daysByDate, filledDates, todayKey)}
                     message={thisWeek.includes(selected) ? thisWeekMessage : undefined}
-                    isOff={(dateKey) => daysByDate.get(dateKey)?.isRested || getAvailability(dateKey, daysByDate) === "off"}
-                    onEditWeek={thisWeek.includes(selected) ? () => setIsEditingWeek(true) : undefined}
+                    getAvailability={(dateKey) => getAvailability(dateKey, daysByDate)}
+                    filledDates={filledDates}
+                    editLabel={isWeekend(todayKey) ? "다음 주 정하기" : "이번 주 바꾸기"}
+                    onEditWeek={thisWeek.includes(selected) ? () => setEditingWeek(editableWeek) : undefined}
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
                   />
                 )}
