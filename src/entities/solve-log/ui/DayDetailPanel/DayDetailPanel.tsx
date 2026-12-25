@@ -4,6 +4,7 @@ import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { cn } from "@/shared/lib/cn";
 import { useManualLogForm } from "../../model/useManualLogForm";
 import type { ManualLogInput } from "../../api/solveLog.api";
+import { SOLVE_PLATFORMS } from "../../model/solve-log.type";
 import type { SolveLog } from "../../model/solve-log.type";
 
 interface DayDetailPanelProps {
@@ -12,8 +13,6 @@ interface DayDetailPanelProps {
   onAddManualLog: (input: ManualLogInput) => Promise<void>;
   onRemoveLog: (logId: string) => Promise<void>;
 }
-
-const PLATFORM_LABEL = { programmers: "프로그래머스", boj: "백준" } as const;
 
 function formatDateLabel(dateKey: string): string {
   const [year, month, day] = dateKey.split("-");
@@ -52,7 +51,7 @@ export default function DayDetailPanel({
 
   if (!dateKey) {
     return (
-      <aside className="bg-surface border border-border rounded-lg shadow-card p-5">
+      <aside className="bg-surface rounded-lg shadow-card p-5">
         <p className="text-sm text-textSecondary m-0">
           달력에서 날짜를 선택하면 그날의 기록을 볼 수 있어요.
         </p>
@@ -61,7 +60,7 @@ export default function DayDetailPanel({
   }
 
   return (
-    <aside className="bg-surface border border-border rounded-lg shadow-card p-5 space-y-4">
+    <aside className="bg-surface rounded-lg shadow-card p-5 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-text m-0">{formatDateLabel(dateKey)}</h3>
         <AppButton
@@ -75,8 +74,8 @@ export default function DayDetailPanel({
 
       {isAdding && (
         <div className="space-y-2 pb-4 border-b border-border">
-          <div className="flex gap-1">
-            {(["programmers", "boj"] as const).map((platform) => (
+          <div className="flex flex-wrap gap-1">
+            {SOLVE_PLATFORMS.map(({ value: platform, label }) => (
               <button
                 key={platform}
                 type="button"
@@ -88,7 +87,7 @@ export default function DayDetailPanel({
                     : "border-border text-textSecondary hover:text-text",
                 )}
               >
-                {PLATFORM_LABEL[platform]}
+                {label}
               </button>
             ))}
           </div>
@@ -177,22 +176,20 @@ export default function DayDetailPanel({
                   <div className="flex flex-wrap items-center gap-1.5 mb-1">
                     <span
                       className={cn(
-                        "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
-                        log.platform === "programmers"
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-green-100 text-green-700",
+                        "text-xs px-1.5 py-0.5 rounded-full font-medium",
+                        SOLVE_PLATFORMS.find(({ value }) => value === log.platform)?.tone,
                       )}
                     >
-                      {PLATFORM_LABEL[log.platform]}
+                      {SOLVE_PLATFORMS.find(({ value }) => value === log.platform)?.label}
                     </span>
                     {log.difficulty && (
-                      <span className="text-[10px] text-textSecondary">{log.difficulty}</span>
+                      <span className="text-xs text-textSecondary">{log.difficulty}</span>
                     )}
                     {log.language && (
-                      <span className="text-[10px] text-textSecondary">· {log.language}</span>
+                      <span className="text-xs text-textSecondary">· {log.language}</span>
                     )}
                     {log.source === "manual" && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
                         직접 입력
                       </span>
                     )}
@@ -212,7 +209,7 @@ export default function DayDetailPanel({
                   )}
 
                   {(log.runtime || log.memory) && (
-                    <p className="text-[11px] text-textSecondary mt-1 m-0">
+                    <p className="text-xs text-textSecondary mt-1 m-0">
                       {[log.runtime, log.memory].filter(Boolean).join(" · ")}
                     </p>
                   )}

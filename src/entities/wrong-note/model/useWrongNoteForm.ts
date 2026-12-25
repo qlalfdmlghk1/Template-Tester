@@ -4,7 +4,7 @@ import {
   updateWrongNote,
 } from "../api/wrong-note.api";
 import type { FormData, SolutionItem } from "./wrong-note.type";
-import { programmersGrades, baekjoonGrades } from "@/shared/lib/options";
+import { codetreeGrades, programmersGrades, baekjoonGrades } from "@/shared/lib/options";
 
 const MAX_SOLUTIONS = 3;
 
@@ -52,6 +52,7 @@ export function useWrongNoteForm(options?: UseWrongNoteFormOptions) {
   };
 
   const getGradeOptions = () => {
+    if (formData.platform === "codetree") return codetreeGrades;
     if (formData.platform === "programmers") return programmersGrades;
     if (formData.platform === "baekjoon") return baekjoonGrades;
     return [];

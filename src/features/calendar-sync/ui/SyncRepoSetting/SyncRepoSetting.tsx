@@ -2,12 +2,11 @@ import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import SyncHelp from "../SyncHelp/SyncHelp";
-import type { CalendarSettings } from "@/entities/solve-log/model/solve-log.type";
+import type { SyncedRepo } from "@/entities/solve-log/model/solve-log.type";
 import type { SyncResult } from "../../model/useCalendarSync";
 
 interface SyncRepoSettingProps {
-  settings: CalendarSettings | null;
-  isConnected: boolean;
+  repos: SyncedRepo[];
   /** 설정을 아직 읽는 중 — 연동된 사용자에게 입력 폼이 깜빡이는 것을 막는다 */
   isLoading: boolean;
   isSyncing: boolean;
@@ -15,12 +14,11 @@ interface SyncRepoSettingProps {
   lastResult: SyncResult | null;
   onConnect: (input: string) => Promise<boolean>;
   onResync: (full?: boolean) => Promise<boolean>;
-  onDisconnect: () => Promise<void>;
+  onDisconnect: (repo: SyncedRepo) => Promise<void>;
 }
 
 export default function SyncRepoSetting({
-  settings,
-  isConnected,
+  repos,
   isLoading,
   isSyncing,
   error,
@@ -30,104 +28,123 @@ export default function SyncRepoSetting({
   onDisconnect,
 }: SyncRepoSettingProps) {
   const [input, setInput] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+  const isConnected = repos.length > 0;
 
-  const handleDisconnect = () => {
-    if (window.confirm("연동을 해제할까요? 이미 저장된 기록은 그대로 남아요.")) {
-      onDisconnect();
+  const connect = async () => {
+    if (await onConnect(input)) {
+      setInput("");
+      setIsAdding(false);
+    }
+  };
+
+  const handleDisconnect = (repo: SyncedRepo) => {
+    if (window.confirm(`${repo.owner}/${repo.repo} 연동을 해제할까요? 이미 저장된 기록은 그대로 남아요.`)) {
+      onDisconnect(repo);
     }
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg shadow-card p-4 sm:p-5">
+    <section className="bg-surface rounded-lg shadow-card p-4 sm:p-5">
       {isLoading ? (
         // 설정을 읽기 전에는 미연동으로 보이므로, 이미 연동한 사용자에게도
         // 입력 폼이 잠깐 떴다 사라진다. 그 깜빡임을 막는다.
         <p className="text-sm text-textSecondary m-0">연동 정보를 불러오는 중...</p>
-      ) : isConnected && settings ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm text-text m-0">
-              <span className="text-textSecondary">연동 저장소 </span>
-              <a
-                href={`https://github.com/${settings.repoOwner}/${settings.repoName}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium hover:text-primary transition-colors"
-              >
-                {settings.repoOwner}/{settings.repoName}
-              </a>
-            </p>
-            <p className="text-xs text-textSecondary mt-1 m-0">
-              마지막 동기화{" "}
-              {settings.lastSyncedAt
-                ? settings.lastSyncedAt.toLocaleString("ko-KR")
-                : "기록 없음"}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <AppButton variant="solid" size="sm" onClick={() => onResync()} loading={isSyncing}>
-              동기화
-            </AppButton>
-            <AppButton
-              variant="outline"
-              color="gray"
-              size="sm"
-              onClick={() => onResync(true)}
-              disabled={isSyncing}
-              title="전체 히스토리를 다시 훑어요. 기록이 어긋났을 때 사용하세요."
-            >
-              전체 다시 읽기
-            </AppButton>
-            <AppButton
-              variant="ghost"
-              color="gray"
-              size="sm"
-              onClick={handleDisconnect}
-              disabled={isSyncing}
-            >
-              해제
-            </AppButton>
-          </div>
-        </div>
       ) : (
-        <div className="space-y-3">
-          <div>
-            <h3 className="text-sm font-semibold text-text m-0 mb-1">GitHub 저장소 연동</h3>
-            <p className="text-xs text-textSecondary m-0">
-              BaekjoonHub 확장이 풀이를 자동 커밋하는 <strong>공개 저장소</strong> 경로를
-              입력하세요. 커밋 기록을 읽어 달력을 채워요. 로그인·토큰은 필요하지 않아요.
-            </p>
-          </div>
+        <div className="space-y-4">
+          {isConnected && (
+            <>
+              <ul className="flex flex-col divide-y divide-border list-none p-0 m-0">
+                {repos.map((repo) => (
+                  <li key={`${repo.owner}/${repo.repo}`} className="flex items-center justify-between gap-3 py-2 first:pt-0">
+                    <div className="min-w-0">
+                      <a
+                        href={`https://github.com/${repo.owner}/${repo.repo}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate text-sm font-medium text-text hover:text-primary transition-colors"
+                      >
+                        {repo.owner}/{repo.repo}
+                      </a>
+                      <p className="text-xs text-textSecondary mt-1 m-0">
+                        마지막 동기화 {repo.lastSyncedAt ? repo.lastSyncedAt.toLocaleString("ko-KR") : "기록 없음"}
+                      </p>
+                    </div>
+                    <AppButton
+                      variant="ghost"
+                      color="gray"
+                      size="sm"
+                      className="shrink-0"
+                      aria-label={`${repo.owner}/${repo.repo} 해제`}
+                      onClick={() => handleDisconnect(repo)}
+                      disabled={isSyncing}
+                    >
+                      해제
+                    </AppButton>
+                  </li>
+                ))}
+              </ul>
 
-          <div className="flex flex-wrap gap-2">
-            <AppTextInput
-              type="text"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="owner/repo (예: qlalfdmlghk1/Algorism_Python)"
-              aria-label="GitHub 저장소 경로"
-              size="md"
-              // flex-wrap 행에서 버튼과 한 줄에 놓이도록 래퍼 기본 w-full을 풀고 남는 폭만 차지
-              className="flex-1 min-w-0 w-auto"
-              onKeyDown={(event) => {
-                // 백필이 길어 반응이 없어 보이면 Enter를 연타하게 된다.
-                // 버튼은 loading으로 잠기지만 Enter는 따로 막아야 중복 실행이 없다.
-                if (event.key === "Enter" && !isSyncing && input.trim()) {
-                  onConnect(input);
-                }
-              }}
-            />
-            <AppButton
-              variant="solid"
-              size="md"
-              onClick={() => onConnect(input)}
-              disabled={input.trim().length === 0}
-              loading={isSyncing}
-            >
-              연동하고 불러오기
-            </AppButton>
-          </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <AppButton variant="solid" size="sm" onClick={() => onResync()} loading={isSyncing}>
+                  동기화
+                </AppButton>
+                <AppButton variant="outline" color="gray" size="sm" onClick={() => setIsAdding((prev) => !prev)} disabled={isSyncing}>
+                  {isAdding ? "닫기" : "저장소 추가"}
+                </AppButton>
+                <AppButton
+                  variant="ghost"
+                  color="gray"
+                  size="sm"
+                  onClick={() => onResync(true)}
+                  disabled={isSyncing}
+                  title="전체 히스토리를 다시 훑어요. 기록이 어긋났을 때 사용하세요."
+                >
+                  전체 다시 읽기
+                </AppButton>
+              </div>
+            </>
+          )}
+
+          {(!isConnected || isAdding) && (
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-text m-0 mb-1">GitHub 저장소 연동</h3>
+                <p className="text-xs text-textSecondary m-0">
+                  코드트리나 BaekjoonHub가 풀이를 올리는 <strong>공개 저장소</strong> 주소를 붙여 넣으세요. 커밋 기록을 읽어 달력을 채워요. 로그인·토큰은 필요하지 않아요.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <AppTextInput
+                  type="text"
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  placeholder="https://github.com/…"
+                  aria-label="GitHub 저장소 경로"
+                  size="md"
+                  // flex-wrap 행에서 버튼과 한 줄에 놓이도록 래퍼 기본 w-full을 풀고 남는 폭만 차지
+                  className="flex-1 min-w-0 w-auto"
+                  onKeyDown={(event) => {
+                    // 백필이 길어 반응이 없어 보이면 Enter를 연타하게 된다.
+                    // 버튼은 loading으로 잠기지만 Enter는 따로 막아야 중복 실행이 없다.
+                    if (event.key === "Enter" && !isSyncing && input.trim()) {
+                      connect();
+                    }
+                  }}
+                />
+                <AppButton
+                  variant="solid"
+                  size="md"
+                  onClick={connect}
+                  disabled={input.trim().length === 0}
+                  loading={isSyncing}
+                >
+                  연동하고 불러오기
+                </AppButton>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -145,7 +162,9 @@ export default function SyncRepoSetting({
 
       {!error && !isSyncing && lastResult && (
         <p className="text-xs text-textSecondary mt-3 m-0">
-          커밋 {lastResult.scanned}개를 확인해 풀이 기록 {lastResult.saved}건을 반영했어요.
+          {lastResult.scanned > 0 && lastResult.saved === 0
+            ? `커밋 ${lastResult.scanned}개를 확인했지만 읽을 수 있는 풀이가 없었어요.`
+            : `커밋 ${lastResult.scanned}개를 확인해 풀이 기록 ${lastResult.saved}건을 반영했어요.`}
           {lastResult.truncated && (
             <>
               {" "}

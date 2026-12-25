@@ -9,7 +9,7 @@ interface UseManualLogFormOptions {
 
 /** 수동 풀이 기록 입력 폼 상태 */
 export function useManualLogForm({ dateKey, onSubmit }: UseManualLogFormOptions) {
-  const [platform, setPlatform] = useState<SolvePlatform>("programmers");
+  const [platform, setPlatform] = useState<SolvePlatform>("codetree");
   const [title, setTitle] = useState("");
   const [problemNo, setProblemNo] = useState("");
   const [difficulty, setDifficulty] = useState("");

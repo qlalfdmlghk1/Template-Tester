@@ -144,9 +144,9 @@ export function toIndexKey(platform: SolvePlatform, title: string): string {
   return `${platform}:${normalizeProblemTitle(title)}`;
 }
 
-/** 문제 원문 URL. 번호를 모르면 null */
+/** 문제 원문 URL. 번호를 모르거나 번호가 없는 코드트리면 null */
 export function buildProblemUrl(platform: SolvePlatform, problemNo: string | null): string | null {
-  if (!problemNo) return null;
+  if (!problemNo || platform === "codetree") return null;
 
   return platform === "programmers"
     ? `https://school.programmers.co.kr/learn/courses/30/lessons/${problemNo}`

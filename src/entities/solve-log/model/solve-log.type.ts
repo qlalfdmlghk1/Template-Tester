@@ -1,7 +1,13 @@
 /** 풀이 기록이 나온 플랫폼 */
-export type SolvePlatform = "programmers" | "boj";
+export type SolvePlatform = "programmers" | "boj" | "codetree";
 
-/** 기록이 들어온 경로 — 자동 동기화인지 직접 입력인지 */
+export const SOLVE_PLATFORMS: { value: SolvePlatform; label: string; tone: string }[] = [
+  { value: "programmers", label: "프로그래머스", tone: "bg-blue-100 text-blue-700" },
+  { value: "boj", label: "백준", tone: "bg-green-100 text-green-700" },
+  { value: "codetree", label: "코드트리", tone: "bg-yellow-100 text-yellow-800" },
+];
+
+/** 기록이 들어온 경로 — GitHub 자동 동기화(코드트리 포함)인지 직접 입력인지 */
 export type SolveLogSource = "baekjoonhub" | "manual";
 
 /** 하루치 코딩테스트 풀이 기록 한 건 */
@@ -38,10 +44,10 @@ export interface SolveLog {
   memo: string | null;
 }
 
-/** 사용자별 달력 연동 설정 (문서 ID = uid) */
-export interface CalendarSettings {
-  repoOwner: string;
-  repoName: string;
+/** 풀이를 읽어 오는 GitHub 저장소 하나 */
+export interface SyncedRepo {
+  owner: string;
+  repo: string;
   /** 마지막 동기화 시각 — 증분 동기화의 `since` 기준 */
   lastSyncedAt: Date | null;
 }

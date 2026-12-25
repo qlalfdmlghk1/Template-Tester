@@ -52,7 +52,7 @@ async function requestGithub(path: string): Promise<Response> {
 
   if (response.status === 404) {
     throw new GithubApiError(
-      "저장소를 찾을 수 없습니다. 공개 저장소인지, 경로가 맞는지 확인해주세요.",
+      "저장소를 찾을 수 없어요. 공개 저장소인지, 경로가 맞는지 확인해주세요.",
       404,
     );
   }
@@ -61,7 +61,7 @@ async function requestGithub(path: string): Promise<Response> {
   // "찾을 수 없다"고 안내하면 방금 확인된 경로를 계속 고쳐 입력하게 된다.
   if (response.status === 409) {
     throw new GithubApiError(
-      "아직 커밋이 없는 저장소입니다. BaekjoonHub가 첫 풀이를 올린 뒤 다시 시도해주세요.",
+      "아직 커밋이 없는 저장소예요. 첫 풀이가 올라간 뒤 다시 시도해주세요.",
       409,
     );
   }
@@ -72,13 +72,13 @@ async function requestGithub(path: string): Promise<Response> {
     const resetHeader = response.headers.get("x-ratelimit-reset");
     const resetAt = resetHeader ? new Date(Number(resetHeader) * 1000) : null;
     throw new GithubApiError(
-      "GitHub 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.",
+      "GitHub 요청 한도를 넘었어요. 잠시 후 다시 시도해주세요.",
       response.status,
       resetAt,
     );
   }
 
-  throw new GithubApiError(`GitHub 요청에 실패했습니다. (${response.status})`, response.status);
+  throw new GithubApiError(`GitHub 요청에 실패했어요. (${response.status})`, response.status);
 }
 
 /** 저장소 존재·공개 여부 확인 (설정 저장 전 검증용) */

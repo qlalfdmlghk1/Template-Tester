@@ -1,5 +1,6 @@
 // 플랫폼별 등급 옵션
 export const platformOptions = [
+  { value: "codetree", label: "코드트리" },
   { value: "programmers", label: "프로그래머스" },
   { value: "baekjoon", label: "백준" },
 ];
@@ -9,6 +10,12 @@ export const wrongNoteSortOptions = [
   { value: "oldest", label: "날짜순" },
   // { value: "easy", label: "쉬운순" },
   // { value: "difficult", label: "어려운순" },
+];
+
+export const codetreeGrades = [
+  { value: "easy", label: "쉬움" },
+  { value: "normal", label: "보통" },
+  { value: "hard", label: "어려움" },
 ];
 
 export const programmersGrades = [
@@ -99,6 +106,9 @@ export const getCategoryLabel = (value: string) => {
 };
 
 export const getGradeLabel = (platform: string, grade: string) => {
+  if (platform === "codetree") {
+    return codetreeGrades.find((g) => g.value === grade)?.label || grade;
+  }
   if (platform === "programmers") {
     return programmersGrades.find((g) => g.value === grade)?.label || grade;
   }

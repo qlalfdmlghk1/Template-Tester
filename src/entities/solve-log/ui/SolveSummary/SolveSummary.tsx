@@ -26,13 +26,13 @@ export function SolveSummary({ todayKey, total, monthCount, hasLog, isLoading = 
     <div className="grid grid-cols-2 lg:grid-cols-[2fr_1fr_1fr] gap-3 sm:gap-4 mb-4">
       <section
         aria-label="이번 주 풀이"
-        className="col-span-2 lg:col-span-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-lg shadow-card bg-primary text-white"
+        className="col-span-2 lg:col-span-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-lg shadow-card bg-hero text-hero-ink"
       >
         <div>
           <p className="text-sm font-medium">이번 주에 푼 날</p>
           <p className="mt-1 text-4xl leading-none font-bold tracking-tight tabular-nums">
             {isLoading ? "–" : solvedDays}
-            <span className="ml-1 text-xl font-semibold">일</span>
+            <span className="ml-1 text-xl font-bold tracking-tight">일</span>
           </p>
           <p className="mt-2 text-sm">{isLoading ? "기록을 불러오는 중이에요" : hasLog(todayKey) ? "오늘도 풀었어요" : "한 문제부터 시작해 보세요"}</p>
         </div>
@@ -68,7 +68,7 @@ export function SolveSummary({ todayKey, total, monthCount, hasLog, isLoading = 
 
 function SummaryTile({ icon, label, value }: { icon: string; label: string; value: number | string }) {
   return (
-    <div className="flex flex-col justify-between gap-4 p-4 sm:p-5 bg-surface border border-border rounded-lg shadow-card">
+    <div className="flex flex-col justify-between gap-4 p-4 sm:p-5 bg-surface rounded-lg shadow-card">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium text-textSecondary">{label}</p>
         <AppIconTile name={icon} className="w-9 h-9 rounded-md [&_svg]:w-5 [&_svg]:h-5" />

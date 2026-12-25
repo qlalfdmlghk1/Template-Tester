@@ -49,11 +49,10 @@ export default function CodingCalendar() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="코테 달력"
-          compact
-          description="BaekjoonHub가 GitHub에 남긴 풀이 커밋을 읽어 훈련 일지를 자동으로 채워요."
+          description="GitHub에 자동으로 올라간 풀이를 읽어 달력을 채워요."
         />
 
         <SolveSummary
@@ -66,8 +65,7 @@ export default function CodingCalendar() {
 
         <div className="mb-4">
           <SyncRepoSetting
-            settings={sync.settings}
-            isConnected={sync.isConnected}
+            repos={sync.repos}
             isLoading={sync.isLoading}
             isSyncing={sync.isSyncing}
             error={sync.error}

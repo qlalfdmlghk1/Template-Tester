@@ -10,13 +10,14 @@ import {
   type RepoRef,
 } from "@/entities/solve-log/api/github.api";
 import {
-  getCalendarSettings,
-  saveCalendarSettings,
+  getSyncedRepos,
+  isSameRepo,
   parseRepoPath,
+  saveSyncedRepos,
 } from "@/entities/solve-log/api/calendarSettings.api";
 import { saveSolveLogs } from "@/entities/solve-log/api/solveLog.api";
 import { toSolveLogs } from "@/entities/solve-log/model/toSolveLogs";
-import type { CalendarSettings } from "@/entities/solve-log/model/solve-log.type";
+import type { SyncedRepo } from "@/entities/solve-log/model/solve-log.type";
 
 /**
  * 증분 동기화 기준 시각에서 빼는 여유. 이 구간은 다음 동기화에서 다시 훑는다.
@@ -45,7 +46,7 @@ interface UseCalendarSyncOptions {
  * 붙이는지 뿐이고, 문서 ID가 결정적이라 구간이 겹쳐도 중복이 생기지 않는다.
  */
 export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
-  const [settings, setSettings] = useState<CalendarSettings | null>(null);
+  const [repos, setRepos] = useState<SyncedRepo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,9 +57,9 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
   useEffect(() => {
     let cancelled = false;
 
-    getCalendarSettings()
+    getSyncedRepos()
       .then((loaded) => {
-        if (!cancelled) setSettings(loaded);
+        if (!cancelled) setRepos(loaded);
       })
       .catch((cause) => console.error("달력 설정 조회 실패:", cause))
       .finally(() => {
@@ -70,9 +71,9 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
     };
   }, []);
 
-  /** 실행 후 설정의 lastSyncedAt까지 갱신한다 */
+  /** 저장소 하나를 읽어 기록을 저장한다. 새 동기화 기준 시각을 함께 돌려준다 */
   const runSync = useCallback(
-    async (repo: RepoRef, since: Date | null): Promise<SyncResult> => {
+    async (repo: RepoRef, since: Date | null): Promise<{ result: SyncResult; synced: SyncedRepo }> => {
       const user = auth.currentUser;
       if (!user) throw new Error("로그인이 필요해요.");
 
@@ -99,21 +100,12 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
         throw new Error("저장소 파일 목록을 읽지 못했어요. 잠시 후 다시 시도해주세요.");
       }
 
-      const logs = toSolveLogs({ userId: user.uid, commits: commitResult.commits, treePaths });
+      const logs = toSolveLogs({ userId: user.uid, commits: commitResult.commits, treePaths, repo });
       await saveSolveLogs(logs);
 
-      const nextSettings: CalendarSettings = {
-        repoOwner: repo.owner,
-        repoName: repo.repo,
-        lastSyncedAt: syncStartedAt,
-      };
-      await saveCalendarSettings(nextSettings);
-      setSettings(nextSettings);
-
       return {
-        saved: logs.length,
-        scanned: commitResult.commits.length,
-        truncated: commitResult.truncated,
+        synced: { ...repo, lastSyncedAt: syncStartedAt },
+        result: { saved: logs.length, scanned: commitResult.commits.length, truncated: commitResult.truncated },
       };
     },
     [],
@@ -133,7 +125,7 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
   }, []);
 
   /**
-   * 저장소 연결 — 경로 검증 후 전체 히스토리를 백필한다.
+   * 저장소 추가 — 경로 검증 후 전체 히스토리를 백필한다.
    *
    * @param input `owner/repo` 또는 GitHub URL
    */
@@ -146,13 +138,21 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
         setError("owner/repo 형식으로 입력해주세요. (예: qlalfdmlghk1/Algorism_Python)");
         return false;
       }
+      if (repos.some((item) => isSameRepo(item, repo))) {
+        setError("이미 연동한 저장소예요.");
+        return false;
+      }
 
       isRunningRef.current = true;
       setIsSyncing(true);
       setError(null);
       try {
         await verifyRepo(repo);
-        setLastResult(await runSync(repo, null));
+        const { result, synced } = await runSync(repo, null);
+        const next = [...repos, synced];
+        await saveSyncedRepos(next);
+        setRepos(next);
+        setLastResult(result);
         onSynced?.();
         return true;
       } catch (cause) {
@@ -163,11 +163,11 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
         setIsSyncing(false);
       }
     },
-    [runSync, handleFailure, onSynced],
+    [repos, runSync, handleFailure, onSynced],
   );
 
   /**
-   * 이미 연결된 저장소 재동기화.
+   * 연동한 저장소를 모두 다시 동기화.
    *
    * @param full true면 전체 히스토리를 다시 훑는다 (기록이 어긋났을 때 복구용)
    */
@@ -175,7 +175,7 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
     async (full = false): Promise<boolean> => {
       if (isRunningRef.current) return false;
 
-      if (!settings?.repoOwner || !settings?.repoName) {
+      if (repos.length === 0) {
         setError("연결된 저장소가 없어요.");
         return false;
       }
@@ -184,8 +184,19 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
       setIsSyncing(true);
       setError(null);
       try {
-        const repo: RepoRef = { owner: settings.repoOwner, repo: settings.repoName };
-        setLastResult(await runSync(repo, full ? null : settings.lastSyncedAt));
+        const total: SyncResult = { saved: 0, scanned: 0, truncated: false };
+        let next = repos;
+        // 하나씩 읽고 바로 기준 시각을 남긴다. 뒤 저장소가 실패해도 앞에서 읽은 것은 다시 읽지 않는다
+        for (const { owner, repo, lastSyncedAt } of repos) {
+          const { result, synced } = await runSync({ owner, repo }, full ? null : lastSyncedAt);
+          next = next.map((item) => (isSameRepo(item, synced) ? synced : item));
+          await saveSyncedRepos(next);
+          setRepos(next);
+          total.saved += result.saved;
+          total.scanned += result.scanned;
+          total.truncated ||= result.truncated;
+        }
+        setLastResult(total);
         onSynced?.();
         return true;
       } catch (cause) {
@@ -196,28 +207,29 @@ export function useCalendarSync({ onSynced }: UseCalendarSyncOptions = {}) {
         setIsSyncing(false);
       }
     },
-    [settings, runSync, handleFailure, onSynced],
+    [repos, runSync, handleFailure, onSynced],
   );
 
   /** 연동 해제 — 이미 쌓인 기록은 지우지 않는다 */
-  const disconnect = useCallback(async () => {
-    try {
-      await saveCalendarSettings({ repoOwner: "", repoName: "", lastSyncedAt: null });
-      setSettings(null);
-      setLastResult(null);
-      setError(null);
-    } catch (cause) {
-      // 실패하면 설정이 그대로 남아 화면은 연동 상태여야 한다.
-      // 여기서 상태만 비우면 실제와 어긋나고, 조용히 넘기면 "해제가 안 먹는다"가 된다.
-      handleFailure(cause);
-    }
-  }, [handleFailure]);
-
-  const isConnected = Boolean(settings?.repoOwner && settings?.repoName);
+  const disconnect = useCallback(
+    async (target: RepoRef) => {
+      try {
+        const next = repos.filter((item) => !isSameRepo(item, target));
+        await saveSyncedRepos(next);
+        setRepos(next);
+        setLastResult(null);
+        setError(null);
+      } catch (cause) {
+        // 실패하면 설정이 그대로 남아 화면은 연동 상태여야 한다.
+        // 여기서 상태만 비우면 실제와 어긋나고, 조용히 넘기면 "해제가 안 먹는다"가 된다.
+        handleFailure(cause);
+      }
+    },
+    [repos, handleFailure],
+  );
 
   return {
-    settings,
-    isConnected,
+    repos,
     isLoading,
     isSyncing,
     error,

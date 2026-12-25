@@ -1,45 +1,51 @@
 // calendarSettings 컬렉션 — 문서 ID = uid
 //
 // 연동한 GitHub 저장소 경로와 마지막 동기화 시각을 담는다.
-// lastSyncedAt은 증분 동기화의 `since` 기준이 된다.
+// 저장소마다 lastSyncedAt을 두며, 증분 동기화의 `since` 기준이 된다.
 
 import { doc, getDoc, setDoc, Timestamp } from "firebase/firestore";
 import { db, auth } from "@/shared/api/firebase";
-import type { CalendarSettings } from "../model/solve-log.type";
+import type { SyncedRepo } from "../model/solve-log.type";
 
 const COLLECTION = "calendarSettings";
 
-export async function getCalendarSettings(): Promise<CalendarSettings | null> {
-  const user = auth.currentUser;
-  if (!user) return null;
-
-  const snapshot = await getDoc(doc(db, COLLECTION, user.uid));
-  if (!snapshot.exists()) return null;
-
-  const data = snapshot.data();
-  const repoOwner = (data.repoOwner as string) ?? "";
-  const repoName = (data.repoName as string) ?? "";
-
-  // 연동 해제는 빈 문자열 문서를 남긴다. 그대로 돌려주면 "미연동"이 null과 빈 객체
-  // 두 형태로 표현돼 호출부의 `if (!settings)` 가드가 무력화된다. null로 통일한다.
-  if (!repoOwner || !repoName) return null;
-
-  return {
-    repoOwner,
-    repoName,
-    lastSyncedAt: data.lastSyncedAt ? (data.lastSyncedAt as Timestamp).toDate() : null,
-  };
+interface RepoDocument {
+  owner: string;
+  repo: string;
+  lastSyncedAt: Timestamp | null;
 }
 
-export async function saveCalendarSettings(settings: CalendarSettings): Promise<void> {
+/** 연동한 저장소 목록. 하나만 연동하던 때의 문서(repoOwner·repoName)도 읽는다 */
+export async function getSyncedRepos(): Promise<SyncedRepo[]> {
   const user = auth.currentUser;
-  if (!user) throw new Error("로그인이 필요합니다.");
+  if (!user) return [];
+
+  const snapshot = await getDoc(doc(db, COLLECTION, user.uid));
+  if (!snapshot.exists()) return [];
+
+  const data = snapshot.data();
+  const repos: RepoDocument[] =
+    data.repos ?? (data.repoOwner && data.repoName ? [{ owner: data.repoOwner, repo: data.repoName, lastSyncedAt: data.lastSyncedAt ?? null }] : []);
+
+  return repos.map(({ owner, repo, lastSyncedAt }) => ({ owner, repo, lastSyncedAt: lastSyncedAt?.toDate() ?? null }));
+}
+
+export async function saveSyncedRepos(repos: SyncedRepo[]): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) throw new Error("로그인이 필요해요.");
 
   await setDoc(doc(db, COLLECTION, user.uid), {
-    repoOwner: settings.repoOwner,
-    repoName: settings.repoName,
-    lastSyncedAt: settings.lastSyncedAt ? Timestamp.fromDate(settings.lastSyncedAt) : null,
+    repos: repos.map(({ owner, repo, lastSyncedAt }) => ({
+      owner,
+      repo,
+      lastSyncedAt: lastSyncedAt ? Timestamp.fromDate(lastSyncedAt) : null,
+    })),
   });
+}
+
+/** 같은 저장소인지 — GitHub 경로는 대소문자를 가리지 않는다 */
+export function isSameRepo(a: { owner: string; repo: string }, b: { owner: string; repo: string }): boolean {
+  return `${a.owner}/${a.repo}`.toLowerCase() === `${b.owner}/${b.repo}`.toLowerCase();
 }
 
 /**
