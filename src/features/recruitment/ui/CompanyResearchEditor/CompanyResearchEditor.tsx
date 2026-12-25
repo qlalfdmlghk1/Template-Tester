@@ -35,19 +35,10 @@ export function CompanyResearchEditor({
   return (
     <>
         {/* 수정이면 보기 화면으로, 신규면 목록으로 — 검색어·필터는 그대로 들고 간다 */}
-        <AppButton
-          variant="ghost"
-          color="gray"
-          size="sm"
-          className="mb-2 -ml-2"
-          onClick={form.cancel}
-        >
-          {isEdit ? "← 돌아가기" : "← 목록으로"}
-        </AppButton>
-
         <PageHeader
           title={isEdit ? "기업 정보 수정" : "기업 추가"}
-          description="자소서·면접에서 인용할 조사 내용을 항목별로 남겨두는 화면이에요."
+          description="자소서와 면접에서 쓸 내용을 항목별로 적어 두세요."
+          back={{ label: isEdit ? "돌아가기" : "목록으로", onClick: form.cancel }}
           actions={
             // 삭제는 목록이 아니라 여기에 둔다 — 되돌릴 수 없는 동작이라 한 단계 안쪽에서
             form.company ? (

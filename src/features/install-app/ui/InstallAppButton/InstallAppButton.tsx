@@ -47,7 +47,7 @@ export function InstallAppButton({ size = "sm", fullWidth = false, className }: 
       {isGuideOpen && (
         <AppModal
           size="sm"
-          title="upsolve 앱 설치"
+          title="Build-UP 앱 설치"
           description={guide.description}
           onClose={() => setIsGuideOpen(false)}
           footer={

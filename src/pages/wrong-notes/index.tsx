@@ -115,28 +115,16 @@ export default function WrongNotes() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         {/* 작성 화면에서는 탭 대신 목록으로 돌아가는 버튼만 둔다 (기업 등록 화면과 같은 형태) */}
         {activeTab === "write" ? (
-          <>
-            <AppButton
-              variant="ghost"
-              color="gray"
-              size="sm"
-              className="mb-2 -ml-2"
-              onClick={() => setActiveTab("list")}
-            >
-              ← 목록으로
-            </AppButton>
-            <PageHeader title="오답노트 작성" />
-          </>
+          <PageHeader title="오답노트 작성" back={{ label: "목록으로", onClick: () => setActiveTab("list") }} />
         ) : (
           <>
             <PageHeader title="오답노트" />
 
             {/* 탭 */}
             <AppTabs
-              className="mt-6"
               ariaLabel="오답노트 보기"
               items={[
                 { value: "list", label: "목록" },
@@ -462,10 +450,10 @@ export default function WrongNotes() {
 
         {/* 작성 탭 */}
         {activeTab === "write" && (
-          <div className="space-y-6">
+          <div className="p-5 sm:p-6 bg-surface rounded-lg shadow-card space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-[1fr_200px] gap-4">
               <div>
-                <label htmlFor="wrong-note-title" className="block text-sm font-medium text-text leading-[30px] mb-2">문제 이름</label>
+                <label htmlFor="wrong-note-title" className="block text-sm font-semibold text-text mb-2">문제 이름</label>
                 <AppTextInput
                   id="wrong-note-title"
                   type="text"
@@ -475,7 +463,7 @@ export default function WrongNotes() {
                 />
               </div>
               <div>
-                <label id="wrong-note-language-label" htmlFor="wrong-note-language" className="block text-sm font-medium text-text leading-[30px] mb-2">언어</label>
+                <label id="wrong-note-language-label" htmlFor="wrong-note-language" className="block text-sm font-semibold text-text mb-2">언어</label>
                 <AppSelect
                   id="wrong-note-language"
                   ariaLabelledby="wrong-note-language-label"
@@ -490,7 +478,7 @@ export default function WrongNotes() {
             </div>
 
             <div>
-              <label htmlFor="wrong-note-link" className="block text-sm font-medium text-text leading-[30px] mb-2">문제 링크</label>
+              <label htmlFor="wrong-note-link" className="block text-sm font-semibold text-text mb-2">문제 링크</label>
               <AppTextInput
                 id="wrong-note-link"
                 type="url"
@@ -502,7 +490,7 @@ export default function WrongNotes() {
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <label id="wrong-note-date-label" htmlFor="wrong-note-date" className="block text-sm font-medium text-text leading-[30px] mb-2">날짜</label>
+                <label id="wrong-note-date-label" htmlFor="wrong-note-date" className="block text-sm font-semibold text-text mb-2">날짜</label>
                 <AppDatePicker
                   id="wrong-note-date"
                   ariaLabelledby="wrong-note-date-label"
@@ -511,7 +499,7 @@ export default function WrongNotes() {
                 />
               </div>
               <div>
-                <label id="wrong-note-category-label" htmlFor="wrong-note-category" className="block text-sm font-medium text-text leading-[30px] mb-2">알고리즘</label>
+                <label id="wrong-note-category-label" htmlFor="wrong-note-category" className="block text-sm font-semibold text-text mb-2">알고리즘</label>
                 <AppSelect
                   id="wrong-note-category"
                   ariaLabelledby="wrong-note-category-label"
@@ -524,7 +512,7 @@ export default function WrongNotes() {
                 />
               </div>
               <div>
-                <label id="wrong-note-platform-label" htmlFor="wrong-note-platform" className="block text-sm font-medium text-text leading-[30px] mb-2">플랫폼</label>
+                <label id="wrong-note-platform-label" htmlFor="wrong-note-platform" className="block text-sm font-semibold text-text mb-2">플랫폼</label>
                 <AppSelect
                   id="wrong-note-platform"
                   ariaLabelledby="wrong-note-platform-label"
@@ -537,7 +525,7 @@ export default function WrongNotes() {
                 />
               </div>
               <div>
-                <label id="wrong-note-grade-label" htmlFor="wrong-note-grade" className="block text-sm font-medium text-text leading-[30px] mb-2">등급</label>
+                <label id="wrong-note-grade-label" htmlFor="wrong-note-grade" className="block text-sm font-semibold text-text mb-2">등급</label>
                 <AppSelect
                   id="wrong-note-grade"
                   ariaLabelledby="wrong-note-grade-label"
@@ -554,7 +542,7 @@ export default function WrongNotes() {
 
             <div className="flex flex-col sm:flex-row w-full gap-4 sm:justify-between sm:items-start">
               <div className="w-full sm:w-[50%]">
-                <p id="wrong-note-result-label" className="block text-sm font-medium text-text leading-[30px] mb-2">제출 결과</p>
+                <p id="wrong-note-result-label" className="block text-sm font-semibold text-text mb-2">제출 결과</p>
                 <ToggleButtonGroup
                   ariaLabelledby="wrong-note-result-label"
                   options={resultOptions}
@@ -563,7 +551,7 @@ export default function WrongNotes() {
                 />
               </div>
               <div className="w-full sm:w-[50%]">
-                <p id="wrong-note-tags-label" className="block text-sm font-medium text-text leading-[30px] mb-2">작성 이유 (복수 선택 가능)</p>
+                <p id="wrong-note-tags-label" className="block text-sm font-semibold text-text mb-2">작성 이유 (복수 선택 가능)</p>
                 <ToggleButtonGroup
                   ariaLabelledby="wrong-note-tags-label"
                   options={tagOptions}
@@ -574,9 +562,9 @@ export default function WrongNotes() {
               </div>
             </div>
 
-            <div className="flex w-full flex-col md:flex-row gap-4 md:gap-2">
+            <div className="flex w-full flex-col md:flex-row gap-4">
               <div className="w-full space-y-3">
-                <label className="block text-sm font-medium text-text leading-[30px]">내 풀이</label>
+                <label className="flex items-center min-h-[36px] text-sm font-semibold text-text">내 풀이</label>
                 <div className="border border-border rounded-lg p-3 bg-surface">
                   <div className="mb-2">
                     <AppTextInput
@@ -596,19 +584,12 @@ export default function WrongNotes() {
                 </div>
               </div>
               <div className="w-full space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="block text-sm font-medium text-text leading-[30px]">참조한 풀이</label>
+                <div className="flex items-center justify-between min-h-[36px]">
+                  <label className="block text-sm font-semibold text-text">참조한 풀이</label>
                   {canAddSolution && (
-                    <button
-                      type="button"
-                      onClick={addSolution}
-                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-primary border border-primary rounded-md hover:bg-primary hover:text-white transition-colors"
-                    >
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                      풀이 추가 ({formData.solutions.length}/3)
-                    </button>
+                    <AppButton variant="outline" size="sm" onClick={addSolution}>
+                      + 풀이 추가 ({formData.solutions.length}/3)
+                    </AppButton>
                   )}
                 </div>
                 {formData.solutions.map((solution, index) => (
@@ -652,7 +633,7 @@ export default function WrongNotes() {
             </div>
 
             <div>
-              <label htmlFor="wrong-note-comment" className="block text-sm font-medium text-text leading-[30px] mb-2">코멘트</label>
+              <label htmlFor="wrong-note-comment" className="block text-sm font-semibold text-text mb-2">코멘트</label>
               <AppTextarea
                 id="wrong-note-comment"
                 value={formData.comment}

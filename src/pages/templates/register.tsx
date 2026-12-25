@@ -44,13 +44,13 @@ export default function TemplateRegistration() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title={isEditMode ? "템플릿 수정" : "템플릿 등록"}
-          description={isEditMode ? "등록한 템플릿을 수정해요." : "나만의 템플릿을 등록하고 연습해보세요."}
+          description={isEditMode ? "등록한 템플릿을 수정해요." : "나만의 템플릿을 등록하고 연습해 보세요."}
         />
 
-        <div className="bg-surface p-6 rounded-lg border border-border mb-6">
+        <div className="bg-surface p-6 rounded-lg shadow-card mb-6">
           <div className="mb-6">
             <label id="template-category-label" htmlFor="template-category" className="block text-sm font-semibold text-text mb-2">카테고리</label>
             <AppSelect
@@ -91,7 +91,7 @@ export default function TemplateRegistration() {
             />
           </div>
 
-          <div className="mb-6">
+          <div>
             <p className="block text-sm font-semibold text-text mb-3">템플릿 형태</p>
             <AppRadioGroup<TemplateType>
               ariaLabel="템플릿 형태"
@@ -114,7 +114,7 @@ export default function TemplateRegistration() {
 
         <div className="mb-6">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold text-text m-0">정답 입력</h3>
+            <h3 className="text-lg font-bold tracking-tight text-text m-0">정답 입력</h3>
             <div className="flex gap-2">
               <AppButton onClick={handleReset} variant="outline">
                 초기화
@@ -129,9 +129,9 @@ export default function TemplateRegistration() {
           <CodeEditor value={answer} onChange={setAnswer} language="python" />
         </div>
 
-        <div className="bg-surface p-4 rounded-lg shadow-card border border-border">
-          <h4 className="text-sm font-semibold text-text mb-2">입력 가이드</h4>
-          <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
+        <div className="bg-surface p-4 rounded-lg shadow-card">
+          <h4 className="text-base font-bold text-text mb-2">입력 가이드</h4>
+          <ul className="text-sm text-textSecondary space-y-1.5 list-disc list-inside">
             <li>템플릿 제목은 간결하고 명확하게 작성해주세요.</li>
             <li>정답 내용은 나중에 테스트할 때 기준이 되는 정답이에요.</li>
             <li>채점 시 주석, 띄어쓰기, 줄 바꿈은 무시돼요.</li>

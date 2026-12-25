@@ -15,6 +15,8 @@ export default {
           ink: 'var(--brand-ink)',
           hover: 'var(--brand-hover)',
         },
+        // 화면 맨 위 큰 카드 — 넓은 면은 밝은 주황에 진한 글자를 얹는다 (주황에 흰 글자는 대비가 모자라다)
+        hero: { DEFAULT: 'var(--color-hero)', soft: 'var(--color-hero-soft)', ink: 'var(--color-on-hero)' },
         secondary: 'var(--color-secondary)',
         success: 'var(--color-success)',
         error: 'var(--color-error)',
@@ -116,7 +118,9 @@ export default {
       },
       animation: { hop: 'hop 0.5s ease-out 2' },
       boxShadow: {
-        card: '0 2px 0 rgba(15, 118, 110, 0.06), 0 6px 20px rgba(15, 118, 110, 0.05)',
+        card: '0 2px 0 rgba(154, 72, 20, 0.06), 0 6px 20px rgba(154, 72, 20, 0.05)',
+        // 누를 수 있는 카드에 올렸을 때
+        raised: '0 4px 0 rgba(154, 72, 20, 0.08), 0 12px 28px rgba(154, 72, 20, 0.12)',
       },
       // 겹침 순서를 토큰으로 고정한다. 임의 값(z-[1000])이 흩어져 있으면
       // 새 오버레이를 만들 때마다 서로 가리는 사고가 난다 —

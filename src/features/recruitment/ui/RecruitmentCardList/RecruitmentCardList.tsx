@@ -31,7 +31,7 @@ export function RecruitmentCardList({ rows, onSelectRow }: RecruitmentCardListPr
             type="button"
             onClick={() => onSelectRow(application.id)}
             className={cn(
-              "flex flex-col gap-3 w-full p-4 text-left bg-surface border border-border rounded-lg shadow-card transition-colors hover:bg-brand-soft",
+              "flex flex-col gap-3 w-full p-4 text-left bg-surface rounded-lg shadow-card transition-colors hover:bg-brand-soft",
               status === "NOT_APPLIED" && "opacity-60",
             )}
           >

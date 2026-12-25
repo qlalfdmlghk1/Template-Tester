@@ -11,11 +11,11 @@ export default function GradingResult({ result }: GradingResultProps) {
     <div id="grading-result" className="mt-6">
       {/* 점수 요약 */}
       <div className="flex gap-4 mb-6">
-        <div className="flex-1 bg-surface p-6 rounded-lg border border-border text-center">
+        <div className="flex-1 bg-surface p-6 rounded-lg shadow-card text-center">
           <div className="text-sm text-textSecondary mb-2">정확도</div>
           <div className="text-[32px] font-bold text-primary">{accuracy.toFixed(2)}%</div>
         </div>
-        <div className="flex-1 bg-surface p-6 rounded-lg border border-border text-center">
+        <div className="flex-1 bg-surface p-6 rounded-lg shadow-card text-center">
           <div className="text-sm text-textSecondary mb-2">정답 라인</div>
           <div className="text-[32px] font-bold text-primary">
             {correctLines} / {totalLines}
@@ -24,8 +24,8 @@ export default function GradingResult({ result }: GradingResultProps) {
       </div>
 
       {/* 라인별 결과 */}
-      <div className="bg-surface p-6 rounded-lg border border-border">
-        <h3 className="text-lg font-semibold text-text mb-4">라인별 상세 결과</h3>
+      <div className="bg-surface p-6 rounded-lg shadow-card">
+        <h3 className="text-lg font-bold tracking-tight text-text mb-4">라인별 상세 결과</h3>
         <div className="flex flex-col gap-2 max-h-[500px] overflow-y-auto">
           {lineDiffs.map((lineDiff) => (
             <div
@@ -66,7 +66,7 @@ export default function GradingResult({ result }: GradingResultProps) {
                         </div>
                       ))}
                       {lineDiff.wordDiffs.length > 5 && (
-                        <div className="text-[11px] text-textSecondary italic">
+                        <div className="text-xs text-textSecondary italic">
                           외 {lineDiff.wordDiffs.length - 5}개 차이점...
                         </div>
                       )}

@@ -53,7 +53,7 @@ export default function MonthCalendar({
   };
 
   return (
-    <div className="bg-surface border border-border rounded-lg shadow-card p-3 sm:p-4">
+    <div className="bg-surface rounded-lg shadow-card p-3 sm:p-4">
       <div className="flex items-center justify-between mb-3">
         <button type="button" onClick={handlePrevious} className={NAV_BUTTON_CLASS} aria-label="이전 달">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -61,7 +61,7 @@ export default function MonthCalendar({
           </svg>
         </button>
 
-        <h3 className="text-base sm:text-lg font-semibold text-text m-0">
+        <h3 className="text-base sm:text-lg font-bold tracking-tight text-text m-0">
           {year}년 {month}월
         </h3>
 

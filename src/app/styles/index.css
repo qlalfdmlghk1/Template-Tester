@@ -28,15 +28,18 @@
   /* ===== Light Theme (default) ===== */
   :root {
     --color-primary: var(--brand);
+    --color-hero: #FF9447;
+    --color-hero-soft: #FFB680;
+    --color-on-hero: #33231A;
     --color-secondary: #8B5CF6;
     --color-success: #10B981;
     --color-error: #EF4444;
     --color-warning: #F59E0B;
-    --color-background: #EFF7F5;
+    --color-background: #FFF6EF;
     --color-surface: #FFFFFF;
-    --color-text: #17302C;
-    --color-text-secondary: #506661;
-    --color-border: #DCE9E5;
+    --color-text: #33231A;
+    --color-text-secondary: #6E5A4E;
+    --color-border: #F1E3D8;
     --color-white: #FFFFFF;
 
     /* Blue */
@@ -76,16 +79,16 @@
     --color-red-900: #7F1D1D;
 
     /* Gray */
-    --color-gray-50: #F7FBFA;
-    --color-gray-100: #EAF3F0;
-    --color-gray-200: #DCE9E5;
-    --color-gray-300: #C3D5D0;
-    --color-gray-400: #8FA6A0;
-    --color-gray-500: #566B66;
-    --color-gray-600: #405550;
-    --color-gray-700: #2D433E;
-    --color-gray-800: #20352F;
-    --color-gray-900: #17302C;
+    --color-gray-50: #FFFAF6;
+    --color-gray-100: #F8ECE2;
+    --color-gray-200: #F1E3D8;
+    --color-gray-300: #DCC8BA;
+    --color-gray-400: #AB9485;
+    --color-gray-500: #705C50;
+    --color-gray-600: #5A483D;
+    --color-gray-700: #463529;
+    --color-gray-800: #38281E;
+    --color-gray-900: #33231A;
 
     /* Purple */
     --color-purple-50: #FAF5FF;
@@ -121,16 +124,19 @@
   /* ===== Dark Theme ===== */
   [data-theme="dark"] {
     --color-primary: var(--brand);
+    --color-hero: #F67D4E;
+    --color-hero-soft: #FF9E78;
+    --color-on-hero: #2C0900;
     --color-secondary: #A78BFA;
     --color-success: #34D399;
     --color-error: #F87171;
     --color-warning: #FBBF24;
-    --color-background: #101817;
-    --color-surface: #182321;
-    --color-text: #EAF4F1;
-    --color-text-secondary: #9DB3AD;
-    --color-border: #273633;
-    --color-white: #182321;
+    --color-background: #191310;
+    --color-surface: #241C18;
+    --color-text: #F7EEE8;
+    --color-text-secondary: #BBA89D;
+    --color-border: #3A2E27;
+    --color-white: #241C18;
 
     /* Blue */
     --color-blue-50: #172554;
@@ -169,16 +175,16 @@
     --color-red-900: #FEF2F2;
 
     /* Gray */
-    --color-gray-50: #141E1C;
-    --color-gray-100: #212F2C;
-    --color-gray-200: #273633;
-    --color-gray-300: #3C504B;
-    --color-gray-400: #5D746E;
-    --color-gray-500: #9DB3AD;
-    --color-gray-600: #C0D1CC;
-    --color-gray-700: #D6E4E0;
-    --color-gray-800: #E4EFEC;
-    --color-gray-900: #EAF4F1;
+    --color-gray-50: #1F1714;
+    --color-gray-100: #30251F;
+    --color-gray-200: #3A2E27;
+    --color-gray-300: #55443A;
+    --color-gray-400: #7D685C;
+    --color-gray-500: #BBA89D;
+    --color-gray-600: #D3C4BA;
+    --color-gray-700: #E5D9D1;
+    --color-gray-800: #F0E6DF;
+    --color-gray-900: #F7EEE8;
 
     /* Purple */
     --color-purple-50: #3B0764;
@@ -219,6 +225,9 @@
 
   html {
     overflow-y: scroll;
+    /* 한국어 낱말이 줄 끝에서 "제공합니|다"처럼 끊기지 않게 한다. 긴 주소는 칸을 넘지 않게 끊는다 */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
   /* ===== Scrollbar ===== */
@@ -307,16 +316,17 @@ html:root {
 /* DS 색 토큰을 프로젝트 색 변수에 연결 — 프로젝트 변수는 다크 모드에서 값이 바뀌어 한 규칙으로 두 테마가 맞춰진다.
    - 회색: DS 기본값(--line-strong #8B8994 등)이 앱 회색보다 진해 DS 요소만 튀었다
    - 바탕·테두리·글자: DS 요소가 앱 카드와 같은 바탕을 쓰게 한다 (모달·입력창·셀렉트)
-   - raised·hover: 앱에 같은 단계가 없어 앱 바탕에 글자색을 섞어 "바탕보다 한 단계 뜬" 색을 만든다 (뱃지·탭 숫자·hover)
+   - raised·hover: 앱의 따뜻한 회색 100·200을 쓴다. 비활성 버튼도 이 색이다 (뱃지·탭 숫자·hover)
    [유지: 토큰 통일 전까지] */
 html:root {
   --surface: var(--color-surface);
-  --surface-raised: color-mix(in srgb, var(--color-surface) 94%, var(--color-text));
-  --surface-hover: color-mix(in srgb, var(--color-surface) 88%, var(--color-text));
+  --surface-raised: var(--color-gray-100);
+  --surface-hover: var(--color-gray-200);
   --line: var(--color-border);
   --line-strong: var(--color-gray-400);
   --ink: var(--color-text);
   --ink-muted: var(--color-gray-500);
+  --ink-disabled: var(--color-gray-400);
 }
 
 /* DS 입력창 테두리를 앱 입력창(border-border)과 같은 색으로. 포커스·에러 테두리는 DS 규칙이 더 강해 그대로 유지된다.
@@ -324,6 +334,10 @@ html:root {
    [유지: 앱 입력창 색 기준] */
 html .cds-input {
   border-color: var(--color-border);
+}
+
+html .cds-input.is-disabled {
+  background: var(--color-gray-50);
 }
 
 html .cds-input:hover:not(.is-disabled):not(.is-readonly):not(:focus-within):not(.is-open):not(.is-error) {
@@ -341,9 +355,9 @@ html .cds-btn.app-btn--danger:hover:not(:disabled) {
   background: var(--danger-soft);
 }
 
-/* 고른 칩·메뉴의 연한 바탕 — 앱 바탕도 옅은 민트라 DS 기본값으로는 묻혀 한 단계 진하게 한다. [유지: 앱 바탕색 기준] */
+/* 고른 칩·메뉴의 연한 바탕 — 앱 바탕도 옅은 살구색이라 DS 기본값으로는 묻혀 한 단계 진하게 한다. [유지: 앱 바탕색 기준] */
 html:root:not([data-theme="dark"]) {
-  --brand-soft: #c9eee6;
+  --brand-soft: #ffe3cf;
 }
 
 /* AppTabs — 탭 사이 간격은 앱 기준 8px (탭 좌우 여백 12px로 탭끼리 떨어지므로). [유지: 사용자 결정 — DS 기본값이 바뀌면 이전] */

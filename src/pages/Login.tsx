@@ -60,14 +60,14 @@ function Login() {
     <div className="min-h-screen bg-background flex items-center justify-center px-6 py-10">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <img src="/upsolve.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
+          <img src="/build-up.svg" alt="" className="w-16 h-16 mx-auto mb-4" />
           <h1 className="text-2xl font-bold tracking-tight text-text mb-2">로그인</h1>
           <p className="text-textSecondary">
-            upsolve를 사용하려면 로그인이 필요해요.
+            Build-UP을 사용하려면 로그인이 필요해요.
           </p>
         </div>
 
-        <div className="bg-surface p-5 sm:p-8 rounded-lg border border-border shadow-card">
+        <div className="bg-surface p-5 sm:p-8 rounded-lg shadow-card">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
               {error}

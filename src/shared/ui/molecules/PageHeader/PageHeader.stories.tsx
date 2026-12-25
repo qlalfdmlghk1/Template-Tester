@@ -12,6 +12,7 @@ const meta: Meta<typeof PageHeader> = {
       control: false,
       description: "제목 오른쪽에 붙는 액션 영역. 좁은 폭에서는 다음 줄로 넘어간다",
     },
+    back: { control: false, description: "제목 위 뒤로 가기 버튼" },
   },
   args: {
     title: "페이지 제목",
@@ -111,10 +112,9 @@ export const LongTitle: Story = {
   },
 };
 
-export const Compact: Story = {
+export const WithBack: Story = {
   args: {
-    title: "코테 달력",
-    description: "설명을 제목 바로 아래에 붙인다.",
-    compact: true,
+    title: "오답노트 작성",
+    back: { label: "목록으로", onClick: () => {} },
   },
 };

@@ -68,12 +68,11 @@ export default function Friends() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="친구" />
 
         {/* 탭 네비게이션 */}
         <AppTabs
-          className="mt-6"
           ariaLabel="친구 메뉴"
           items={[
             { value: "list", label: "친구 목록" },
@@ -118,7 +117,7 @@ export default function Friends() {
                   {friends.map((friend) => (
                     <div
                       key={friend.odUserId}
-                      className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3 hover:border-primary transition-colors"
+                      className="p-4 bg-surface rounded-lg shadow-card flex items-center justify-between gap-3 transition-shadow hover:shadow-raised"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <AppAvatar src={friend.photoURL ?? undefined} name={friend.displayName ?? undefined} />
@@ -147,7 +146,7 @@ export default function Friends() {
           {activeTab === "requests" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-semibold text-text mb-3">받은 요청</h3>
+                <h3 className="text-lg font-bold tracking-tight text-text mb-3">받은 요청</h3>
                 {isRequestsLoading ? (
                   <div className="text-center py-8 text-textSecondary">불러오는 중...</div>
                 ) : receivedRequests.length === 0 ? (
@@ -162,7 +161,7 @@ export default function Friends() {
                     {receivedRequests.map((request) => (
                       <div
                         key={request.id}
-                        className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
+                        className="p-4 bg-surface rounded-lg shadow-card flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <AppAvatar src={request.requesterPhotoURL ?? undefined} name={request.requesterDisplayName ?? undefined} />
@@ -186,7 +185,7 @@ export default function Friends() {
               </div>
 
               <div>
-                <h3 className="text-lg font-semibold text-text mb-3">보낸 요청</h3>
+                <h3 className="text-lg font-bold tracking-tight text-text mb-3">보낸 요청</h3>
                 {sentRequests.length === 0 ? (
                   <AppFallback
                     type="empty"
@@ -199,7 +198,7 @@ export default function Friends() {
                     {sentRequests.map((request) => (
                       <div
                         key={request.id}
-                        className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
+                        className="p-4 bg-surface rounded-lg shadow-card flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <AppAvatar src={request.receiverPhotoURL ?? undefined} name={request.receiverDisplayName ?? undefined} />
@@ -246,7 +245,7 @@ export default function Friends() {
                   {searchResults.map((searchUser) => (
                     <div
                       key={searchUser.uid}
-                      className="p-4 bg-surface border border-border rounded-lg shadow-card flex items-center justify-between gap-3"
+                      className="p-4 bg-surface rounded-lg shadow-card flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <AppAvatar src={searchUser.photoURL ?? undefined} name={searchUser.displayName ?? undefined} />

@@ -50,7 +50,7 @@ export function InterviewSection({ company, onSave }: InterviewSectionProps) {
     );
 
   return (
-    <section aria-label="면접 후기" className="p-5 md:p-6 bg-surface border border-border rounded-lg shadow-card">
+    <section aria-label="면접 후기" className="p-5 md:p-6 bg-surface rounded-lg shadow-card">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-bold text-text">
           면접 후기 {reviews.length > 0 && <span className="text-primary">{reviews.length}</span>}

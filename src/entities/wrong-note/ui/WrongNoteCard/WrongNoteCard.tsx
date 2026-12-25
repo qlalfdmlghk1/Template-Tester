@@ -37,7 +37,7 @@ export function WrongNoteCard({ note, onOpen, onDelete, authorName }: WrongNoteC
   return (
     <div
       onClick={onOpen}
-      className="p-4 sm:p-5 bg-surface border border-border rounded-lg shadow-card hover:border-primary transition-colors cursor-pointer"
+      className="p-4 sm:p-5 bg-surface rounded-lg shadow-card transition-shadow hover:shadow-raised cursor-pointer"
     >
       {authorName && (
         <p className="mb-2 text-sm text-textSecondary">

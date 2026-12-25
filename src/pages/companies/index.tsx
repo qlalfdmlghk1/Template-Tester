@@ -30,25 +30,18 @@ export default function Companies() {
       <Navbar />
 
       <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
-        <AppButton variant="ghost" color="gray" size="sm" className="mb-2 -ml-2" onClick={() => navigate("/companies/research")}>
-          ← 기업
-        </AppButton>
         <PageHeader
           title="지원 현황"
+          back={{ label: "기업", onClick: () => navigate("/companies/research") }}
           description="지원한 공고를 전형 단계별로 관리해요."
           actions={
             // ml-auto 로 넓은 폭에서는 종전처럼 오른쪽 끝에 붙이고,
             // 좁은 폭에서는 flex-wrap 으로 버튼이 줄을 넘긴다.
             <div className="flex flex-wrap gap-2 ml-auto">
-              {page.totalCount > 0 && (
-                <AppButton variant="ghost" color="red" size="sm" onClick={page.openReset}>
-                  전체 삭제
-                </AppButton>
-              )}
-              <AppButton variant="outline" color="gray" size="sm" onClick={page.openImport}>
+              <AppButton variant="outline" color="gray" onClick={page.openImport}>
                 시트 가져오기
               </AppButton>
-              <AppButton size="sm" onClick={page.openCreateForm}>
+              <AppButton onClick={page.openCreateForm}>
                 지원 건 추가
               </AppButton>
             </div>
@@ -131,6 +124,13 @@ export default function Companies() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* 되돌릴 수 없는 동작이라 자주 쓰는 버튼과 떨어뜨려 맨 아래에 둔다 */}
+            {page.totalCount > 0 && (
+              <AppButton variant="ghost" color="red" size="sm" className="self-end" onClick={page.openReset}>
+                지원 현황 전체 삭제
+              </AppButton>
             )}
           </div>
         )}

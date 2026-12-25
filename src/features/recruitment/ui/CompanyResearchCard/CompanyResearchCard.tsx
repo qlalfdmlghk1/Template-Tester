@@ -79,7 +79,7 @@ export function CompanyResearchCard({
   const summary = summarize(company);
 
   return (
-    <li className="flex flex-col gap-3 p-4 bg-surface border border-border rounded-lg shadow-card transition-colors hover:border-primary">
+    <li className="flex flex-col gap-3 p-4 bg-surface rounded-lg shadow-card transition-shadow hover:shadow-raised">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">

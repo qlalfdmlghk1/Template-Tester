@@ -13,7 +13,7 @@ export default function CompanyResearchEdit() {
       <Navbar />
 
       {/* 신규 등록 화면과 같은 폭 — 등록·수정을 오갈 때 폭이 바뀌지 않게 맞춘다 */}
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <CompanyResearchEditor
           companyId={id}
           onOpenKeySettings={() => setKeyDialogOpen(true)}

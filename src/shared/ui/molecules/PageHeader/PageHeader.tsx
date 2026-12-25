@@ -1,28 +1,28 @@
 import type { ReactNode } from "react";
-import { cn } from "@/shared/lib/cn";
+import AppButton from "../../atoms/AppButton/AppButton";
 
 interface PageHeaderProps {
   title: string;
   description?: string;
+  /** 제목 오른쪽 버튼들. 좁은 폭에서는 다음 줄로 넘어간다 */
   actions?: ReactNode;
-  /** 설명을 제목 바로 아래에 붙인다 */
-  compact?: boolean;
+  /** 제목 위 뒤로 가기 */
+  back?: { label: string; onClick: () => void };
 }
 
-export default function PageHeader({ title, description, actions, compact = false }: PageHeaderProps) {
+export default function PageHeader({ title, description, actions, back }: PageHeaderProps) {
   return (
-    <div className="mb-4 sm:mb-6">
-      {/* 좁은 폭에서 actions가 제목 옆에 억지로 눌리지 않고 다음 줄로 넘어가게 한다 */}
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-x-4 gap-y-2",
-          compact ? "mb-1" : "mb-2 sm:mb-4 min-h-[40px] sm:min-h-[48px]",
-        )}
-      >
-        <h2 className="text-2xl md:text-[28px] leading-tight tracking-tight font-bold text-text m-0">{title}</h2>
+    <header className="mb-5 sm:mb-6">
+      {back && (
+        <AppButton variant="ghost" color="gray" size="sm" className="mb-1 -ml-3" onClick={back.onClick}>
+          ← {back.label}
+        </AppButton>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 min-h-[40px]">
+        <h2 className="min-w-0 text-2xl md:text-[28px] leading-tight tracking-tight font-bold text-text m-0">{title}</h2>
         {actions}
       </div>
-      {description && <p className="text-sm text-textSecondary m-0">{description}</p>}
-    </div>
+      {description && <p className="mt-1 text-sm sm:text-base text-textSecondary m-0">{description}</p>}
+    </header>
   );
 }

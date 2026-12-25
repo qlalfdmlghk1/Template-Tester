@@ -31,7 +31,7 @@ export function getInstallGuide(userAgent: string, maxTouchPoints: number): Inst
     };
   }
   return {
-    description: "이미 설치했다면 앱 목록에서 upsolve를 찾아보세요.",
+    description: "이미 설치했다면 앱 목록에서 Build-UP을 찾아보세요.",
     steps: ["Chrome이나 Edge에서 이 페이지를 열어요.", "주소창 오른쪽의 설치 아이콘을 눌러요."],
   };
 }

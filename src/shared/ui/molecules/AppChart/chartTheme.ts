@@ -32,18 +32,18 @@ export function readChartTheme(): ChartTheme {
     const value = style.getPropertyValue(name).trim();
     return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
   };
-  const primary = read("--brand", "#0F766E");
+  const primary = read("--brand", "#CC4A00");
   const surface = read("--color-surface", "#FFFFFF");
 
   return {
     primary,
     surface,
     muted: mixColor(surface, primary, 0.35),
-    empty: read("--color-gray-100", "#EAF3F0"),
+    empty: read("--color-gray-100", "#F8ECE2"),
     levels: [0.3, 0.52, 0.76, 1].map((ratio) => mixColor(surface, primary, ratio)),
-    line: read("--color-border", "#DCE9E5"),
-    text: read("--color-text", "#17302C"),
-    textMuted: read("--color-text-secondary", "#506661"),
+    line: read("--color-border", "#F1E3D8"),
+    text: read("--color-text", "#33231A"),
+    textMuted: read("--color-text-secondary", "#6E5A4E"),
     fontFamily: getComputedStyle(document.body).fontFamily,
   };
 }

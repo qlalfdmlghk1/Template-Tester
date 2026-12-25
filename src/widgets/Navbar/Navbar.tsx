@@ -68,16 +68,16 @@ export default function Navbar() {
 
   return (
     <nav className="bg-surface border-b border-border sticky top-0 z-navbar">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-1.5 sm:py-4 flex items-center justify-between">
+      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-1.5 sm:py-4 flex items-center justify-between">
         <div className="flex w-full justify-between items-center gap-6">
           <div onClick={() => navigate("/")} className="flex items-center gap-2 shrink-0 cursor-pointer">
             <img
-              src="/upsolve.svg"
+              src="/build-up.svg"
               alt=""
               className="w-7 h-7 sm:w-8 sm:h-8 shrink-0"
             />
             <span className="text-xl md:text-2xl font-bold tracking-[-0.045em] text-text leading-tight whitespace-nowrap">
-              upsolve
+              Build-UP
             </span>
           </div>
           <NavMenu />
@@ -101,7 +101,7 @@ export default function Navbar() {
               >
                 <AppAvatar src={user.photoURL ?? undefined} name={user.displayName ?? user.email ?? undefined} size="sm" />
                 {!isDropdownOpen && pendingRequestCount > 0 && (
-                  <span className="absolute top-0.5 -left-2 sm:-top-1 sm:-left-1 bg-red-500 text-white text-xs min-w-[18px] h-[18px] flex items-center justify-center rounded-full">
+                  <span className="absolute top-1 left-5 sm:-top-1 ring-2 ring-surface bg-red-500 text-white text-xs min-w-[18px] h-[18px] flex items-center justify-center rounded-full">
                     {pendingRequestCount}
                   </span>
                 )}
@@ -114,7 +114,7 @@ export default function Navbar() {
               </div>
 
               {isDropdownOpen && (
-                <div className="absolute top-full right-0 mt-2 bg-surface rounded-lg shadow-[0_4px_12px_rgba(0,0,0,0.15)] border border-border py-1 px-2 z-dropdown min-w-[120px] whitespace-nowrap">
+                <div className="absolute top-full right-0 mt-2 bg-surface rounded-lg shadow-raised p-2 z-dropdown min-w-[120px] whitespace-nowrap">
                   <button
                     onClick={handleMyTemplates}
                     className="w-full px-3 py-2.5 text-left text-sm text-text hover:bg-brand-soft transition-colors rounded-md"

@@ -11,7 +11,7 @@ export default function CompanyResearchNew() {
       <Navbar />
 
       {/* 목록·코테달력과 같은 폭 — 조사 내용을 2열로 펼치려면 넓이가 필요하다 */}
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <CompanyResearchEditor onOpenKeySettings={() => setKeyDialogOpen(true)} />
       </div>
 

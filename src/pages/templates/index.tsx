@@ -36,10 +36,10 @@ export default function TemplateTesterPage() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
-        <PageHeader title="템플릿 선택" />
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+        <PageHeader title="템플릿" description="외워 둘 코드를 골라 손으로 쳐 보세요." />
 
-        <div className="bg-surface p-4 sm:p-6 rounded-lg border border-border mb-4 sm:mb-6">
+        <div className="bg-surface p-4 sm:p-6 rounded-lg shadow-card mb-4 sm:mb-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-4">
             <div className="flex flex-col gap-2">
               <label id="template-page-category-label" htmlFor="template-page-category" className="text-sm font-semibold text-text">
@@ -80,18 +80,18 @@ export default function TemplateTesterPage() {
             </div>
             <div>
               <AppButton onClick={() => navigate("/templates/register")} variant="outline" size="lg" className="w-full sm:w-auto">
-                + 템플릿 생성하기
+                + 새 템플릿
               </AppButton>
             </div>
           </div>
         </div>
 
         {selectedTemplate && (
-          <div className="bg-surface p-4 sm:p-5 md:p-6 rounded-lg shadow-card border border-border mb-6">
-            <h3 className="text-base sm:text-lg md:text-xl font-semibold text-primary mb-2">
+          <div className="bg-surface p-4 sm:p-5 md:p-6 rounded-lg shadow-card mb-6">
+            <h3 className="text-lg md:text-xl font-bold tracking-tight text-text mb-1">
               {selectedTemplate.title}
             </h3>
-            <p className="text-xs sm:text-sm text-textSecondary m-0">{selectedTemplate.description}</p>
+            <p className="text-sm sm:text-base text-textSecondary m-0">{selectedTemplate.description}</p>
           </div>
         )}
 
@@ -99,7 +99,7 @@ export default function TemplateTesterPage() {
           <>
             <div className="mb-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-text m-0">코드 입력</h3>
+                <h3 className="text-lg font-bold tracking-tight text-text m-0">코드 입력</h3>
                 <div className="flex gap-2">
                   <AppButton onClick={handleReset} variant="outline">
                     초기화
@@ -117,11 +117,11 @@ export default function TemplateTesterPage() {
         )}
 
         {!selectedTemplate && (
-          <div className="text-center px-6 py-8 mt-8 sm:mt-20">
+          <div className="text-center px-6 py-12 sm:py-16">
             <AppIconTile name="document-text" className="mb-4" />
-            <h3 className="text-xl font-semibold text-text mb-2">템플릿을 선택해주세요</h3>
+            <h3 className="text-lg font-bold text-text mb-1">어떤 템플릿을 연습할까요?</h3>
             <p className="text-sm sm:text-base text-textSecondary">
-              상단에서 카테고리를 선택하고, 학습하고 싶은 템플릿을 골라보세요.
+              위에서 카테고리와 템플릿을 고르면 바로 시작할 수 있어요.
             </p>
           </div>
         )}

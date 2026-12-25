@@ -37,7 +37,7 @@ interface CompanyResearchFormProps {
 const labelClass = "block mb-1 text-sm font-medium text-text";
 
 const panelClass =
-  "flex flex-col gap-3 p-4 md:p-5 bg-surface border border-border rounded-lg shadow-card";
+  "flex flex-col gap-3 p-4 md:p-5 bg-surface rounded-lg shadow-card";
 
 export function CompanyResearchForm({
   company,

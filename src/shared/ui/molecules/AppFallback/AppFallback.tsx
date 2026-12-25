@@ -56,7 +56,7 @@ export default function AppFallback({
 
   return (
     <div
-      className="flex flex-col items-center justify-center px-6 py-12 bg-surface border border-border rounded-lg shadow-card text-center"
+      className="flex flex-col items-center justify-center px-6 py-12 bg-surface rounded-lg shadow-card text-center"
       role="status"
     >
       <AppIconTile name={d.icon} tone={type === "error" ? "danger" : "brand"} className="mb-4" />

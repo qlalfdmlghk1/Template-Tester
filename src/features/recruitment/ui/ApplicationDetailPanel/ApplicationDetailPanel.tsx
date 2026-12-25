@@ -49,7 +49,7 @@ export function ApplicationDetailPanel({
   const postingUrl = safeUrl(application.postingUrl ?? company?.postingUrl);
 
   return (
-    <aside className="flex flex-col gap-4 p-4 bg-surface border border-border rounded-lg shadow-card">
+    <aside className="flex flex-col gap-4 p-4 bg-surface rounded-lg shadow-card">
       <header className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-1.5">

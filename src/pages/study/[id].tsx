@@ -30,7 +30,7 @@ export default function StudyPage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+        <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12 text-textSecondary">불러오는 중...</div>
         </div>
       </div>
@@ -41,7 +41,7 @@ export default function StudyPage() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+        <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
           <div className="text-center py-12">
             <p className="text-textSecondary mb-4">템플릿을 찾을 수 없어요.</p>
             <AppButton variant="solid" onClick={() => navigate("/templates/my")}>
@@ -57,35 +57,15 @@ export default function StudyPage() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <div className="max-w-[1400px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
-          title="코드 학습"
-          description="등록한 코드를 보면서 학습할 수 있어요."
-          actions={
-            <AppButton
-              variant="ghost"
-              size="sm"
-              className="ml-auto shrink-0"
-              onClick={() => navigate("/templates/my")}
-            >
-              목록으로
-            </AppButton>
-          }
+          title={template.title}
+          description={template.description}
+          back={{ label: "내 템플릿", onClick: () => navigate("/templates/my") }}
         />
 
-        {/* 템플릿 정보 */}
-        <div className="bg-surface p-4 sm:p-5 md:p-6 rounded-lg shadow-card border border-border mb-6">
-          <div className="flex items-center gap-3 mb-2">
-            <h3 className="text-base sm:text-lg md:text-xl font-semibold text-primary m-0">{template.title}</h3>
-            <span className="px-2 py-1 bg-brand-soft text-brand-ink text-xs rounded">
-              {template.type === "paragraph" ? "줄글형" : "문제형"}
-            </span>
-          </div>
-          {template.description && <p className="text-xs sm:text-sm text-textSecondary m-0">{template.description}</p>}
-        </div>
-
         {/* 학습 모드 컨트롤 */}
-        <div className="bg-surface p-4 rounded-lg shadow-card border border-border mb-4">
+        <div className="bg-surface p-4 rounded-lg shadow-card mb-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
               <AppButton variant={studyMode === "hidden" ? "solid" : "outline"} size="sm" onClick={hideAllCode}>
@@ -117,11 +97,11 @@ export default function StudyPage() {
 
         {/* 코드 에디터 */}
         {studyMode === "hidden" ? (
-          <div className="border border-border rounded-md overflow-hidden bg-[#1e1e1e] py-12">
-            <div className="text-center text-gray-400">
+          <div className="rounded-lg shadow-card overflow-hidden bg-surface py-14">
+            <div className="text-center">
               <AppIconTile name="lock-closed" className="mb-3" />
-              <p className="text-sm m-0">코드가 숨겨져 있어요.</p>
-              <p className="text-xs text-gray-500 mt-1 m-0">"전체 보기" 또는 "라인별 힌트"를 눌러 코드를 확인하세요.</p>
+              <p className="text-base font-bold text-text m-0">코드를 숨겼어요</p>
+              <p className="text-sm text-textSecondary mt-1 m-0">먼저 떠올려 보고, 막히면 한 줄씩 열어 보세요.</p>
             </div>
           </div>
         ) : (

@@ -5,7 +5,7 @@ type Theme = "light" | "dark";
 const STORAGE_KEY = "theme";
 
 /** 휴대폰 상태 표시줄 색 — 상단 메뉴 바탕(--color-surface)과 같다. index.html의 첫 화면용 값과 함께 바꾼다 */
-const STATUS_BAR_COLOR: Record<Theme, string> = { light: "#FFFFFF", dark: "#1C1B21" };
+const STATUS_BAR_COLOR: Record<Theme, string> = { light: "#FFFFFF", dark: "#241C18" };
 
 function getInitialTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;

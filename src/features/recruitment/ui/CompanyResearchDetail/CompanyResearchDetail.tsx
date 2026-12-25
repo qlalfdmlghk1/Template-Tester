@@ -87,7 +87,7 @@ function DetailHeader({
   const salary = formatSalary(company.salary);
 
   return (
-    <header className="flex flex-col gap-4 p-5 md:p-6 bg-surface border border-border rounded-lg shadow-card">
+    <header className="flex flex-col gap-4 p-5 md:p-6 bg-surface rounded-lg shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +192,7 @@ export function CompanyResearchDetail({ companyId }: CompanyResearchDetailProps)
           variant="ghost"
           color="gray"
           size="sm"
-          className="mb-3 -ml-2"
+          className="mb-3 -ml-3"
           onClick={detail.goToList}
         >
           ← 목록으로

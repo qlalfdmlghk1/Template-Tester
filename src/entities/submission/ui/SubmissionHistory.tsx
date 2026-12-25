@@ -45,7 +45,7 @@ export default function SubmissionHistory() {
 
   if (loading) {
     return (
-      <div className="bg-surface p-6 rounded-lg border border-border">
+      <div className="bg-surface p-6 rounded-lg shadow-card">
         <h3 className="text-xl font-bold text-text mb-4">최근 제출 기록</h3>
         <p className="text-textSecondary">로딩 중...</p>
       </div>
@@ -54,7 +54,7 @@ export default function SubmissionHistory() {
 
   if (error) {
     return (
-      <div className="bg-surface p-6 rounded-lg border border-border">
+      <div className="bg-surface p-6 rounded-lg shadow-card">
         <h3 className="text-xl font-bold text-text mb-4">최근 제출 기록</h3>
         <AppFallback
           type="error"
@@ -67,7 +67,7 @@ export default function SubmissionHistory() {
 
   if (submissions.length === 0) {
     return (
-      <div className="bg-surface p-6 rounded-lg border border-border">
+      <div className="bg-surface p-6 rounded-lg shadow-card">
         <h3 className="text-xl font-bold text-text mb-4">최근 제출 기록</h3>
         <AppFallback
           type="empty"
@@ -80,7 +80,7 @@ export default function SubmissionHistory() {
   }
 
   return (
-    <div className="bg-surface p-6 rounded-lg border border-border">
+    <div className="bg-surface p-6 rounded-lg shadow-card">
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-xl font-bold text-text">최근 제출 기록</h3>
         <AppButton onClick={loadSubmissions} variant="outline" className="text-sm">
