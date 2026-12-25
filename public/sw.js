@@ -1,7 +1,7 @@
 // 화면(HTML)은 늘 새것을 먼저 받고, 인터넷이 없을 때만 저장해 둔 것을 쓴다 — 배포하면 바로 새 버전이 보인다.
 // /assets 파일은 이름에 해시가 있어 내용이 바뀌지 않으므로 저장해 둔 것을 먼저 쓴다.
 // Firebase·AI 요청은 다른 주소라 건드리지 않는다.
-const CACHE = "build-up-v1";
+const CACHE = "build-up-v2";
 const LOGO = "/build-up.svg";
 const MAX_ENTRIES = 150;
 
