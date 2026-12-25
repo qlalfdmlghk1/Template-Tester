@@ -364,6 +364,8 @@ const TASK_AREAS: Record<TaskKind, StudyArea> = { retry: "coding", new: "coding"
 
 export interface DayPlanTask {
   area: StudyArea | null;
+  /** 분야가 따로 없는 공부의 이름표 */
+  tag?: string;
   label: string;
   /** 지난 공부는 null */
   minutes: number | null;
@@ -376,6 +378,22 @@ export interface DayPlan {
   tasks: DayPlanTask[];
   /** 언제 하는지. 지난 날은 null */
   time: string | null;
+}
+
+/** 앞으로 할 공부 시간을 분야별로 더한다. 많은 순서 */
+export function getPlannedMinutes(plans: DayPlan[]): { area: StudyArea | null; minutes: number }[] {
+  const sums = new Map<StudyArea | null, number>();
+  plans
+    .filter((plan) => plan.status === "planned")
+    .flatMap((plan) => plan.tasks)
+    .forEach(({ area, minutes }) => sums.set(area, (sums.get(area) ?? 0) + (minutes ?? 0)));
+  return [...sums].map(([area, minutes]) => ({ area, minutes })).sort((a, b) => b.minutes - a.minutes);
+}
+
+/** "1시간 30분"처럼 읽는 길이 */
+export function formatMinutes(minutes: number): string {
+  const [hour, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return [hour > 0 && `${hour}시간`, rest > 0 && `${rest}분`].filter(Boolean).join(" ") || "0분";
 }
 
 interface WeekPlanSource {
@@ -423,12 +441,12 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     }
 
     const time = `${formatClock(hours.startsAt)}~12시`;
-    if (isLight) return { dateKey, isLight, status: "planned", tasks: [{ area: null, label: "가볍게 떠올리기", minutes: 30 }], time };
+    if (isLight) return { dateKey, isLight, status: "planned", tasks: [{ area: null, tag: "가볍게", label: "오답 떠올리기", minutes: 30 }], time };
 
     const kind = queue.shift() ?? "new";
     const tasks: DayPlanTask[] = [{ area: TASK_AREAS[kind], label: TASK_LABELS[kind], minutes: 60 }];
     if (isFriday(dateKey) && hasFillSlot(dateKey, days)) {
-      tasks.push(canFill ? { area: null, label: "못 한 것 채우기", minutes: 60 } : { area: "interview", label: "면접 대비하기", minutes: 60 });
+      tasks.push(canFill ? { area: null, tag: "채우기", label: "못 한 날 채우기", minutes: 60 } : { area: "interview", label: "면접 대비하기", minutes: 60 });
     }
     return { dateKey, isLight, status: "planned", tasks, time };
   });

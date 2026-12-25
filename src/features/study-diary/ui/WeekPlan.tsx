@@ -1,11 +1,10 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import AppChip from "@/shared/ui/atoms/AppChip/AppChip";
-import type { ChipVariant } from "@/shared/ui/atoms/AppChip/AppChip";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
+import { formatMinutes, getPlannedMinutes } from "../model/routine";
 import type { DayPlan, DayPlanTask, StudyArea } from "../model/routine";
-import { SmileStamp } from "./Mascot";
+import { RestStamp, SmileStamp } from "./Mascot";
 
 interface WeekPlanProps {
   /** 월요일부터 일요일까지 */
@@ -17,12 +16,24 @@ interface WeekPlanProps {
   onEdit?: () => void;
 }
 
-const AREAS: Record<StudyArea, { label: string; variant: ChipVariant }> = {
-  coding: { label: "코테", variant: "primary" },
-  cs: { label: "CS", variant: "success" },
-  interview: { label: "면접", variant: "purple" },
-  aice: { label: "AICE", variant: "warning" },
+interface AreaStyle {
+  label: string;
+  /** 할 일 카드의 바탕과 분야 이름 */
+  card: string;
+  text: string;
+  /** 시간 막대 */
+  bar: string;
+}
+
+const AREAS: Record<StudyArea, AreaStyle> = {
+  coding: { label: "코테", card: "bg-brand-soft", text: "text-brand-ink", bar: "bg-hero" },
+  cs: { label: "CS", card: "bg-green-100", text: "text-green-800", bar: "bg-green-400" },
+  interview: { label: "면접", card: "bg-purple-100", text: "text-purple-700", bar: "bg-purple-400" },
+  aice: { label: "AICE", card: "bg-yellow-100", text: "text-yellow-800", bar: "bg-yellow-400" },
 };
+const OTHER: AreaStyle = { label: "가볍게·채우기", card: "bg-gray-100", text: "text-textSecondary", bar: "bg-gray-300" };
+
+const getArea = (area: StudyArea | null) => (area ? AREAS[area] : OTHER);
 
 const EMPTY_TEXT: Record<DayPlan["status"], string> = {
   done: "공부했어요",
@@ -37,12 +48,48 @@ const formatDay = (dateKey: string) => {
   return `${month}월 ${day}일`;
 };
 
-function TaskItem({ task, isPlanned }: { task: DayPlanTask; isPlanned: boolean }) {
+const isResting = ({ status }: DayPlan) => status === "missed" || status === "off";
+
+/** 앞으로 할 공부가 어느 분야에 얼마나 있는지 */
+function PlannedTime({ plans }: { plans: DayPlan[] }) {
+  const areas = getPlannedMinutes(plans);
+  const total = areas.reduce((sum, { minutes }) => sum + minutes, 0);
+  if (total === 0) return null;
+
   return (
-    <li className={cn("flex lg:flex-col items-center lg:items-start gap-2 lg:gap-1.5 rounded-sm", isPlanned && "px-3 py-2.5 bg-surface shadow-card")}>
-      {task.area && <AppChip variant={AREAS[task.area].variant}>{AREAS[task.area].label}</AppChip>}
-      <span className="flex-1 min-w-0 text-base lg:text-sm font-semibold leading-snug text-text">{task.label}</span>
-      {task.minutes !== null && <span className="shrink-0 text-sm lg:text-xs text-textSecondary tabular-nums">{task.minutes}분</span>}
+    <div className="mt-5">
+      <p className="text-base font-semibold text-text">
+        남은 공부 <span className="text-primary">{formatMinutes(total)}</span>
+      </p>
+      <div aria-hidden="true" className="flex gap-0.5 h-3 mt-2 rounded-full overflow-hidden">
+        {areas.map(({ area, minutes }) => (
+          <span key={area ?? "other"} className={getArea(area).bar} style={{ width: `${(minutes / total) * 100}%` }} />
+        ))}
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-2 list-none text-sm text-textSecondary">
+        {areas.map(({ area, minutes }) => (
+          <li key={area ?? "other"} className="flex items-center gap-1.5">
+            <span className={cn("w-2.5 h-2.5 rounded-full", getArea(area).bar)} />
+            {getArea(area).label} {formatMinutes(minutes)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TaskCard({ task }: { task: DayPlanTask }) {
+  const { label, card, text } = getArea(task.area);
+  const tag = task.area ? label : task.tag;
+  return (
+    <li className={cn("px-3.5 py-3 rounded-md", card)}>
+      {tag && (
+        <span className={cn("flex justify-between gap-2 mb-1 text-sm font-semibold whitespace-nowrap", text)}>
+          {tag}
+          {task.minutes !== null && <span className="tabular-nums">{task.minutes}분</span>}
+        </span>
+      )}
+      <span className="block text-base font-semibold leading-snug text-text">{task.label}</span>
     </li>
   );
 }
@@ -50,55 +97,59 @@ function TaskItem({ task, isPlanned }: { task: DayPlanTask; isPlanned: boolean }
 function DayCell({ plan, isToday }: { plan: DayPlan; isToday: boolean }) {
   const { dateKey, status, isLight, tasks, time } = plan;
   const isFilled = status === "done" || status === "madeUp";
-  const isPlanned = status === "planned";
+  const isRest = isResting(plan);
+  const Stamp = isRest ? RestStamp : SmileStamp;
 
   return (
     <li
       aria-current={isToday ? "date" : undefined}
-      className={cn(
-        "flex lg:flex-col gap-3 px-3 rounded-md lg:min-h-[260px] lg:py-4",
-        isPlanned || isFilled ? "py-3.5" : "py-2",
-        isToday ? "bg-brand-soft" : "bg-gray-50",
-      )}
+      className={cn("flex lg:flex-col items-center lg:items-stretch gap-4 lg:gap-3 py-3 lg:py-0 lg:px-2 border-t lg:border-t-0 lg:border-l border-border first:border-t-0 lg:first:border-l-0", !isRest && "items-start")}
     >
-      <div className="flex flex-col lg:flex-row items-center lg:justify-between shrink-0 w-10 lg:w-auto lg:min-h-[40px]">
-        <span className="flex flex-col lg:flex-row items-center lg:items-baseline lg:gap-1.5">
-          <span className={cn("text-base font-bold", isToday ? "text-brand-ink" : isPlanned || isFilled ? "text-text" : "text-textSecondary")}>
-            {WEEKDAY_LABELS[getWeekday(dateKey)]}
-          </span>
-          <span className="text-sm text-textSecondary tabular-nums">{parseDateKey(dateKey).day}</span>
+      <div className="flex flex-col items-center shrink-0 w-10 lg:w-auto">
+        <span className={cn("text-sm", isToday ? "font-bold text-brand-ink" : "text-textSecondary")}>{WEEKDAY_LABELS[getWeekday(dateKey)]}</span>
+        <span
+          aria-label={isToday ? `${parseDateKey(dateKey).day}일, 오늘` : undefined}
+          className={cn(
+            "flex items-center justify-center w-9 h-9 mt-0.5 rounded-full text-lg font-bold tabular-nums",
+            isToday ? "bg-hero text-hero-ink" : isRest ? "text-gray-400" : "text-text",
+          )}
+        >
+          {parseDateKey(dateKey).day}
         </span>
-        {isToday && <span className="text-xs font-bold text-brand-ink">오늘</span>}
       </div>
 
-      <div className="flex flex-col flex-1 justify-center lg:justify-start min-w-0 gap-2">
-        {isFilled && (
-          <span className="hidden lg:block w-14 h-14 mx-auto mb-1 rounded-full bg-hero text-hero-ink">
-            <SmileStamp />
-          </span>
-        )}
-        {tasks.length > 0 ? (
-          <ul className="flex flex-col gap-2 list-none">
-            {tasks.map((task, index) => (
-              <TaskItem key={index} task={task} isPlanned={isPlanned} />
-            ))}
-          </ul>
-        ) : (
-          <p className={cn("text-sm text-textSecondary", isFilled && "lg:text-center")}>{EMPTY_TEXT[status]}</p>
-        )}
+      {(isRest || isFilled) && (
+        <span
+          className={cn(
+            "order-last lg:order-none shrink-0 self-center rounded-full",
+            isRest ? "w-9 h-9 bg-gray-100 text-gray-400" : "w-11 h-11 lg:w-14 lg:h-14 bg-hero text-hero-ink",
+          )}
+        >
+          <Stamp />
+        </span>
+      )}
+
+      <div className="flex flex-col flex-1 lg:flex-none min-w-0 gap-2">
         {time && (
-          <p className="text-sm lg:text-xs lg:mt-auto lg:pt-2 text-textSecondary">
+          <p className="text-sm lg:text-center text-textSecondary">
             {time}
-            {isLight && ", 10분만 해도 돼요"}
+            {isLight && (
+              <>
+                <span className="lg:hidden">, </span>
+                <span className="lg:block">10분만 해도 돼요</span>
+              </>
+            )}
           </p>
         )}
+        {tasks.length > 0 && (
+          <ul className="flex flex-col gap-2 list-none">
+            {tasks.map((task, index) => (
+              <TaskCard key={index} task={task} />
+            ))}
+          </ul>
+        )}
+        {tasks.length === 0 && <p className={cn("text-sm text-textSecondary lg:text-center", isRest && "lg:sr-only")}>{EMPTY_TEXT[status]}</p>}
       </div>
-
-      {isFilled && (
-        <span className="lg:hidden shrink-0 self-center w-10 h-10 rounded-full bg-hero text-hero-ink">
-          <SmileStamp />
-        </span>
-      )}
     </li>
   );
 }
@@ -109,10 +160,12 @@ export function WeekPlan({ plans, todayKey, onMove, onEdit }: WeekPlanProps) {
   const thisMonday = getWeek(todayKey)[0];
   const title = monday === thisMonday ? "이번 주" : monday === addDaysToDateKey(thisMonday, 7) ? "다음 주" : monday === addDaysToDateKey(thisMonday, -7) ? "지난주" : null;
   const range = `${formatDay(monday)} ~ ${formatDay(sunday)}`;
+  // 쉬어 간 날은 좁게 두고 남는 자리를 할 일이 있는 날에 준다
+  const columns = plans.map((plan) => (isResting(plan) ? "minmax(56px, 0.4fr)" : "minmax(0, 1fr)")).join(" ");
   const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
 
   return (
-    <section aria-label="주간 계획" className="p-4 sm:p-5 bg-surface rounded-lg shadow-card">
+    <section aria-label="주간 계획" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
       <div className="flex items-center justify-between gap-3">
         <div aria-live="polite">
           <h2 className="text-xl font-bold tracking-tight text-text">{title ?? range}</h2>
@@ -136,7 +189,9 @@ export function WeekPlan({ plans, todayKey, onMove, onEdit }: WeekPlanProps) {
         </div>
       </div>
 
-      <ol className="flex flex-col lg:grid lg:grid-cols-7 gap-2 mt-4 list-none">
+      <PlannedTime plans={plans} />
+
+      <ol className="flex flex-col lg:grid mt-4 lg:mt-7 lg:-mx-2 lg:pb-2 list-none" style={{ gridTemplateColumns: columns }}>
         {plans.map((plan) => (
           <DayCell key={plan.dateKey} plan={plan} isToday={plan.dateKey === todayKey} />
         ))}

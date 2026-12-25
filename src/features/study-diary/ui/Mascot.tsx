@@ -86,3 +86,12 @@ export function SmileStamp() {
     </svg>
   );
 }
+
+/** 쉬어 간 날에 두는 잠든 얼굴 */
+export function RestStamp() {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true" className="w-full h-full">
+      <path d="M10 18q3 3 6 0M24 18q3 3 6 0M17 26h6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

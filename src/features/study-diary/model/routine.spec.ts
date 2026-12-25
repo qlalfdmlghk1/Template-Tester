@@ -4,7 +4,7 @@ import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, canLighten, fitSteps, formatClock, getAvailability, getDoneKinds, getFill, getFillBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, canLighten, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
 
 // 2026-12-21(월) ~ 12-27(일)
@@ -189,12 +189,24 @@ describe("주간 계획", () => {
 
   it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일은 면접 대비를 더한다", () => {
     expect(titles(MON, [], DEFAULT_PLAN).slice(0, 5)).toEqual([
-      "틀린 코테 다시 풀기", "새 코테 풀기", "가볍게 떠올리기", "틀린 코테 다시 풀기", "새 코테 풀기, 면접 대비하기",
+      "틀린 코테 다시 풀기", "새 코테 풀기", "오답 떠올리기", "틀린 코테 다시 풀기", "새 코테 풀기, 면접 대비하기",
     ]);
   });
   it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
     const days = [day(MON, { sessions: [session({ label: "토마토" })] }), day(THU, { availability: "off" })];
-    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "가볍게 떠올리기", "off", "새 코테 풀기, 못 한 것 채우기"]);
+    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "오답 떠올리기", "off", "새 코테 풀기, 못 한 날 채우기"]);
+  });
+});
+
+describe("남은 공부 시간", () => {
+  it("앞으로 할 공부만 분야별로 더해 많은 순서로 낸다", () => {
+    const plan = (status: "planned" | "done", area: "coding" | "aice", minutes: number) => ({ dateKey: MON, status, isLight: false, time: null, tasks: [{ area, label: "", minutes }] });
+    expect(getPlannedMinutes([plan("planned", "aice", 30), plan("planned", "coding", 90), plan("done", "coding", 60), plan("planned", "aice", 30)])).toEqual([
+      { area: "coding", minutes: 90 }, { area: "aice", minutes: 60 },
+    ]);
+  });
+  it("시간과 분으로 읽는다", () => {
+    expect([30, 60, 90].map(formatMinutes)).toEqual(["30분", "1시간", "1시간 30분"]);
   });
 });
 
