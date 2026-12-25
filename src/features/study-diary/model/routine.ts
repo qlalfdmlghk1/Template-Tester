@@ -357,12 +357,25 @@ export const TASK_LABELS: Record<TaskKind, string> = {
   new: "새 코테 풀기",
 };
 
+/** 공부 분야 — 색으로 구분해 보여준다 */
+export type StudyArea = "coding" | "cs" | "interview" | "aice";
+
+const TASK_AREAS: Record<TaskKind, StudyArea> = { retry: "coding", new: "coding", cs: "cs", explain: "interview" };
+
+export interface DayPlanTask {
+  area: StudyArea | null;
+  label: string;
+  /** 지난 공부는 null */
+  minutes: number | null;
+}
+
 export interface DayPlan {
   dateKey: string;
   status: "done" | "madeUp" | "missed" | "off" | "planned";
-  title: string;
-  /** 언제, 얼마나 하는지. 지난 날은 null */
-  detail: string | null;
+  isLight: boolean;
+  tasks: DayPlanTask[];
+  /** 언제 하는지. 지난 날은 null */
+  time: string | null;
 }
 
 interface WeekPlanSource {
@@ -370,38 +383,54 @@ interface WeekPlanSource {
   studied: ReadonlySet<string>;
   filledDates: ReadonlySet<string>;
   todayKey: string;
+  now: number;
   /** 이 주에 아직 안 한 공부 */
   remaining: TaskKind[];
   taskSource: TaskSource;
 }
 
+/** 주말 순서의 분야. 코테·CS·면접이 아니면 AICE 준비다 */
+function getWeekendArea(label: string): StudyArea {
+  if (label.startsWith("코테")) return "coding";
+  if (label.startsWith("CS")) return "cs";
+  return label.startsWith("면접") ? "interview" : "aice";
+}
+
 /** 한 주를 요일별로 — 지난 날은 한 공부를, 앞으로는 할 공부를 적는다 */
-export function getWeekPlan(week: string[], { days, studied, filledDates, todayKey, remaining, taskSource }: WeekPlanSource): DayPlan[] {
+export function getWeekPlan(week: string[], { days, studied, filledDates, todayKey, now, remaining, taskSource }: WeekPlanSource): DayPlan[] {
   const queue = [...remaining];
   const { canFill } = getWeekStatus(week, days, filledDates, todayKey);
 
   return week.map((dateKey): DayPlan => {
     const availability = getAvailability(dateKey, days);
+    const isLight = !isWeekend(dateKey) && availability === "light";
+    const past = { dateKey, isLight, time: null };
+
     if (studied.has(dateKey)) {
-      const labels = (days.get(dateKey)?.sessions ?? []).map((session) => session.label);
-      return { dateKey, status: "done", title: labels.join(", ") || "공부했어요", detail: null };
+      const sessions = days.get(dateKey)?.sessions ?? [];
+      const tasks = sessions.map(({ kind, label }) => ({ area: kind === "weekend" || kind === "light" ? null : TASK_AREAS[kind], label, minutes: null }));
+      return { ...past, status: "done", tasks };
     }
-    if (filledDates.has(dateKey)) return { dateKey, status: "madeUp", title: "금요일에 채웠어요", detail: null };
-    if (!isWeekend(dateKey) && availability === "off") return { dateKey, status: "off", title: "쉬는 날", detail: null };
-    if (dateKey < todayKey) return { dateKey, status: "missed", title: "쉬어 갔어요", detail: null };
+    if (filledDates.has(dateKey)) return { ...past, status: "madeUp", tasks: [] };
+    if (!isWeekend(dateKey) && availability === "off") return { ...past, status: "off", tasks: [] };
+    if (dateKey < todayKey || (dateKey === todayKey && isBedtime(dateKey, now))) return { ...past, status: "missed", tasks: [] };
 
     const hours = getStudyHours(dateKey, availability);
     if (!hours) {
       const { steps } = getWeekendBlock(dateKey, taskSource);
-      return { dateKey, status: "planned", title: steps.map((step) => step.label.split(":")[0]).join(", "), detail: "편한 시간에 2시간" };
+      const tasks = steps.map(({ label, minutes }) => ({ area: getWeekendArea(label), label: label.split(":")[0], minutes }));
+      return { dateKey, isLight, status: "planned", tasks, time: "편한 시간에" };
     }
 
-    const time = `${formatClock(hours.startsAt)}부터 12시까지`;
-    if (availability === "light") return { dateKey, status: "planned", title: "가볍게 떠올리기", detail: `${time}, 10분만 해도 돼요` };
+    const time = `${formatClock(hours.startsAt)}~12시`;
+    if (isLight) return { dateKey, isLight, status: "planned", tasks: [{ area: null, label: "가볍게 떠올리기", minutes: 30 }], time };
 
-    const title = TASK_LABELS[queue.shift() ?? "new"];
-    if (!isFriday(dateKey) || !hasFillSlot(dateKey, days)) return { dateKey, status: "planned", title, detail: time };
-    return { dateKey, status: "planned", title: `${title}, ${canFill ? "못 한 것 채우기" : "면접 대비하기"}`, detail: time };
+    const kind = queue.shift() ?? "new";
+    const tasks: DayPlanTask[] = [{ area: TASK_AREAS[kind], label: TASK_LABELS[kind], minutes: 60 }];
+    if (isFriday(dateKey) && hasFillSlot(dateKey, days)) {
+      tasks.push(canFill ? { area: null, label: "못 한 것 채우기", minutes: 60 } : { area: "interview", label: "면접 대비하기", minutes: 60 });
+    }
+    return { dateKey, isLight, status: "planned", tasks, time };
   });
 }
 

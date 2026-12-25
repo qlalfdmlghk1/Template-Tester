@@ -183,7 +183,9 @@ describe("공부 순서", () => {
 describe("주간 계획", () => {
   const taskSource = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: MON };
   const titles = (todayKey: string, studied: string[], remaining: TaskKind[], days: StudyDay[] = []) =>
-    getWeekPlan(getWeek(MON), { days: toMap(days), studied: new Set(studied), filledDates: new Set(studied), todayKey, remaining, taskSource }).map((item) => item.title);
+    getWeekPlan(getWeek(MON), { days: toMap(days), studied: new Set(studied), filledDates: new Set(studied), todayKey, now: at(`${todayKey}T12:00:00`), remaining, taskSource }).map(
+      ({ status, tasks }) => tasks.map((task) => task.label).join(", ") || status,
+    );
 
   it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일은 면접 대비를 더한다", () => {
     expect(titles(MON, [], DEFAULT_PLAN).slice(0, 5)).toEqual([
@@ -192,7 +194,17 @@ describe("주간 계획", () => {
   });
   it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
     const days = [day(MON, { sessions: [session({ label: "토마토" })] }), day(THU, { availability: "off" })];
-    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "쉬어 갔어요", "가볍게 떠올리기", "쉬는 날", "새 코테 풀기, 못 한 것 채우기"]);
+    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "가볍게 떠올리기", "off", "새 코테 풀기, 못 한 것 채우기"]);
+  });
+});
+
+describe("주간 계획의 오늘", () => {
+  it("잘 시간이 지나면 오늘 계획을 더 보여주지 않는다", () => {
+    const taskSource = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: MON };
+    const status = (now: string) =>
+      getWeekPlan(getWeek(MON), { days: new Map(), studied: new Set(), filledDates: new Set(), todayKey: FRI, now: at(now), remaining: [], taskSource })[4].status;
+    expect(status(`${FRI}T22:00:00`)).toBe("planned");
+    expect(status(`${SAT}T04:22:00`)).toBe("missed");
   });
 });
 

@@ -189,7 +189,7 @@ export default function Today() {
         )}
 
         {tab === "week" && (
-          <div className="max-w-[640px] mt-4">
+          <div className="mt-4">
             <h1 className="sr-only">주간 계획</h1>
             {hasError && (
               <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
@@ -197,7 +197,7 @@ export default function Today() {
               </p>
             )}
             {!isReady && !hasError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
-            {isReady && editingWeek && weekCheck}
+            {isReady && editingWeek && <div className="max-w-[640px]">{weekCheck}</div>}
             {isReady && !editingWeek && (
               <WeekPlan
                 plans={getWeekPlan(planWeek, {
@@ -205,6 +205,7 @@ export default function Today() {
                   studied,
                   filledDates,
                   todayKey,
+                  now,
                   remaining: planWeek[0] === thisWeek[0] ? remaining : getPlan(planWeek[0], days),
                   taskSource,
                 })}
