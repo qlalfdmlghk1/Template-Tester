@@ -1,12 +1,9 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
-import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
 import { fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
-import { Mascot } from "./Mascot";
-import type { MascotMood } from "./Mascot";
+import { Hero } from "./Hero";
 import { StepList } from "./StepList";
 
 const MINUTE_MS = 60 * 1000;
@@ -31,23 +28,6 @@ interface TodayPlanProps {
 
 const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md bg-white text-primary";
 const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
-
-function Hero({ mood, eyebrow, title, detail, steps, children }: { mood: MascotMood; eyebrow: string; title: string; detail?: ReactNode; steps?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-label="오늘 할 일" className="relative p-5 sm:p-6 rounded-lg shadow-card bg-hero text-hero-ink">
-      {/* 카드 위에 올라앉는다 */}
-      <Mascot mood={mood} className="absolute right-5 bottom-full w-20 -mb-0.5" />
-      <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <AppIcon name="clock" size={16} />
-        {eyebrow}
-      </p>
-      <h2 className="mt-1 text-2xl leading-snug font-bold tracking-tight text-hero-ink">{title}</h2>
-      {detail && <div className="mt-1 text-base font-semibold">{detail}</div>}
-      {steps}
-      <div className="mt-5 flex flex-wrap items-center gap-2">{children}</div>
-    </section>
-  );
-}
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
 export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, onChange }: TodayPlanProps) {

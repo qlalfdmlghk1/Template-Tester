@@ -238,6 +238,22 @@ export default function Today() {
                   </p>
                 )}
 
+                {/* 날짜 줄이 맨 위라, 고른 날의 카드 길이가 달라져도 밀리지 않는다 */}
+                {isReady && !checkWeek && (
+                  <WeekStrip
+                    selected={selected}
+                    todayKey={todayKey}
+                    studied={studied}
+                    status={getWeekStatus(getWeek(selected), daysByDate, filledDates, todayKey)}
+                    message={thisWeek.includes(selected) ? thisWeekMessage : undefined}
+                    getAvailability={(dateKey) => getAvailability(dateKey, daysByDate)}
+                    filledDates={filledDates}
+                    editLabel={isWeekend(todayKey) ? "다음 주 정하기" : "이번 주 바꾸기"}
+                    onEditWeek={thisWeek.includes(selected) ? () => setEditingWeek(editableWeek) : undefined}
+                    onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
+                  />
+                )}
+
                 {isReady && isToday && (
                   <TodayPlan
                     key={todayKey}
@@ -259,21 +275,6 @@ export default function Today() {
                 {isReady && selectedPlan && <DayPlanCard plan={selectedPlan} onBackToToday={() => setPicked(null)} />}
 
                 {isReady && weekCheck}
-
-                {isReady && !checkWeek && (
-                  <WeekStrip
-                    selected={selected}
-                    todayKey={todayKey}
-                    studied={studied}
-                    status={getWeekStatus(getWeek(selected), daysByDate, filledDates, todayKey)}
-                    message={thisWeek.includes(selected) ? thisWeekMessage : undefined}
-                    getAvailability={(dateKey) => getAvailability(dateKey, daysByDate)}
-                    filledDates={filledDates}
-                    editLabel={isWeekend(todayKey) ? "다음 주 정하기" : "이번 주 바꾸기"}
-                    onEditWeek={thisWeek.includes(selected) ? () => setEditingWeek(editableWeek) : undefined}
-                    onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
-                  />
-                )}
 
                 {isToday && dueCount > 0 && (
                   <section aria-label="다시 풀 CS 오답" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">

@@ -1,46 +1,81 @@
+import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
+import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { formatMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
-import { RestStamp, SmileStamp } from "./Mascot";
-import { EMPTY_TEXT } from "./planStyle";
-import { TaskCard } from "./TaskCard";
+import { Hero } from "./Hero";
+import type { HeroTone } from "./Hero";
+import type { MascotMood } from "./Mascot";
 
 interface DayPlanCardProps {
   plan: DayPlan;
   onBackToToday: () => void;
 }
 
-/** 오늘이 아닌 날을 골랐을 때 그날 할 일이나 한 일을 보여준다 */
-export function DayPlanCard({ plan: { dateKey, status, isLight, tasks, time }, onBackToToday }: DayPlanCardProps) {
-  const isPlanned = status === "planned";
-  const isFilled = status === "done" || status === "madeUp";
+interface DayView {
+  mood: MascotMood;
+  tone: HeroTone;
+  eyebrow: string;
+  title: string;
+  detail?: string;
+}
+
+const PAST_VIEWS: Record<Exclude<DayPlan["status"], "planned">, DayView> = {
+  done: { mood: "done", tone: "solid", eyebrow: "공부한 날", title: "해냈어요!" },
+  madeUp: { mood: "done", tone: "solid", eyebrow: "채운 날", title: "금요일에 채웠어요!" },
+  missed: { mood: "rest", tone: "muted", eyebrow: "공부하지 않은 날", title: "쉬어 갔어요", detail: "괜찮아요, 다시 이어서 하면 돼요" },
+  off: { mood: "rest", tone: "muted", eyebrow: "쉬는 날", title: "푹 쉬는 날이에요" },
+};
+
+function getView({ dateKey, status, isLight, tasks, time }: DayPlan): DayView {
+  if (status !== "planned") return PAST_VIEWS[status];
   const total = tasks.reduce((sum, { minutes }) => sum + (minutes ?? 0), 0);
-  const title = isPlanned ? `${WEEKDAY_LABELS[getWeekday(dateKey)]}요일에 할 일` : EMPTY_TEXT[status];
-  const detail = isPlanned ? [time, `모두 ${formatMinutes(total)}`, isLight && "10분만 해도 돼요"].filter(Boolean).join(", ") : null;
+  return {
+    mood: "ready",
+    tone: "soft",
+    eyebrow: `${time}, 모두 ${formatMinutes(total)}`,
+    title: `${WEEKDAY_LABELS[getWeekday(dateKey)]}요일에 할 일`,
+    detail: isLight ? "10분만 해도 돼요" : undefined,
+  };
+}
+
+/** 오늘이 아닌 날의 카드. 했는지, 쉬었는지, 앞으로 할 날인지를 색과 표정으로 구분한다 */
+export function DayPlanCard({ plan, onBackToToday }: DayPlanCardProps) {
+  const view = getView(plan);
+  const isDone = plan.status === "done";
 
   return (
-    <section aria-label={`${parseDateKey(dateKey).day}일 할 일`} className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
-      <div className="flex items-center gap-3">
-        {!isPlanned && (
-          <span className={isFilled ? "shrink-0 w-11 h-11 rounded-full bg-hero text-hero-ink" : "shrink-0 w-11 h-11 rounded-full bg-gray-100 text-gray-400"}>
-            {isFilled ? <SmileStamp /> : <RestStamp />}
-          </span>
-        )}
-        <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-bold tracking-tight text-text">{title}</h2>
-          {detail && <p className="mt-0.5 text-sm text-textSecondary">{detail}</p>}
-        </div>
-        <button type="button" onClick={onBackToToday} className="shrink-0 min-h-[44px] px-2 text-sm font-semibold text-primary">
-          오늘 보기
-        </button>
-      </div>
-      {tasks.length > 0 && (
-        <ul className="flex flex-col gap-2 mt-4 list-none">
-          {tasks.map((task, index) => (
-            <TaskCard key={index} task={task} />
-          ))}
-        </ul>
-      )}
-    </section>
+    <Hero
+      {...view}
+      ariaLabel={`${parseDateKey(plan.dateKey).day}일 할 일`}
+      steps={
+        plan.tasks.length > 0 && (
+          <ul className={cn("mt-4 p-1.5 rounded-md list-none", isDone ? "bg-hero-soft" : "bg-surface")}>
+            {plan.tasks.map(({ label, minutes }, index) => (
+              <li key={index} className="flex items-center gap-3 min-h-[48px] px-3 text-base">
+                <span
+                  className={cn(
+                    "flex items-center justify-center shrink-0 w-6 h-6 rounded-full border-2",
+                    isDone ? "border-hero-ink bg-hero-ink text-hero" : "border-gray-300",
+                  )}
+                >
+                  {isDone && <AppIcon name="check" size={16} />}
+                </span>
+                <span className="flex-1 min-w-0 py-2 font-semibold">{label}</span>
+                {minutes !== null && <span className="shrink-0 text-sm tabular-nums">{minutes}분</span>}
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    >
+      <button
+        type="button"
+        onClick={onBackToToday}
+        className={cn("w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md text-primary", view.tone === "solid" ? "bg-white" : "bg-surface")}
+      >
+        오늘 보기
+      </button>
+    </Hero>
   );
 }

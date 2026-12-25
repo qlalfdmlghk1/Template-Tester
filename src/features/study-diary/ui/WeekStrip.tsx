@@ -44,17 +44,9 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
   return (
     <section aria-label="이번 주 공부 기록" className="p-5 bg-surface rounded-lg shadow-card">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-bold leading-snug tracking-tight text-text">
-            {message ?? `${first.month}월 ${first.day}일 ~ ${last.month}월 ${last.day}일`}
-          </h2>
-          <p className="mt-1 text-sm text-textSecondary tabular-nums">
-            평일 <strong className="text-base text-primary">{status.filled}</strong>/{status.goal}일
-            <span className="ml-3">
-              주말 <strong className="text-base text-primary">{status.weekendFilled}</strong>/{WEEKEND_GOAL}일
-            </span>
-          </p>
-        </div>
+        <h2 className="min-w-0 text-lg font-bold leading-snug tracking-tight text-text">
+          {message ?? `${first.month}월 ${first.day}일 ~ ${last.month}월 ${last.day}일`}
+        </h2>
         <div className="flex shrink-0 -mt-2 -mr-2">
           <button type="button" aria-label="지난주" className={arrowClass} onClick={() => onSelect(addDaysToDateKey(selected, -7))}>
             <AppIcon name="chevron-left" size={18} />
@@ -64,8 +56,21 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
           </button>
         </div>
       </div>
+      <div className="flex items-center justify-between gap-3 min-h-[44px] whitespace-nowrap">
+        <p className="text-sm text-textSecondary tabular-nums">
+          평일 <strong className="text-base text-primary">{status.filled}</strong>/{status.goal}일
+          <span className="ml-3">
+            주말 <strong className="text-base text-primary">{status.weekendFilled}</strong>/{WEEKEND_GOAL}일
+          </span>
+        </p>
+        {onEditWeek && (
+          <button type="button" onClick={onEditWeek} className="min-h-[44px] text-sm font-semibold text-primary">
+            {editLabel}
+          </button>
+        )}
+      </div>
 
-      <div className="grid grid-cols-7 mt-4 -mx-2 sm:mx-0 sm:gap-1">
+      <div className="grid grid-cols-7 mt-2 -mx-2 sm:mx-0 sm:gap-1">
         {days.map(({ dateKey, isStudied, isMadeUp, isOff, state, caption, isPast }, index) => {
           const isToday = dateKey === todayKey;
           const { month, day } = parseDateKey(dateKey);
@@ -99,12 +104,6 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
           );
         })}
       </div>
-
-      {onEditWeek && (
-        <button type="button" onClick={onEditWeek} className="w-full min-h-[48px] mt-4 text-base font-semibold rounded-md bg-gray-100 text-text hover:bg-gray-200">
-          {editLabel}
-        </button>
-      )}
     </section>
   );
 }
