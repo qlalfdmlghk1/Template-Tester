@@ -39,14 +39,7 @@ export const navMenu: NavMenuEntry[] = [
       { path: "/coding-calendar", label: "코테 달력" },
     ],
   },
-  {
-    id: "theory",
-    label: "이론 공부",
-    items: [
-      { path: "/theory", label: "CS 오답" },
-      { path: "/daily", label: "데일리 학습" },
-    ],
-  },
+  { id: "theory", label: "CS", path: "/theory" },
   { id: "company", label: "기업", path: "/companies/research" },
 ];
 

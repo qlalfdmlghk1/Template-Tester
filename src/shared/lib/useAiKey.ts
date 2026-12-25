@@ -12,7 +12,7 @@
  *   우리 DB가 타인의 API 키 보관소가 되는 순간 사고 범위가 완전히 달라진다.
  * - 키를 콘솔·에러 리포트에 출력하지 않는다.
  *
- * 기업 조사뿐 아니라 Daily 학습도 쓸 수 있도록 shared 에 둔다.
+ * 기업 조사와 공고 추출이 함께 쓰도록 shared 에 둔다.
  */
 
 import { useCallback, useEffect, useState } from "react";
