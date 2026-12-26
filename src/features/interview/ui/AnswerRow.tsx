@@ -50,6 +50,7 @@ export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = fals
           <span className="block text-base font-semibold leading-snug text-text">{item.question}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-sm text-textSecondary">
             <span className="px-2 py-0.5 font-semibold rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
+            {item.isCore && <span className="px-2 py-0.5 font-semibold rounded-sm bg-yellow-100 text-yellow-800">핵심</span>}
             {item.isMissed && <span className="px-2 py-0.5 font-semibold rounded-sm bg-brand-soft text-brand-ink">막힌 질문</span>}
             {onReview && isReviewed ? <span className="font-semibold text-primary">✓ 봤어요</span> : getStatus(item)}
           </span>

@@ -1,5 +1,5 @@
 import { getWeek, getWeekday } from "@/shared/lib/date";
-import type { InterviewAnswer, InterviewAnswerPatch } from "@/entities/interview-answer/model/interview-answer.type";
+import type { AnswerCategory, InterviewAnswer, InterviewAnswerPatch } from "@/entities/interview-answer/model/interview-answer.type";
 
 /** 한 주에 연습할 질문 수. 토요일과 일요일에 두 개씩 */
 const WEEKLY_COUNT = 4;
@@ -58,4 +58,21 @@ export function formatSeconds(seconds: number): string {
 export function getEditPatch(item: InterviewAnswer, answer: string): InterviewAnswerPatch {
   const next = answer.trim();
   return next === item.answer ? {} : { answer: next, previousAnswer: item.answer };
+}
+
+interface AnswerFilter {
+  keyword: string;
+  category: AnswerCategory | null;
+  isEmptyOnly: boolean;
+}
+
+const normalize = (text: string) => text.toLowerCase().replace(/\s/g, "");
+
+/** 질문이나 답변에 검색어가 있는 것만. 질문에 있는 것 → 핵심 질문 → 레포에 적힌 순서. 띄어쓰기는 따지지 않는다 */
+export function filterAnswers(answers: InterviewAnswer[], { keyword, category, isEmptyOnly }: AnswerFilter): InterviewAnswer[] {
+  const word = normalize(keyword);
+  const inQuestion = (item: InterviewAnswer) => normalize(item.question).includes(word);
+  return answers
+    .filter((item) => (!category || item.category === category) && (!isEmptyOnly || !item.answer) && (inQuestion(item) || normalize(item.answer).includes(word)))
+    .sort((a, b) => Number(inQuestion(b)) - Number(inQuestion(a)) || Number(b.isCore) - Number(a.isCore) || a.order - b.order);
 }

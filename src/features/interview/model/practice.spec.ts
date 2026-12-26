@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
-import { formatSeconds, getEditPatch, getPracticeQueue, getReviewProgress, getSpeakingSeconds, getWeeklyAnswers } from "./practice";
+import { filterAnswers, formatSeconds, getEditPatch, getPracticeQueue, getReviewProgress, getSpeakingSeconds, getWeeklyAnswers } from "./practice";
 
 const item = (id: string, patch: Partial<InterviewAnswer> = {}): InterviewAnswer => ({
   id, userId: "u1", order: 0, category: "인성", question: id, answer: "답", note: "", isMissed: false, isCore: false, previousAnswer: "", practicedOn: null, result: null, ...patch,
@@ -50,4 +50,17 @@ describe("답변 저장", () => {
     expect(getSpeakingSeconds("가 ".repeat(330))).toBe(60);
     expect([80, 60, 45].map(formatSeconds)).toEqual(["1분 20초", "1분", "45초"]);
   });
+});
+
+describe("답변 찾기", () => {
+  const answers = [
+    item("지도 API를 쓴 이유", { order: 2, category: "경험", answer: "" }),
+    item("알림 기능", { order: 1, category: "경험", answer: "네이버 지도 api로 거리를 쟀어요" }),
+    item("자기소개", { order: 3, isCore: true }),
+  ];
+  const find = (filter: Partial<Parameters<typeof filterAnswers>[1]>) => filterAnswers(answers, { keyword: "", category: null, isEmptyOnly: false, ...filter }).map(({ id }) => id);
+
+  it("핵심 질문을 맨 위에 둔다", () => expect(find({})).toEqual(["자기소개", "알림 기능", "지도 API를 쓴 이유"]));
+  it("띄어쓰기와 대소문자를 따지지 않고, 질문에 있는 것을 먼저 낸다", () => expect(find({ keyword: " 지도Api " })).toEqual(["지도 API를 쓴 이유", "알림 기능"]));
+  it("분야와 답변 없는 것을 함께 고른다", () => expect(find({ category: "경험", isEmptyOnly: true })).toEqual(["지도 API를 쓴 이유"]));
 });

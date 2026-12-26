@@ -7,26 +7,17 @@ import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import { useToast } from "@/shared/ui/molecules/AppToast";
-import { cn } from "@/shared/lib/cn";
 import { getStudyDateKey, getWeekday } from "@/shared/lib/date";
-import { ANSWER_CATEGORIES } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerRepo } from "@/entities/interview-answer/api/answerRepo.api";
 import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import { getEditPatch, getPracticeQueue, getWeeklyAnswers, isReviewed } from "@/features/interview/model/practice";
 import { AnswerRepoDialog } from "@/features/interview/ui/AnswerRepoDialog";
+import { AnswerList } from "@/features/interview/ui/AnswerList";
 import { AnswerRow } from "@/features/interview/ui/AnswerRow";
 import { PracticeCard } from "@/features/interview/ui/PracticeCard";
 import { WeekPanel } from "@/features/interview/ui/WeekPanel";
-
-const FILTERS: { label: string; matches: (item: InterviewAnswer) => boolean }[] = [
-  { label: "전체", matches: () => true },
-  { label: "핵심", matches: (item) => item.isCore },
-  { label: "막힌 질문", matches: (item) => item.isMissed },
-  { label: "답변 없음", matches: (item) => !item.answer },
-  ...ANSWER_CATEGORIES.map((category) => ({ label: category, matches: (item: InterviewAnswer) => item.category === category })),
-];
 
 export default function InterviewPractice() {
   const { showToast } = useToast();
@@ -39,7 +30,6 @@ export default function InterviewPractice() {
   const [tab, setTab] = useState<"week" | "practice" | "answers">(isWeekend || searchParams.has("q") ? "practice" : "week");
   const [currentId, setCurrentId] = useState<string | null>(searchParams.get("q"));
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
-  const [filter, setFilter] = useState(FILTERS[0]);
   const [isRepoOpen, setIsRepoOpen] = useState(false);
   // 질문을 넘겨도 이어지지만 화면을 새로 열면 꺼진다. 클로바노트 녹음을 모르고 끊지 않게 한다
   const [isRecording, setIsRecording] = useState(false);
@@ -51,7 +41,6 @@ export default function InterviewPractice() {
   const waiting = queue.filter((item) => !skippedIds.includes(item.id));
   const current = queue.find((item) => item.id === currentId) ?? waiting[0] ?? queue[0];
   const queueIds = new Set(queue.map((item) => item.id));
-  const visible = answers.filter(filter.matches);
 
   const handleConnect = async (next: AnswerRepo) => {
     await connect(next);
@@ -195,35 +184,7 @@ export default function InterviewPractice() {
               </div>
             )}
 
-            {tab === "answers" && (
-              <>
-                <div role="group" aria-label="질문 고르기" className="flex flex-wrap gap-1.5 mt-4">
-                  {FILTERS.map((option) => (
-                    <button
-                      key={option.label}
-                      type="button"
-                      aria-pressed={filter === option}
-                      onClick={() => setFilter(option)}
-                      className={cn(
-                        "relative h-9 px-3.5 text-sm font-medium rounded-full border transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0",
-                        filter === option ? "border-transparent bg-brand-soft text-brand-ink font-semibold" : "border-border bg-surface text-textSecondary hover:text-text",
-                      )}
-                    >
-                      {option.label} <span className="tabular-nums">{answers.filter(option.matches).length}</span>
-                    </button>
-                  ))}
-                </div>
-                {visible.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-textSecondary">조건에 맞는 질문이 없어요.</p>
-                ) : (
-                  <ul className="mt-4 overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
-                    {visible.map((item) => (
-                      <AnswerRow key={item.id} item={item} onSave={(answer) => handleEdit(item, answer)} />
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
+            {tab === "answers" && <AnswerList answers={answers} onSave={handleEdit} />}
           </>
         )}
       </div>
