@@ -10,6 +10,8 @@ import { TalkTimer } from "./TalkTimer";
 interface PracticeCardProps {
   item: InterviewAnswer;
   isSaving: boolean;
+  isRecording: boolean;
+  onRecordingChange: (isRecording: boolean) => void;
   /** 고친 답변을 바로 저장한다. 실패하면 던진다 */
   onEdit: (answer: string) => Promise<void>;
   onFinish: (result: AnswerResult) => void;
@@ -20,10 +22,13 @@ const STEPS = ["말하기", "비교하고 고치기", "세 번 더 말하기"];
 
 function Steps({ current }: { current: number }) {
   return (
-    <ol className="grid grid-cols-3 gap-2 list-none">
+    <ol className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-2 px-5 sm:px-6 py-3.5 border-b border-border list-none">
       {STEPS.map((label, index) => (
-        <li key={label} aria-current={index === current ? "step" : undefined} className={cn("pt-2 text-sm border-t-4", index <= current ? "border-hero font-semibold text-text" : "border-gray-100 text-textSecondary")}>
-          {label}
+        <li key={label} aria-current={index === current ? "step" : undefined} className={cn("flex items-center gap-2 text-sm", index === current ? "font-semibold text-text" : "text-textSecondary")}>
+          <span aria-hidden="true" className={cn("flex items-center justify-center w-6 h-6 rounded-full text-sm font-bold", index <= current ? "bg-hero text-hero-ink" : "bg-gray-100 text-textSecondary")}>
+            {index < current ? <AppIcon name="check" size={14} /> : index + 1}
+          </span>
+          <span className={cn(index !== current && "sr-only sm:not-sr-only")}>{label}</span>
         </li>
       ))}
     </ol>
@@ -31,7 +36,7 @@ function Steps({ current }: { current: number }) {
 }
 
 /** 질문 하나를 말하기 → 비교하고 고치기 → 세 번 더 말하기로 연습한다. 질문이 바뀌면 key로 새로 그린다 */
-export function PracticeCard({ item, isSaving, onEdit, onFinish, onSkip }: PracticeCardProps) {
+export function PracticeCard({ item, isSaving, isRecording, onRecordingChange, onEdit, onFinish, onSkip }: PracticeCardProps) {
   const [step, setStep] = useState(0);
   const [hasTalked, setHasTalked] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -60,9 +65,10 @@ export function PracticeCard({ item, isSaving, onEdit, onFinish, onSkip }: Pract
   };
 
   return (
-    <section aria-label="연습할 질문" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
+    <section aria-label="연습할 질문" className="overflow-hidden bg-surface rounded-lg shadow-card">
       <Steps current={step} />
-      <p className="flex flex-wrap items-center gap-2 mt-5 text-sm font-semibold">
+      <div className="p-5 sm:p-6">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         <span className="px-2.5 py-1 rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
         {item.isMissed ? (
           <span className="px-2.5 py-1 rounded-sm bg-brand-soft text-brand-ink">면접에서 막힌 질문</span>
@@ -76,10 +82,10 @@ export function PracticeCard({ item, isSaving, onEdit, onFinish, onSkip }: Pract
       {step === 0 && (
         <>
           <p className="mt-2 mb-5 text-base text-textSecondary">
-            {hasTalked ? "녹음을 들어 보고 내 답변과 비교해요." : item.answer ? "답변을 보지 말고 1분 동안 말해 보세요. 내 목소리를 녹음해 들려 드려요." : "아직 적어 둔 답변이 없어요. 먼저 말해 보고 적어요."}
+            {hasTalked ? "이제 내 답변과 비교해요." : item.answer ? "답변을 보지 말고 1분 동안 말해 보세요. 클로바노트를 켜 두고 말해도 좋아요." : "아직 적어 둔 답변이 없어요. 먼저 말해 보고 적어요."}
           </p>
-          <TalkTimer startLabel={hasTalked ? "다시 말하기" : "1분 말하기"} onDone={handleTalked} />
-          <div className="flex flex-wrap gap-2 mt-2">
+          <TalkTimer startLabel={hasTalked ? "다시 말하기" : "1분 말하기"} isSecondary={hasTalked} isRecording={isRecording} onRecordingChange={onRecordingChange} onDone={handleTalked} />
+          <div className="flex flex-wrap justify-between gap-2 mt-4">
             <AppButton size="lg" variant={hasTalked ? "solid" : "outline"} className="w-full sm:w-auto" onClick={openAnswer}>
               {item.answer ? "내 답변과 비교하기" : "답변 적기"}
             </AppButton>
@@ -99,7 +105,7 @@ export function PracticeCard({ item, isSaving, onEdit, onFinish, onSkip }: Pract
             </div>
           )}
           {draft === null ? (
-            <p className="mt-4 text-base leading-relaxed whitespace-pre-line text-text">{item.answer}</p>
+            <p className="mt-4 p-4 sm:p-5 text-base leading-relaxed whitespace-pre-line rounded-md bg-background text-text">{item.answer}</p>
           ) : (
             <AppTextarea aria-label="내 답변" className="mt-4" value={draft} rows={8} autoResize maxRows={20} placeholder="결론 한 문장부터 적어 보세요" onChange={(event) => setDraft(event.target.value)} />
           )}
@@ -135,16 +141,25 @@ export function PracticeCard({ item, isSaving, onEdit, onFinish, onSkip }: Pract
 
       {step === 2 && (
         <>
-          <div role="img" aria-label={`세 번 중 ${Math.min(repeats, REPEAT_COUNT)}번 말했어요`} className="flex gap-2 mt-4 mb-5">
-            {Array.from({ length: REPEAT_COUNT }, (_, index) => (
-              <span key={index} className={cn("flex items-center justify-center w-11 h-11 rounded-full text-lg font-bold", index < repeats ? "bg-hero text-hero-ink" : "bg-gray-100 text-textSecondary")}>
-                {index < repeats ? <AppIcon name="check" size={20} /> : index + 1}
-              </span>
-            ))}
-          </div>
-          <TalkTimer startLabel={repeats >= REPEAT_COUNT ? "한 번 더 말하기" : `${repeats + 1}번째 말하기`} onDone={handleRepeated} />
+          <p className="mt-2 mb-5 text-base text-textSecondary">답변을 보지 말고, 막힘없이 나올 때까지 말해 보세요.</p>
+          <TalkTimer
+            startLabel={repeats >= REPEAT_COUNT ? "한 번 더 말하기" : `${repeats + 1}번째 말하기`}
+            isSecondary={repeats >= REPEAT_COUNT}
+            header={
+              <div role="img" aria-label={`세 번 중 ${Math.min(repeats, REPEAT_COUNT)}번 말했어요`} className="flex gap-2">
+                {Array.from({ length: REPEAT_COUNT }, (_, index) => (
+                  <span key={index} className={cn("flex items-center justify-center w-9 h-9 rounded-full text-base font-bold", index < repeats ? "bg-hero text-hero-ink" : "bg-brand-soft text-brand-ink")}>
+                    {index < repeats ? <AppIcon name="check" size={18} /> : index + 1}
+                  </span>
+                ))}
+              </div>
+            }
+            isRecording={isRecording}
+            onRecordingChange={onRecordingChange}
+            onDone={handleRepeated}
+          />
           {showsAnswer && <p className="mt-4 p-4 text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text">{item.answer}</p>}
-          <div className="flex flex-wrap gap-2 mt-2">
+          <div className="flex flex-wrap justify-between gap-2 mt-4">
             <AppButton size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} className="w-full sm:w-auto" loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
               {repeats >= REPEAT_COUNT ? "이 질문 끝내기" : "여기까지만 하기"}
             </AppButton>
@@ -154,6 +169,7 @@ export function PracticeCard({ item, isSaving, onEdit, onFinish, onSkip }: Pract
           </div>
         </>
       )}
+      </div>
     </section>
   );
 }

@@ -45,11 +45,12 @@ export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = fals
 
   return (
     <li>
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((prev) => !prev)} className="flex items-center w-full min-h-[60px] gap-3 px-4 sm:px-5 py-3 text-left">
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((prev) => !prev)} className="flex items-center w-full min-h-[60px] gap-3 px-4 sm:px-5 py-3.5 text-left transition-colors hover:bg-background">
         <span className="flex-1 min-w-0">
           <span className="block text-base font-semibold leading-snug text-text">{item.question}</span>
-          <span className="block mt-0.5 text-sm text-textSecondary">
-            {item.isMissed && <span className="mr-2 font-semibold text-primary">막힌 질문</span>}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-sm text-textSecondary">
+            <span className="px-2 py-0.5 font-semibold rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
+            {item.isMissed && <span className="px-2 py-0.5 font-semibold rounded-sm bg-brand-soft text-brand-ink">막힌 질문</span>}
             {onReview && isReviewed ? <span className="font-semibold text-primary">✓ 봤어요</span> : getStatus(item)}
           </span>
         </span>
@@ -60,7 +61,7 @@ export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = fals
           {item.note && <p className="p-3 text-sm leading-relaxed whitespace-pre-line rounded-md bg-brand-soft text-text">{item.note}</p>}
           {draft === null ? (
             <>
-              {item.answer && <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-text">{item.answer}</p>}
+              {item.answer && <p className="mt-3 p-4 text-base leading-relaxed whitespace-pre-line rounded-md bg-background text-text">{item.answer}</p>}
               <div className="flex flex-wrap gap-2 mt-4">
                 {onReview && !isReviewed && (
                   <AppButton

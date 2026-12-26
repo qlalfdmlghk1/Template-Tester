@@ -56,5 +56,5 @@ export function useRecorder() {
     [stop],
   );
 
-  return { audioUrl, isBlocked, start, stop };
+  return { audioUrl, isBlocked, start, stop, clear };
 }

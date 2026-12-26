@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
@@ -13,10 +14,11 @@ import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/
 import type { AnswerRepo } from "@/entities/interview-answer/api/answerRepo.api";
 import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
-import { getEditPatch, getPracticeQueue, getReviewProgress, getWeeklyAnswers, isReviewed } from "@/features/interview/model/practice";
+import { getEditPatch, getPracticeQueue, getWeeklyAnswers, isReviewed } from "@/features/interview/model/practice";
 import { AnswerRepoDialog } from "@/features/interview/ui/AnswerRepoDialog";
 import { AnswerRow } from "@/features/interview/ui/AnswerRow";
 import { PracticeCard } from "@/features/interview/ui/PracticeCard";
+import { WeekPanel } from "@/features/interview/ui/WeekPanel";
 
 const FILTERS: { label: string; matches: (item: InterviewAnswer) => boolean }[] = [
   { label: "전체", matches: () => true },
@@ -39,15 +41,16 @@ export default function InterviewPractice() {
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [filter, setFilter] = useState(FILTERS[0]);
   const [isRepoOpen, setIsRepoOpen] = useState(false);
+  // 질문을 넘겨도 이어지지만 화면을 새로 열면 꺼진다. 클로바노트 녹음을 모르고 끊지 않게 한다
+  const [isRecording, setIsRecording] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const queue = getPracticeQueue(answers, todayKey);
   const weekly = getWeeklyAnswers(answers, todayKey);
-  const progress = getReviewProgress(answers, todayKey);
   const firstUnreadId = weekly.find((item) => !isReviewed(item, todayKey))?.id;
   const waiting = queue.filter((item) => !skippedIds.includes(item.id));
   const current = queue.find((item) => item.id === currentId) ?? waiting[0] ?? queue[0];
-  const practicedCount = answers.filter((item) => item.practicedOn === todayKey).length;
+  const queueIds = new Set(queue.map((item) => item.id));
   const visible = answers.filter(filter.matches);
 
   const handleConnect = async (next: AnswerRepo) => {
@@ -113,7 +116,7 @@ export default function InterviewPractice() {
 
   const unsyncedCount = answers.filter((item) => item.isUnsynced).length;
   const repoButton = (
-    <AppButton variant="outline" onClick={() => setIsRepoOpen(true)}>
+    <AppButton variant="outline" iconLeft={repo && <AppIcon name="check" size={16} className="text-green-700" />} onClick={() => setIsRepoOpen(true)}>
       {repo ? "레포 연결됨" : "레포 연결하기"}
     </AppButton>
   );
@@ -157,13 +160,7 @@ export default function InterviewPractice() {
             />
 
             {tab === "week" && (
-              <div className="max-w-[720px] mt-4">
-                <p className="mb-3 px-1 text-base text-text">
-                  <strong>
-                    이번 주 질문 {progress.total}개 중 <span className="text-primary">{progress.reviewed}개</span> 봤어요.
-                  </strong>{" "}
-                  하루에 하나씩 읽고 어색한 곳을 고쳐 두면 주말에 소리 내어 연습해요.
-                </p>
+              <div className="grid items-start gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
                 <ul className="overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
                   {weekly.map((item) => (
                     <AnswerRow
@@ -176,21 +173,25 @@ export default function InterviewPractice() {
                     />
                   ))}
                 </ul>
+                <WeekPanel items={weekly} doneLabel="봤어요" isDone={(item) => isReviewed(item, todayKey)} guide="하루에 하나씩 읽고 어색한 곳을 고쳐 두면, 주말에 소리 내어 연습해요." />
               </div>
             )}
 
             {tab === "practice" && (
-              <div className="max-w-[720px] mt-4">
-                {practicedCount > 0 && (
-                  <p className="mb-3 px-1 text-base font-semibold text-text">
-                    오늘 <span className="text-primary">{practicedCount}개</span> 연습했어요
-                  </p>
-                )}
+              <div className="grid items-start gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
                 {current ? (
-                  <PracticeCard key={current.id} item={current} isSaving={isSaving} onEdit={(answer) => handlePracticeEdit(current, answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
+                  <PracticeCard key={current.id} item={current} isSaving={isSaving} isRecording={isRecording} onRecordingChange={setIsRecording} onEdit={(answer) => handlePracticeEdit(current, answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
                 ) : (
                   <p className="py-12 text-center text-textSecondary">이번 주에 모든 질문을 연습했어요!</p>
                 )}
+                <WeekPanel
+                  items={weekly}
+                  doneLabel="연습했어요"
+                  isDone={(item) => !queueIds.has(item.id)}
+                  currentId={current?.id}
+                  guide="토요일과 일요일에 두 개씩, 하나에 20분이면 돼요."
+                  onSelect={isSaving ? () => undefined : (item) => setCurrentId(item.id)}
+                />
               </div>
             )}
 
