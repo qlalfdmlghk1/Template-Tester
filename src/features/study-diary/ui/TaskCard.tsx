@@ -15,6 +15,7 @@ export function TaskCard({ task }: { task: DayPlanTask }) {
         </span>
       )}
       <span className="block text-base font-semibold leading-snug text-text">{task.label}</span>
+      {task.detail && <span className="block mt-1 text-sm leading-snug text-textSecondary">{task.detail}</span>}
     </li>
   );
 }

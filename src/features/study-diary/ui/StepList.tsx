@@ -25,25 +25,37 @@ export function StepList({ steps, onToggle, isRunning = false, next }: StepListP
         {steps.map((step, index) => {
           const isCurrent = index === current;
           return (
-            <li key={step.label} className={cn(rowClass, isCurrent && "bg-white text-text")}>
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={Boolean(step.isDone)}
-                aria-label={`${step.label}, ${step.minutes}분`}
-                onClick={() => onToggle(index)}
-                className="flex flex-1 items-center gap-3 min-w-0 min-h-[48px] text-left"
-              >
-                <span className={cn(boxClass, isCurrent && "border-primary", step.isDone && "bg-hero-ink text-hero")}>
-                  {step.isDone && <AppIcon name="check" size={16} />}
-                </span>
-                <span className={cn("flex-1 min-w-0 py-2", isCurrent ? "font-bold" : "font-semibold", step.isDone && "font-normal line-through")}>{step.label}</span>
-                <span className="shrink-0 text-sm tabular-nums">{step.minutes}분</span>
-              </button>
-              {isRunning && step.path && !step.isDone && (
-                <Link to={step.path} className="shrink-0 py-3 text-sm font-bold underline underline-offset-4">
-                  열기
-                </Link>
+            <li key={step.label} className={cn("rounded-sm", isCurrent && "bg-white text-text")}>
+              <div className={rowClass}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={Boolean(step.isDone)}
+                  aria-label={`${step.label}, ${step.minutes}분`}
+                  onClick={() => onToggle(index)}
+                  className="flex flex-1 items-center gap-3 min-w-0 min-h-[48px] text-left"
+                >
+                  <span className={cn(boxClass, isCurrent && "border-primary", step.isDone && "bg-hero-ink text-hero")}>
+                    {step.isDone && <AppIcon name="check" size={16} />}
+                  </span>
+                  <span className={cn("flex-1 min-w-0 py-2", isCurrent ? "font-bold" : "font-semibold", step.isDone && "font-normal line-through")}>{step.label}</span>
+                  <span className="shrink-0 text-sm tabular-nums">{step.minutes}분</span>
+                </button>
+                {isRunning && step.path && !step.isDone && (
+                  <Link to={step.path} className="shrink-0 py-3 text-sm font-bold underline underline-offset-4">
+                    열기
+                  </Link>
+                )}
+              </div>
+              {step.guide && !step.isDone && (
+                <div className="pb-3 pl-12 pr-3 text-sm">
+                  {step.hint && <p className="font-semibold">답에 넣을 것: {step.hint}</p>}
+                  <ol className="mt-1 pl-4 list-decimal">
+                    {step.guide.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ol>
+                </div>
               )}
             </li>
           );

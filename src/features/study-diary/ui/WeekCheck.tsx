@@ -63,7 +63,7 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
       </div>
 
       <h3 className="mt-6 text-base font-bold text-text">보통 날에 할 공부</h3>
-      <p className="mt-0.5 mb-1 text-sm text-textSecondary">평일에 하루 하나씩 나와요. 금요일에는 못 한 것도 하나 채워요.</p>
+      <p className="mt-0.5 mb-1 text-sm text-textSecondary">평일에 하루 하나씩 나와요. 못 한 날이 있으면 금요일에 하나 채워요.</p>
       <div className="flex flex-col divide-y divide-border">
         {TASK_KINDS.map((kind) => (
           <div key={kind} role="group" aria-label={TASK_LABELS[kind]} className="flex items-center justify-between gap-3 py-1.5">

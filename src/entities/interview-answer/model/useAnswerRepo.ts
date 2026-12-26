@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnswerRepoError, loadAnswerRepo, saveAnswerRepo } from "../api/answerRepo.api";
+import type { AnswerRepo } from "../api/answerRepo.api";
+import { requireUserId } from "../api/interviewAnswer.api";
+import { getAnswerChanges, pushAnswer, readAllAnswers } from "./answerSync";
+import type { AnswerChanges } from "./answerSync";
+import type { InterviewAnswer, InterviewAnswerPatch } from "./interview-answer.type";
+
+interface AnswerStore {
+  answers: InterviewAnswer[];
+  isReady: boolean;
+  updateAnswer: (id: string, patch: InterviewAnswerPatch) => Promise<void>;
+  applyChanges: (changes: AnswerChanges) => Promise<void>;
+}
+
+/** 저장에 실패한 이유를 화면에 보여줄 말로 */
+export function getSyncError(cause: unknown): string {
+  if (cause instanceof AnswerRepoError) return cause.message;
+  if ((cause as { code?: string } | null)?.code === "permission-denied") return "앱에 저장할 권한이 없어요. Firebase 규칙에 interviewAnswers를 먼저 더해 주세요.";
+  return "연결하지 못했어요. 인터넷을 확인하고 다시 시도해 주세요.";
+}
+
+/** 비공개 레포와 앱을 맞춘다. 화면을 열 때 한 번, 그리고 답변을 고칠 때마다 */
+export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: AnswerStore) {
+  const [repo, setRepo] = useState<AnswerRepo | null>(() => {
+    try {
+      return loadAnswerRepo(requireUserId());
+    } catch {
+      return null;
+    }
+  });
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const hasSynced = useRef(false);
+
+  const sync = useCallback(
+    async (target: AnswerRepo) => {
+      setIsSyncing(true);
+      setError(null);
+      try {
+        const inputs = await readAllAnswers(target);
+        for (const item of answers.filter((answer) => answer.isUnsynced)) {
+          // 레포에서 다른 파일로 옮긴 질문이면 옮긴 곳에 적는다
+          const category = inputs.find((input) => input.id === item.id)?.category ?? item.category;
+          await pushAnswer(target, { ...item, category });
+          await updateAnswer(item.id, { isUnsynced: false });
+        }
+        // answers에는 방금 보낸 답변이 아직 안 보낸 것으로 남아 있어, 먼저 읽은 옛 답변으로 덮이지 않는다
+        const changes = getAnswerChanges(answers, inputs);
+        if (changes.upserts.length > 0 || changes.removedIds.length > 0) await applyChanges(changes);
+      } catch (cause) {
+        console.error("면접 답변 레포 연결 실패:", cause);
+        setError(getSyncError(cause));
+        throw cause;
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [answers, updateAnswer, applyChanges],
+  );
+
+  useEffect(() => {
+    if (!isReady || !repo || hasSynced.current) return;
+    hasSynced.current = true;
+    // 실패 이유는 error로 보여준다
+    sync(repo).catch(() => undefined);
+  }, [isReady, repo, sync]);
+
+  /** 연결이 되는지 먼저 확인하고 이 기기에 저장한다 */
+  const connect = useCallback(
+    async (next: AnswerRepo) => {
+      await sync(next);
+      hasSynced.current = true;
+      saveAnswerRepo(requireUserId(), next);
+      setRepo(next);
+    },
+    [sync],
+  );
+
+  const disconnect = useCallback(() => {
+    saveAnswerRepo(requireUserId(), null);
+    setRepo(null);
+    setError(null);
+  }, []);
+
+  /** 앱에 먼저 저장하고 레포에 커밋한다. 커밋을 못 해도 글은 남고 다음에 맞출 때 보낸다 */
+  const editAnswer = useCallback(
+    async (item: InterviewAnswer, patch: InterviewAnswerPatch): Promise<void> => {
+      if (patch.answer === undefined) return updateAnswer(item.id, patch);
+      await updateAnswer(item.id, { ...patch, isUnsynced: true });
+      if (!repo) return;
+      try {
+        await pushAnswer(repo, { ...item, answer: patch.answer });
+        await updateAnswer(item.id, { isUnsynced: false });
+        setError(null);
+      } catch (cause) {
+        console.error("면접 답변 커밋 실패:", cause);
+        setError(getSyncError(cause));
+      }
+    },
+    [repo, updateAnswer],
+  );
+
+  return { repo, isSyncing, error, sync, connect, disconnect, editAnswer };
+}

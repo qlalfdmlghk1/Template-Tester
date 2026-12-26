@@ -12,9 +12,11 @@ import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import { getPracticeQuestions } from "@/entities/company/model/interview";
 import { useCompanies } from "@/entities/company/model/useCompanies";
+import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import type { DayAvailability, StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
+import { getPracticeQueue, getReviewProgress } from "@/features/interview/model/practice";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
   canLighten,
@@ -72,6 +74,7 @@ export default function Today() {
   const { days, daysByDate, isLoading: isDiaryLoading, hasError, updateDay } = useStudyDays();
   const wrongNotes = useWrongNotes();
   const { companies } = useCompanies();
+  const { answers } = useInterviewAnswers();
 
   const selected = picked ?? todayKey;
   const isToday = selected === todayKey;
@@ -97,12 +100,15 @@ export default function Today() {
   const weakTopics = getWeakTopics(notes);
   const plan = getPlan(thisWeek[0], days);
   const doneKinds = getDoneKinds(thisWeek, daysByDate, solveDates, now);
+  const interviewReview = getReviewProgress(answers, todayKey);
   const taskSource = {
     plan,
     done: doneKinds,
     csDueCount: dueCount,
     retryNotes: getRetryNotes(wrongNotes, days, thisWeek[0]),
     questions: getPracticeQuestions(companies),
+    answers: getPracticeQueue(answers, todayKey),
+    needsReview: interviewReview.isBehind,
     topics: weakTopics.map((topic) => topic.name),
     days,
     monday: thisWeek[0],
@@ -295,6 +301,20 @@ export default function Today() {
                     </p>
                     <AppButton variant="outline" color="gray" onClick={() => navigate("/theory/review")}>
                       풀기
+                    </AppButton>
+                  </section>
+                )}
+
+                {isToday && !isWeekend(todayKey) && answers.length > 0 && (
+                  <section aria-label="이번 주 면접 질문" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">
+                    <p className="min-w-0 text-base text-text">
+{interviewReview.isBehind ? "이동할 때 면접 질문 하나 보기" : "오늘 면접 질문은 다 봤어요"}{" "}
+                      <span className="font-bold text-primary tabular-nums">
+                        {interviewReview.reviewed}/{interviewReview.total}
+                      </span>
+                    </p>
+                    <AppButton variant="outline" color="gray" className="shrink-0" onClick={() => navigate("/interview")}>
+                      보기
                     </AppButton>
                   </section>
                 )}

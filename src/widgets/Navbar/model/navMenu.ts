@@ -40,6 +40,7 @@ export const navMenu: NavMenuEntry[] = [
     ],
   },
   { id: "theory", label: "CS", path: "/theory" },
+  { id: "interview", label: "면접", path: "/interview" },
   { id: "company", label: "기업", path: "/companies/research" },
 ];
 

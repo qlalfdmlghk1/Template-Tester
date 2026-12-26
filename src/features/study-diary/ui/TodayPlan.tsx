@@ -73,7 +73,7 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
     );
   }
 
-  const hours = getStudyHours(todayKey, availability);
+  const hours = getStudyHours(todayKey, availability, Boolean(fill));
   // 정한 시간이 지났으면 금요일이라도 더 권하지 않는다
   const nextFill = hours && now < hours.endsAt ? fill : null;
   const isFilling = isStudied && !wantsMore && nextFill !== null && !skipsFill;

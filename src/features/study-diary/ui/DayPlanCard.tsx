@@ -57,7 +57,7 @@ export function DayPlanCard({ plan, availability, onChangeAvailability, onBackTo
       steps={
         plan.tasks.length > 0 ? (
           <ul className={cn("mt-4 p-1.5 rounded-md list-none", isDone ? "bg-hero-soft" : "bg-surface")}>
-            {plan.tasks.map(({ label, minutes }, index) => (
+            {plan.tasks.map(({ label, detail, minutes }, index) => (
               <li key={index} className="flex items-center gap-3 min-h-[48px] px-3 text-base">
                 <span
                   className={cn(
@@ -67,7 +67,10 @@ export function DayPlanCard({ plan, availability, onChangeAvailability, onBackTo
                 >
                   {isDone && <AppIcon name="check" size={16} />}
                 </span>
-                <span className="flex-1 min-w-0 py-2 font-semibold">{label}</span>
+                <span className="flex-1 min-w-0 py-2 font-semibold">
+                  {label}
+                  {detail && <span className="block text-sm font-normal">{detail}</span>}
+                </span>
                 {minutes !== null && <span className="shrink-0 text-sm tabular-nums">{minutes}분</span>}
               </li>
             ))}

@@ -1,4 +1,5 @@
 import { WEEKDAY_LABELS, addDaysToDateKey, getWeekday } from "@/shared/lib/date";
+import { ANSWER_GUIDE, INTERVIEW_BANK, INTERVIEW_GUIDE } from "./interviewBank";
 import type { PracticeQuestion } from "@/entities/company/model/interview";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import type { DayAvailability, StudyDay, StudySession, StudyStep, TaskKind } from "@/entities/study-day/model/study-day.type";
@@ -33,11 +34,11 @@ export function getAvailability(dateKey: string, days: DayMap): DayAvailability 
   return day?.availability ?? (getWeekday(dateKey) === 3 ? "light" : "ok");
 }
 
-/** 평일의 시작·종료 시각 — 밤 12시에 끝난다. 보통 1시간, 가벼운 날 30분, 금요일 2시간. 주말은 자유라 null */
-export function getStudyHours(dateKey: string, availability: DayAvailability): { startsAt: number; endsAt: number } | null {
+/** 평일의 시작·종료 시각 — 밤 12시에 끝난다. 보통 1시간, 가벼운 날 30분, 채울 날이 있는 금요일 2시간. 주말은 자유라 null */
+export function getStudyHours(dateKey: string, availability: DayAvailability, hasFill = true): { startsAt: number; endsAt: number } | null {
   if (isWeekend(dateKey)) return null;
   const endsAt = Date.parse(`${dateKey}T23:59:59.999+09:00`) + 1;
-  const hours = availability === "light" ? 0.5 : isFriday(dateKey) ? 2 : 1;
+  const hours = availability === "light" ? 0.5 : isFriday(dateKey) && hasFill ? 2 : 1;
   return { startsAt: endsAt - hours * HOUR_MS, endsAt };
 }
 
@@ -132,16 +133,16 @@ export function canLighten(week: string[], days: DayMap, todayKey: string): bool
 
 export interface Fill {
   kind: TaskKind;
-  makeupFor: string | null;
+  makeupFor: string;
 }
 
-/** 금요일에 하루 할 일을 마치고 이어서 할 1시간. 밀린 날이 없으면 면접 대비를 한다 */
+/** 금요일에 하루 할 일을 마치고 이어서 할 1시간. 밀린 날이 없으면 하지 않는다 */
 export function getFill(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string, remaining: TaskKind[]): Fill | null {
   if (!isFriday(todayKey) || !hasFillSlot(todayKey, days)) return null;
   const missed = getMissedDates(week, days, filledDates, todayKey);
   const normal = missed.find((dateKey) => getAvailability(dateKey, days) === "ok");
   if (normal) return { kind: remaining[0] ?? "new", makeupFor: normal };
-  return missed[0] ? { kind: "cs", makeupFor: missed[0] } : { kind: "explain", makeupFor: null };
+  return missed[0] ? { kind: "cs", makeupFor: missed[0] } : null;
 }
 
 /** 그 주에 할 공부. 따로 고르지 않은 주는 가장 최근에 고른 구성을 잇는다 */
@@ -190,6 +191,8 @@ export interface Task {
   detail: string | null;
   target: string | null;
   path: string | null;
+  /** 답에 꼭 넣을 것 */
+  hint?: string;
 }
 
 export interface TaskSource {
@@ -200,6 +203,10 @@ export interface TaskSource {
   /** 오늘 다시 풀 CS 오답 수 */
   csDueCount: number;
   /** 면접에서 대답 못 해 다시 연습할 질문 */
+  /** 준비한 면접 답변을 연습할 순서로 */
+  answers?: { id: string; question: string }[];
+  /** 오늘 볼 면접 답변을 아직 못 봤는지 */
+  needsReview?: boolean;
   questions: PracticeQuestion[];
   /** 약한 주제 순 */
   topics: string[];
@@ -207,9 +214,52 @@ export interface TaskSource {
   monday: string;
 }
 
+/** 연습할 면접 질문을 할 순서로 — 실제 면접에서 막힌 질문, 그다음 자주 나오는 질문과 약한 CS 주제를 번갈아. 이번 주에 한 만큼 건너뛴다 */
+function getInterviewTasks({ done, answers, questions, topics, days, monday }: TaskSource): Task[] {
+  const lastPracticed = new Map<string, string>();
+  days
+    .filter((day) => day.dateKey < monday)
+    .forEach((day) =>
+      day.sessions
+        .flatMap(({ target, steps }) => [target, ...steps.filter((step) => step.isDone).map((step) => step.target)])
+        .forEach((id) => id && day.dateKey > (lastPracticed.get(id) ?? "") && lastPracticed.set(id, day.dateKey)),
+    );
+  const toTask = (target: string, detail: string, path: string | null, hint?: string): Task => ({ kind: "explain", label: "면접 대비", detail, target, path, ...(hint && { hint }) });
+
+  // 대답 못 한 질문은 2주가 지나면 다시 나온다
+  const since = addDaysToDateKey(monday, -14);
+  const missed = questions
+    .filter((item) => (lastPracticed.get(item.id) ?? "") < since)
+    .map((item) => toTask(item.id, `${item.question} (${item.companyName})`, `/companies/research/${item.companyId}`));
+  if (answers?.length) return [...missed, ...answers.map(({ id, question }) => toTask(id, question, `/interview?q=${id}`))];
+
+  const common = INTERVIEW_BANK.flatMap(({ id, question, hint }, index) => [
+    toTask(id, question, null, hint),
+    ...(topics[index] ? [toTask(topics[index], `${topics[index]} 설명하기`, "/theory", "뜻, 필요한 이유, 예시 하나")] : []),
+  ]).sort((a, b) => (lastPracticed.get(a.target ?? "") ?? "").localeCompare(lastPracticed.get(b.target ?? "") ?? ""));
+
+  return [...missed, ...common].slice(done.filter((kind) => kind === "explain").length);
+}
+
+/** 준비한 답변 하나를 연습하는 시간 */
+const ANSWER_MINUTES = 20;
+/** 주말 하루에 연습할 답변 수 */
+const WEEKEND_ANSWERS = 2;
+
+/** 무엇을 어떻게 연습할지 적은 순서. 준비한 답변이 있으면 질문마다 20분, 없으면 30분 */
+function getInterviewSteps(source: TaskSource, count: number, minutes = 30): StudyStep[] {
+  if (source.answers?.length) {
+    const size = Math.min(Math.round((count * minutes) / ANSWER_MINUTES), source.answers.length);
+    return [{ label: `면접 대비: 내 답변 ${size}개 연습하기`, minutes: size * ANSWER_MINUTES, path: "/interview", guide: ANSWER_GUIDE }];
+  }
+  return getInterviewTasks(source)
+    .slice(0, count)
+    .map(({ detail, target, path, hint }) => ({ label: `면접 대비: ${detail}`, minutes, path, target, guide: INTERVIEW_GUIDE, ...(hint && { hint }) }));
+}
+
 /** 공부 종류를 이번 주에 실제로 풀 문제·개념과 잇는다 */
 export function getTask(kind: Task["kind"], source: TaskSource): Task {
-  const { plan, done, retryNotes, csDueCount, questions, topics, days, monday } = source;
+  const { plan, done, retryNotes, csDueCount } = source;
   const newProblem: Task = { kind, label: "새 코테 풀기", detail: null, target: null, path: null };
   const count = (kinds: TaskKind[], target: TaskKind) => kinds.filter((item) => item === target).length;
 
@@ -224,32 +274,7 @@ export function getTask(kind: Task["kind"], source: TaskSource): Task {
     if (csDueCount === 0) return getRetry(Math.max(count(plan, "retry"), count(done, "retry")));
     return { kind, label: "CS 오답 풀기", detail: `${csDueCount}문제가 기다리고 있어요`, target: null, path: "/theory/review" };
   }
-  if (kind === "explain") {
-    // 지난 2주 동안 연습한 질문·개념은 뒤로 미룬다
-    const since = addDaysToDateKey(monday, -14);
-    const explained = new Set(
-      days.filter((day) => day.dateKey >= since && day.dateKey < monday).flatMap((day) => day.sessions.map((session) => session.target)),
-    );
-    const candidates: Task[] = [
-      ...questions
-        .filter((item) => !explained.has(item.id))
-        .map((item) => ({
-          kind,
-          label: "면접 질문에 1분 동안 답하기",
-          detail: `${item.question} (${item.companyName})`,
-          target: item.id,
-          path: `/companies/research/${item.companyId}`,
-        })),
-      ...[...topics.filter((name) => !explained.has(name)), ...topics.filter((name) => explained.has(name))].map((name) => ({
-        kind,
-        label: "개념 하나를 1분 동안 설명하기",
-        detail: name,
-        target: name,
-        path: "/theory",
-      })),
-    ];
-    return candidates[count(done, "explain")] ?? candidates[0] ?? { ...newProblem, label: "개념 하나를 1분 동안 설명하기" };
-  }
+  if (kind === "explain") return getInterviewTasks(source)[0];
   return newProblem;
 }
 
@@ -262,8 +287,9 @@ export interface StudyBlock {
   steps: StudyStep[];
 }
 
-/** 처음 10분에 떠올릴 것 — CS 오답, 없으면 면접 질문이나 개념. 본 공부와 겹치지 않게 고른다 */
+/** 처음 10분에 떠올릴 것 — 이동할 때 못 본 면접 답변, CS 오답, 없으면 면접 질문이나 개념. 본 공부와 겹치지 않게 고른다 */
 function getRecallStep(source: TaskSource, mainKind: TaskKind | null): StudyStep {
+  if (source.needsReview) return { label: "면접 답변 보고 다듬기", minutes: 10, path: "/interview" };
   if (source.csDueCount > 0 && mainKind !== "cs") return { label: "CS 오답 떠올리기", minutes: 10, path: "/theory/review" };
   const talk = getTask("explain", source);
   if (talk.target && mainKind !== "explain") return { label: `말로 답해 보기: ${talk.detail}`, minutes: 10, path: talk.path };
@@ -278,7 +304,11 @@ export function getTaskBlock(kind: TaskKind, source: TaskSource): StudyBlock {
     title: label,
     detail,
     target,
-    steps: [getRecallStep(source, kind), { label: detail ?? (kind === "new" ? "코드트리에서 한 문제 풀기" : label), minutes: 40, path }, { label: "막힌 점 한 줄 메모하기", minutes: 10, path: null }],
+    steps: [
+      getRecallStep(source, kind),
+      ...(kind === "explain" ? getInterviewSteps(source, 1, 40) : [{ label: detail ?? (kind === "new" ? "코드트리에서 한 문제 풀기" : label), minutes: 40, path }]),
+      { label: "막힌 점 한 줄 메모하기", minutes: 10, path: null },
+    ],
   };
 }
 
@@ -286,10 +316,10 @@ export function getFillBlock({ kind, makeupFor }: Fill, source: TaskSource): Stu
   const { label, detail, target, path } = getTask(kind, source);
   return {
     kind,
-    title: makeupFor ? `${WEEKDAY_LABELS[getWeekday(makeupFor)]}요일에 못 한 것 채우기` : "면접 대비하기",
-    detail: makeupFor ? null : "이번 주는 밀린 게 없어요",
+    title: `${WEEKDAY_LABELS[getWeekday(makeupFor)]}요일에 못 한 것 채우기`,
+    detail: null,
     target,
-    steps: [{ label: detail ? `${label}: ${detail}` : label, minutes: 60, path }],
+    steps: kind === "explain" ? getInterviewSteps(source, 1, 60) : [{ label: detail ? `${label}: ${detail}` : label, minutes: 60, path }],
   };
 }
 
@@ -326,14 +356,24 @@ export function getWeekendBlock(dateKey: string, source: TaskSource): StudyBlock
 
   const hasAice = dateKey < AICE_EXAM;
   const aice: [string, number][] = hasAice ? [["AICE 모델링 연습하기", 30]] : [];
-  if (getWeekday(dateKey) === 6) return block("시간 재고 코테 풀기", [["코테 2문제 풀기", hasAice ? 90 : 120], ...aice]);
+  // 준비한 답변은 토요일과 일요일에 두 개씩 연습한다
+  const hasAnswers = Boolean(source.answers?.length);
+  const practice = hasAnswers ? getInterviewSteps(source, WEEKEND_ANSWERS, ANSWER_MINUTES) : [];
+  if (getWeekday(dateKey) === 6) {
+    const saturday = block(hasAnswers ? "코테와 면접 연습하기" : "시간 재고 코테 풀기", [["코테 2문제 풀기", hasAice ? 90 : 120], ...aice]);
+    return { ...saturday, steps: [saturday.steps[0], ...practice, ...saturday.steps.slice(1)] };
+  }
 
-  const talk = getTask("explain", source);
-  return block("CS 필기와 면접 대비하기", [
-    ["CS 필기 공부하기", 60, source.csDueCount > 0 ? "/theory/review" : "/theory"],
-    [talk.target ? `면접 대비: ${talk.detail}` : "면접 질문에 말로 답해 보기", hasAice ? 30 : 60, talk.path],
-    ...aice,
-  ]);
+  const sunday = block("CS 필기와 면접 대비하기", [["CS 필기 공부하기", 60, source.csDueCount > 0 ? "/theory/review" : "/theory"], ...aice]);
+  const written: StudyStep = {
+    ...sunday.steps[0],
+    guide: [
+      ...(source.csDueCount > 0 ? [`다시 풀 CS 오답 ${source.csDueCount}문제 풀기`] : []),
+      "Claude로 만든 모의고사 한 회 풀기",
+      "결과를 CS 화면에 가져와 틀린 문제 담기",
+    ],
+  };
+  return { ...sunday, steps: [written, ...(hasAnswers ? practice : getInterviewSteps(source, hasAice ? 1 : 2)), ...sunday.steps.slice(1)] };
 }
 
 export function getTotalMinutes(steps: StudyStep[]): number {
@@ -364,7 +404,7 @@ export function toggleStep(session: StudySession, index: number, now: number): S
 export const TASK_LABELS: Record<TaskKind, string> = {
   retry: "틀린 코테 다시 풀기",
   cs: "CS 오답 풀기",
-  explain: "1분 동안 설명하기",
+  explain: "면접 대비하기",
   new: "새 코테 풀기",
 };
 
@@ -378,6 +418,8 @@ export interface DayPlanTask {
   /** 분야가 따로 없는 공부의 이름표 */
   tag?: string;
   label: string;
+  /** 연습할 면접 질문 */
+  detail?: string;
   /** 지난 공부는 null */
   minutes: number | null;
 }
@@ -444,7 +486,7 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     if (availability === "off") return { ...past, status: "off", tasks: [] };
     if (dateKey < todayKey || (dateKey === todayKey && isBedtime(dateKey, now))) return { ...past, status: "missed", tasks: [] };
 
-    const hours = getStudyHours(dateKey, availability);
+    const hours = getStudyHours(dateKey, availability, canFill);
     const time = hours ? `${formatClock(hours.startsAt)}~12시` : "편한 시간에";
     if (isLight) {
       const task: DayPlanTask = isAiceFocus(dateKey) ? { area: "aice", label: "모델링 연습하기", minutes: 30 } : { area: null, tag: "가볍게", label: "오답 떠올리기", minutes: 30 };
@@ -452,15 +494,18 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     }
     if (!hours) {
       const { steps } = getWeekendBlock(dateKey, taskSource);
-      const tasks = steps.map(({ label, minutes }) => ({ area: getWeekendArea(label), label: label.split(":")[0], minutes }));
+      const tasks = steps.map(({ label, minutes }) => {
+        const [name, detail] = label.split(": ");
+        // 다음 주 질문은 그 주가 되어야 정해진다
+        const question = week[0] === taskSource.monday ? detail : "질문에 소리 내어 답하기";
+        return { area: getWeekendArea(label), label: name, minutes, ...(detail && { detail: question }) };
+      });
       return { dateKey, isLight, status: "planned", tasks, time };
     }
 
     const kind = queue.shift() ?? "new";
     const tasks: DayPlanTask[] = [{ area: TASK_AREAS[kind], label: TASK_LABELS[kind], minutes: 60 }];
-    if (isFriday(dateKey) && hasFillSlot(dateKey, days)) {
-      tasks.push(canFill ? { area: null, tag: "채우기", label: "못 한 날 채우기", minutes: 60 } : { area: "interview", label: "면접 대비하기", minutes: 60 });
-    }
+    if (canFill && isFriday(dateKey)) tasks.push({ area: null, tag: "채우기", label: "못 한 날 채우기", minutes: 60 });
     return { dateKey, isLight, status: "planned", tasks, time };
   });
 }

@@ -172,6 +172,17 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // ── interviewAnswers (면접 답변) ──────────────────────────────────────
+    // 준비한 면접 질문과 답변. 개인적인 내용이라 본인만 읽고 쓴다.
+    // 문서 ID 는 {uid}__{질문 id}, 접두사 검증 이유는 solveLogs 와 같다.
+    match /interviewAnswers/{answerId} {
+      allow read: if isOwner();
+      allow create: if isCreatingOwn()
+        && answerId[0:request.auth.uid.size() + 2] == request.auth.uid + '__';
+      allow update: if isOwner() && isCreatingOwn();
+      allow delete: if isOwner();
+    }
+
     // ── 그 외 ────────────────────────────────────────────────────────────
     // 명시하지 않은 경로는 전부 차단. 새 컬렉션을 만들면 위에 규칙을 추가해야 한다.
     match /{document=**} {

@@ -1,0 +1,61 @@
+import { getWeek, getWeekday } from "@/shared/lib/date";
+import type { InterviewAnswer, InterviewAnswerPatch } from "@/entities/interview-answer/model/interview-answer.type";
+
+/** 한 주에 연습할 질문 수. 토요일과 일요일에 두 개씩 */
+const WEEKLY_COUNT = 4;
+/** 그중 지난번에 고쳐서 다시 볼 것. 나머지는 새 질문을 한다 */
+const WEEKLY_FIXES = 2;
+/** 비교한 뒤 더 말해 볼 횟수 */
+export const REPEAT_COUNT = 3;
+/** 1분에 말하는 글자 수 (빈칸 제외) */
+const LETTERS_PER_MINUTE = 330;
+
+const getMonday = (dateKey: string) => getWeek(dateKey)[0];
+
+/** 연습할 순서. 지난주까지 고친 것 둘 → 핵심 질문 → 답변이 있는 것 → 없는 것 → 연습한 지 오래된 것. 주중에는 바뀌지 않는다 */
+export function getPracticeQueue(answers: InterviewAnswer[], todayKey: string): InterviewAnswer[] {
+  const monday = getMonday(todayKey);
+  const rank = ({ practicedOn, isCore, answer }: InterviewAnswer) => (practicedOn !== null ? 3 : isCore ? 0 : answer ? 1 : 2);
+  const waiting = answers
+    .filter((item) => item.practicedOn === null || item.practicedOn < monday)
+    .sort((a, b) => rank(a) - rank(b) || (a.practicedOn ?? "").localeCompare(b.practicedOn ?? "") || a.order - b.order);
+  const fixes = waiting.filter((item) => item.result === "fix").slice(0, WEEKLY_FIXES);
+  return [...fixes, ...waiting.filter((item) => !fixes.includes(item))];
+}
+
+/** 이번 주 질문. 주말에 이미 연습한 것도 남겨 둔다 */
+export function getWeeklyAnswers(answers: InterviewAnswer[], todayKey: string): InterviewAnswer[] {
+  const monday = getMonday(todayKey);
+  const practiced = answers.filter((item) => item.practicedOn !== null && item.practicedOn >= monday);
+  return [...practiced, ...getPracticeQueue(answers, todayKey)].slice(0, Math.max(WEEKLY_COUNT, practiced.length));
+}
+
+export function isReviewed({ reviewedOn }: InterviewAnswer, todayKey: string): boolean {
+  return Boolean(reviewedOn && reviewedOn >= getMonday(todayKey));
+}
+
+/** 이번 주에 읽은 수와 오늘까지 읽을 수. 월요일부터 하루에 하나씩이고 주말에는 재지 않는다 */
+export function getReviewProgress(answers: InterviewAnswer[], todayKey: string) {
+  const weekly = getWeeklyAnswers(answers, todayKey);
+  const reviewed = weekly.filter((item) => isReviewed(item, todayKey)).length;
+  const weekday = getWeekday(todayKey);
+  const isWeekday = weekday >= 1 && weekday <= 5;
+  return { reviewed, total: weekly.length, isBehind: isWeekday && reviewed < Math.min(weekday, weekly.length) };
+}
+
+/** 소리 내어 말할 때 걸리는 초. 5초 단위 */
+export function getSpeakingSeconds(answer: string): number {
+  return Math.round(((answer.replace(/\s/g, "").length / LETTERS_PER_MINUTE) * 60) / 5) * 5;
+}
+
+/** "1분 20초"처럼 읽는 길이 */
+export function formatSeconds(seconds: number): string {
+  const [minute, rest] = [Math.floor(seconds / 60), seconds % 60];
+  return [minute > 0 && `${minute}분`, rest > 0 && `${rest}초`].filter(Boolean).join(" ") || "0초";
+}
+
+/** 고친 답변을 저장할 모양으로. 바뀌지 않았으면 비우고, 바뀌었으면 앞의 답변을 남긴다 */
+export function getEditPatch(item: InterviewAnswer, answer: string): InterviewAnswerPatch {
+  const next = answer.trim();
+  return next === item.answer ? {} : { answer: next, previousAnswer: item.answer };
+}

@@ -20,6 +20,12 @@ export interface StudyStep {
   path: string | null;
   /** 체크했는지 */
   isDone?: boolean;
+  /** 연습한 면접 질문. 다음에 다른 질문을 고를 때 쓴다 */
+  target?: string | null;
+  /** 답에 꼭 넣을 것 — 면접 연습에만 있다 */
+  hint?: string;
+  /** 어떻게 하는지 차례로 */
+  guide?: string[];
 }
 
 /** 시작 버튼을 눌러 한 공부 한 번 */

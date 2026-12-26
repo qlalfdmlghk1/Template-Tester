@@ -49,10 +49,10 @@ describe("가벼운 날과 금요일 채우기", () => {
   const week = getWeek(MON);
   const fill = (studied: string[], days: StudyDay[] = [], today = FRI) => getFill(week, toMap(days), new Set(studied), today, ["retry"]);
 
-  it("금요일에는 못 한 보통 날을 먼저, 그다음 가벼운 날을 채우고, 없으면 면접 대비를 한다", () => {
+  it("금요일에는 못 한 보통 날을 먼저, 그다음 가벼운 날을 채우고, 없으면 하지 않는다", () => {
     expect(fill([MON, THU])).toEqual({ kind: "retry", makeupFor: TUE });
     expect(fill([MON, TUE, THU])).toEqual({ kind: "cs", makeupFor: WED });
-    expect(fill([MON, TUE, WED, THU])).toEqual({ kind: "explain", makeupFor: null });
+    expect(fill([MON, TUE, WED, THU])).toBeNull();
   });
   it("금요일이 아니거나, 가볍게 바꿨거나, 이미 채웠으면 없다", () => {
     expect(fill([], [], THU)).toBeNull();
@@ -111,13 +111,16 @@ describe("할 일", () => {
     expect(getTask("cs", { ...source, retryNotes, csDueCount: 3 })).toMatchObject({ label: "CS 오답 풀기", path: "/theory/review" });
     expect(getTask("cs", { ...source, plan: ["retry", "cs"], retryNotes })).toMatchObject({ kind: "cs", detail: "둘" });
   });
-  it("면접 질문을 개념보다 먼저, 두 번째에는 다음 것을 주고, 연습한 것은 2주 동안 쉰다", () => {
+  it("막힌 면접 질문을 먼저, 그다음 자주 나오는 질문과 약한 주제를 번갈아 주고, 연습한 것은 뒤로 미룬다", () => {
     const question = { id: "q1", question: "이벤트 루프란?", companyId: "c1", companyName: "가온" };
     const talk = { ...source, questions: [question], topics: ["정규화", "SQL"] };
     expect(getTask("explain", talk)).toMatchObject({ target: "q1", detail: "이벤트 루프란? (가온)", path: "/companies/research/c1" });
-    expect(getTask("explain", { ...talk, done: ["explain"] }).target).toBe("정규화");
+    expect(getTask("explain", { ...talk, done: ["explain"] }).target).toBe("bank-intro");
+    expect(getTask("explain", { ...talk, done: ["explain", "explain"] }).target).toBe("정규화");
     const days = [day("2026-12-16", { sessions: [session({ target: "q1" })] }), day("2026-12-17", { sessions: [session({ target: "정규화" })] })];
-    expect(getTask("explain", { ...talk, days }).target).toBe("SQL");
+    expect(getTask("explain", { ...talk, days }).target).toBe("bank-intro");
+    const sunday = getWeekendBlock("2026-12-20", talk).steps.map((step) => ({ ...step, target: step.target ? "bank-intro" : null, isDone: true }));
+    expect(getTask("explain", { ...talk, days: [...days, day("2026-12-20", { sessions: [session({ steps: sunday })] })] }).target).toBe("bank-project");
   });
   it("끝낸 것만 세고, 시작 없이 한 코테와 CS 복습도 하나씩 친다", () => {
     const days = [
@@ -146,8 +149,25 @@ describe("공부 순서", () => {
   it("보통 날은 10·40·10분이고, 떠올리기는 본 공부와 겹치지 않는다", () => {
     expect(minutes(getTaskBlock("new", source).steps)).toEqual([10, 40, 10]);
     expect(getTaskBlock("new", source).steps[0].label).toBe("CS 오답 떠올리기");
-    expect(getTaskBlock("cs", source).steps[0].label).toBe("말로 답해 보기: 정규화");
+    expect(getTaskBlock("cs", source).steps[0].label).toBe("말로 답해 보기: 1분 자기소개를 해 주세요");
     expect(getTaskBlock("explain", { ...source, csDueCount: 0 }).steps[0].label).toBe("지난번에 푼 문제 떠올리기");
+  });
+  it("면접 대비는 질문마다 30분이고, 어떻게 하는지 함께 알려 준다", () => {
+    const steps = getWeekendBlock("2027-04-04", source).steps.slice(1);
+    expect(steps.map((step) => [step.label, step.minutes, step.guide?.length])).toEqual([["면접 대비: 1분 자기소개를 해 주세요", 30, 3], ["면접 대비: 정규화 설명하기", 30, 3]]);
+  });
+  it("준비한 답변이 있으면 토요일과 일요일에 두 개씩 20분 동안 연습한다", () => {
+    const answers = Array.from({ length: 5 }, (_, index) => ({ id: `a${index}`, question: `질문 ${index}` }));
+    const step = (block: { steps: { label: string; minutes: number; path: string | null }[] }) => block.steps.find(({ label }) => label.startsWith("면접 대비"));
+    expect(step(getWeekendBlock("2026-12-27", { ...source, answers }))).toMatchObject({ label: "면접 대비: 내 답변 2개 연습하기", minutes: 40, path: "/interview" });
+    expect(getWeekendBlock(SAT, { ...source, answers }).steps.map(({ minutes: time }) => time)).toEqual([90, 40, 30]);
+    expect(getTaskBlock("new", { ...source, answers, needsReview: true }).steps[0]).toMatchObject({ label: "면접 답변 보고 다듬기", minutes: 10 });
+    expect(getTask("explain", { ...source, answers }).path).toBe("/interview?q=a0");
+  });
+  it("일요일 CS는 오답이 있으면 오답부터 풀라고 알려 준다", () => {
+    const guide = (csDueCount: number) => getWeekendBlock("2026-12-27", { ...source, csDueCount }).steps[0].guide;
+    expect(guide(3)?.[0]).toBe("다시 풀 CS 오답 3문제 풀기");
+    expect(guide(0)).toHaveLength(2);
   });
   it("시간이 모자라면 남기기를 빼고 본 공부를 줄인다", () => {
     const { steps } = getTaskBlock("new", source);
@@ -188,14 +208,21 @@ describe("주간 계획", () => {
       ({ status, tasks }) => tasks.map((task) => task.label).join(", ") || status,
     );
 
-  it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일은 면접 대비를 더한다", () => {
+  it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일도 하루 할 일만 한다", () => {
     expect(titles(MON, [], DEFAULT_PLAN).slice(0, 5)).toEqual([
-      "틀린 코테 다시 풀기", "새 코테 풀기", "오답 떠올리기", "틀린 코테 다시 풀기", "새 코테 풀기, 면접 대비하기",
+      "틀린 코테 다시 풀기", "새 코테 풀기", "오답 떠올리기", "틀린 코테 다시 풀기", "새 코테 풀기",
     ]);
   });
   it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
     const days = [day(MON, { sessions: [session({ label: "토마토" })] }), day(THU, { availability: "off" })];
     expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "오답 떠올리기", "off", "새 코테 풀기, 못 한 날 채우기"]);
+  });
+});
+
+describe("금요일 시간", () => {
+  it("채울 날이 없으면 밤 11시, 있으면 10시에 시작한다", () => {
+    expect(formatClock(getStudyHours(FRI, "ok", false)!.startsAt)).toBe("밤 11시");
+    expect(formatClock(getStudyHours(FRI, "ok")!.startsAt)).toBe("밤 10시");
   });
 });
 

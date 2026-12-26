@@ -1,0 +1,232 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import Navbar from "@/widgets/Navbar/Navbar";
+import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { AppTabs } from "@/shared/ui/atoms/AppTabs";
+import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
+import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
+import { useToast } from "@/shared/ui/molecules/AppToast";
+import { cn } from "@/shared/lib/cn";
+import { getStudyDateKey, getWeekday } from "@/shared/lib/date";
+import { ANSWER_CATEGORIES } from "@/entities/interview-answer/model/interview-answer.type";
+import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import type { AnswerRepo } from "@/entities/interview-answer/api/answerRepo.api";
+import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
+import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
+import { getEditPatch, getPracticeQueue, getReviewProgress, getWeeklyAnswers, isReviewed } from "@/features/interview/model/practice";
+import { AnswerRepoDialog } from "@/features/interview/ui/AnswerRepoDialog";
+import { AnswerRow } from "@/features/interview/ui/AnswerRow";
+import { PracticeCard } from "@/features/interview/ui/PracticeCard";
+
+const FILTERS: { label: string; matches: (item: InterviewAnswer) => boolean }[] = [
+  { label: "전체", matches: () => true },
+  { label: "핵심", matches: (item) => item.isCore },
+  { label: "막힌 질문", matches: (item) => item.isMissed },
+  { label: "답변 없음", matches: (item) => !item.answer },
+  ...ANSWER_CATEGORIES.map((category) => ({ label: category, matches: (item: InterviewAnswer) => item.category === category })),
+];
+
+export default function InterviewPractice() {
+  const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const { answers, isLoading, hasError, reload, updateAnswer, applyChanges } = useInterviewAnswers();
+  const { repo, isSyncing, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
+  const todayKey = getStudyDateKey(new Date());
+  const isWeekend = [0, 6].includes(getWeekday(todayKey));
+  // 평일에는 눈으로 보며 다듬고, 주말에는 소리 내어 연습한다
+  const [tab, setTab] = useState<"week" | "practice" | "answers">(isWeekend || searchParams.has("q") ? "practice" : "week");
+  const [currentId, setCurrentId] = useState<string | null>(searchParams.get("q"));
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
+  const [filter, setFilter] = useState(FILTERS[0]);
+  const [isRepoOpen, setIsRepoOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const queue = getPracticeQueue(answers, todayKey);
+  const weekly = getWeeklyAnswers(answers, todayKey);
+  const progress = getReviewProgress(answers, todayKey);
+  const firstUnreadId = weekly.find((item) => !isReviewed(item, todayKey))?.id;
+  const waiting = queue.filter((item) => !skippedIds.includes(item.id));
+  const current = queue.find((item) => item.id === currentId) ?? waiting[0] ?? queue[0];
+  const practicedCount = answers.filter((item) => item.practicedOn === todayKey).length;
+  const visible = answers.filter(filter.matches);
+
+  const handleConnect = async (next: AnswerRepo) => {
+    await connect(next);
+    setIsRepoOpen(false);
+    showToast("레포와 연결했어요.", "success");
+  };
+
+  const handleDisconnect = () => {
+    disconnect();
+    setIsRepoOpen(false);
+  };
+
+  const handleFinish = async (item: InterviewAnswer, result: AnswerResult) => {
+    setIsSaving(true);
+    try {
+      await updateAnswer(item.id, { practicedOn: todayKey, result });
+      setCurrentId(null);
+      window.scrollTo({ top: 0 });
+    } catch (error) {
+      console.error("면접 연습 저장 실패:", error);
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSkip = (item: InterviewAnswer) => {
+    setCurrentId(null);
+    // 다 넘겼으면 처음부터 다시 보여준다
+    setSkippedIds((prev) => (waiting.length <= 1 ? [item.id] : [...prev, item.id]));
+  };
+
+  const handleReview = async (item: InterviewAnswer) => {
+    try {
+      await updateAnswer(item.id, { reviewedOn: todayKey });
+    } catch (error) {
+      console.error("면접 답변 확인 저장 실패:", error);
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+    }
+  };
+
+  const handleEdit = async (item: InterviewAnswer, answer: string, isReviewing = false) => {
+    try {
+      await editAnswer(item, { ...getEditPatch(item, answer), ...(isReviewing && { reviewedOn: todayKey }) });
+    } catch (error) {
+      console.error("면접 답변 저장 실패:", error);
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+      throw error;
+    }
+  };
+
+  const handlePracticeEdit = async (item: InterviewAnswer, answer: string) => {
+    // 답변을 적으면 순서가 바뀔 수 있어, 연습하던 질문을 붙잡아 둔다
+    setCurrentId(item.id);
+    setIsSaving(true);
+    try {
+      await handleEdit(item, answer);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const unsyncedCount = answers.filter((item) => item.isUnsynced).length;
+  const repoButton = (
+    <AppButton variant="outline" onClick={() => setIsRepoOpen(true)}>
+      {repo ? "레포 연결됨" : "레포 연결하기"}
+    </AppButton>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
+        <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 이상하면 바로 고쳐요." actions={repoButton} />
+
+        {(syncError || (repo && isSyncing) || (repo && unsyncedCount > 0)) && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 text-sm rounded-md bg-brand-soft text-text">
+            <p className="min-w-0">
+              {isSyncing ? "GitHub에서 답변을 확인하고 있어요..." : (syncError ?? `아직 GitHub에 보내지 못한 답변이 ${unsyncedCount}개 있어요.`)}
+            </p>
+            {repo && !isSyncing && (
+              <AppButton size="sm" variant="outline" onClick={() => sync(repo).catch(() => undefined)}>
+                다시 맞추기
+              </AppButton>
+            )}
+          </div>
+        )}
+
+        {isLoading && <p className="py-12 text-center text-textSecondary">불러오는 중...</p>}
+        {!isLoading && hasError && <AppFallback type="error" onAction={reload} />}
+        {!isLoading && !hasError && answers.length === 0 && (
+          <AppFallback type="empty" title="아직 담은 답변이 없어요" description="면접 답변을 모아 둔 GitHub 레포를 연결해 주세요." buttonText="레포 연결하기" buttonIcon={null} onAction={() => setIsRepoOpen(true)} />
+        )}
+
+        {!isLoading && !hasError && answers.length > 0 && (
+          <>
+            <AppTabs
+              ariaLabel="면접 보기"
+              items={[
+                { value: "week", label: "이번 주 질문" },
+                { value: "practice", label: "연습" },
+                { value: "answers", label: "내 답변", count: answers.length },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+
+            {tab === "week" && (
+              <div className="max-w-[720px] mt-4">
+                <p className="mb-3 px-1 text-base text-text">
+                  <strong>
+                    이번 주 질문 {progress.total}개 중 <span className="text-primary">{progress.reviewed}개</span> 봤어요.
+                  </strong>{" "}
+                  하루에 하나씩 읽고 어색한 곳을 고쳐 두면 주말에 소리 내어 연습해요.
+                </p>
+                <ul className="overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
+                  {weekly.map((item) => (
+                    <AnswerRow
+                      key={item.id}
+                      item={item}
+                      defaultOpen={item.id === firstUnreadId}
+                      isReviewed={isReviewed(item, todayKey)}
+                      onReview={() => handleReview(item)}
+                      onSave={(answer) => handleEdit(item, answer, true)}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {tab === "practice" && (
+              <div className="max-w-[720px] mt-4">
+                {practicedCount > 0 && (
+                  <p className="mb-3 px-1 text-base font-semibold text-text">
+                    오늘 <span className="text-primary">{practicedCount}개</span> 연습했어요
+                  </p>
+                )}
+                {current ? (
+                  <PracticeCard key={current.id} item={current} isSaving={isSaving} onEdit={(answer) => handlePracticeEdit(current, answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
+                ) : (
+                  <p className="py-12 text-center text-textSecondary">이번 주에 모든 질문을 연습했어요!</p>
+                )}
+              </div>
+            )}
+
+            {tab === "answers" && (
+              <>
+                <div role="group" aria-label="질문 고르기" className="flex flex-wrap gap-1.5 mt-4">
+                  {FILTERS.map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      aria-pressed={filter === option}
+                      onClick={() => setFilter(option)}
+                      className={cn(
+                        "relative h-9 px-3.5 text-sm font-medium rounded-full border transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0",
+                        filter === option ? "border-transparent bg-brand-soft text-brand-ink font-semibold" : "border-border bg-surface text-textSecondary hover:text-text",
+                      )}
+                    >
+                      {option.label} <span className="tabular-nums">{answers.filter(option.matches).length}</span>
+                    </button>
+                  ))}
+                </div>
+                {visible.length === 0 ? (
+                  <p className="py-12 text-center text-sm text-textSecondary">조건에 맞는 질문이 없어요.</p>
+                ) : (
+                  <ul className="mt-4 overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
+                    {visible.map((item) => (
+                      <AnswerRow key={item.id} item={item} onSave={(answer) => handleEdit(item, answer)} />
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </div>
+      {isRepoOpen && <AnswerRepoDialog repo={repo} onClose={() => setIsRepoOpen(false)} onConnect={handleConnect} onDisconnect={handleDisconnect} />}
+    </div>
+  );
+}
