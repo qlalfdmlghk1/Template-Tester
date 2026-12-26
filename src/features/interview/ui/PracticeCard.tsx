@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
-import { AppTextarea } from "@/shared/ui/atoms/AppTextarea";
 import { cn } from "@/shared/lib/cn";
 import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
-import { REPEAT_COUNT, formatSeconds, getSpeakingSeconds } from "../model/practice";
+import { REPEAT_COUNT } from "../model/practice";
+import { ActionBar } from "./ActionBar";
+import { AnswerText } from "./AnswerText";
 import { TalkTimer } from "./TalkTimer";
 
 interface PracticeCardProps {
@@ -44,7 +45,6 @@ export function PracticeCard({ item, isSaving, isRecording, onRecordingChange, o
   const [repeats, setRepeats] = useState(0);
   const [showsAnswer, setShowsAnswer] = useState(false);
 
-  const seconds = getSpeakingSeconds(draft ?? item.answer);
   const handleTalked = useCallback(() => setHasTalked(true), []);
   const handleRepeated = useCallback(() => setRepeats((prev) => prev + 1), []);
 
@@ -85,57 +85,44 @@ export function PracticeCard({ item, isSaving, isRecording, onRecordingChange, o
             {hasTalked ? "이제 내 답변과 비교해요." : item.answer ? "답변을 보지 말고 1분 동안 말해 보세요. 클로바노트를 켜 두고 말해도 좋아요." : "아직 적어 둔 답변이 없어요. 먼저 말해 보고 적어요."}
           </p>
           <TalkTimer startLabel={hasTalked ? "다시 말하기" : "1분 말하기"} isSecondary={hasTalked} isRecording={isRecording} onRecordingChange={onRecordingChange} onDone={handleTalked} />
-          <div className="flex flex-wrap justify-between gap-2 mt-4">
-            <AppButton size="lg" variant={hasTalked ? "solid" : "outline"} className="w-full sm:w-auto" onClick={openAnswer}>
+          <ActionBar
+            start={
+              <AppButton size="lg" variant="ghost" color="gray" onClick={onSkip}>
+                다음 질문
+              </AppButton>
+            }
+          >
+            <AppButton size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
               {item.answer ? "내 답변과 비교하기" : "답변 적기"}
             </AppButton>
-            <AppButton size="lg" variant="ghost" color="gray" className="w-full sm:w-auto" onClick={onSkip}>
-              다음 질문
-            </AppButton>
-          </div>
+          </ActionBar>
         </>
       )}
 
       {step === 1 && (
         <>
-          {item.note && (
-            <div className="mt-4 p-4 rounded-md bg-brand-soft">
-              <p className="text-sm font-semibold text-brand-ink">조심할 점</p>
-              <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-text">{item.note}</p>
-            </div>
-          )}
-          {draft === null ? (
-            <p className="mt-4 p-4 sm:p-5 text-base leading-relaxed whitespace-pre-line rounded-md bg-background text-text">{item.answer}</p>
-          ) : (
-            <AppTextarea aria-label="내 답변" className="mt-4" value={draft} rows={8} autoResize maxRows={20} placeholder="결론 한 문장부터 적어 보세요" onChange={(event) => setDraft(event.target.value)} />
-          )}
-          {seconds > 0 && (
-            <p className={cn("mt-3 text-sm", seconds > 75 ? "font-semibold text-primary" : "text-textSecondary")}>
-              말하면 약 {formatSeconds(seconds)}
-              {seconds > 75 && ". 조금 길어요"}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2 mt-5">
-            {draft === null ? (
-              <>
-                <AppButton size="lg" className="flex-1 sm:flex-none" onClick={() => setStep(2)}>
-                  세 번 더 말하기
-                </AppButton>
-                <AppButton size="lg" variant="outline" className="flex-1 sm:flex-none" onClick={() => setDraft(item.answer)}>
-                  고칠래요
-                </AppButton>
-              </>
-            ) : (
-              <>
-                <AppButton size="lg" className="flex-1 sm:flex-none" loading={isSaving} disabled={!draft.trim()} onClick={saveDraft}>
-                  저장
-                </AppButton>
-                <AppButton size="lg" variant="ghost" color="gray" disabled={isSaving} onClick={() => (item.answer ? setDraft(null) : onSkip())}>
-                  {item.answer ? "취소" : "나중에"}
-                </AppButton>
-              </>
-            )}
+          <div className="mt-5">
+            <AnswerText item={item} draft={draft} onDraftChange={setDraft} />
           </div>
+          {draft === null ? (
+            <ActionBar>
+              <AppButton size="lg" variant="outline" onClick={() => setDraft(item.answer)}>
+                고칠래요
+              </AppButton>
+              <AppButton size="lg" onClick={() => setStep(2)}>
+                세 번 더 말하기
+              </AppButton>
+            </ActionBar>
+          ) : (
+            <ActionBar>
+              <AppButton size="lg" variant="outline" disabled={isSaving} onClick={() => (item.answer ? setDraft(null) : onSkip())}>
+                {item.answer ? "취소" : "나중에"}
+              </AppButton>
+              <AppButton size="lg" loading={isSaving} disabled={!draft.trim()} onClick={saveDraft}>
+                저장
+              </AppButton>
+            </ActionBar>
+          )}
         </>
       )}
 
@@ -159,14 +146,17 @@ export function PracticeCard({ item, isSaving, isRecording, onRecordingChange, o
             onDone={handleRepeated}
           />
           {showsAnswer && <p className="mt-4 p-4 text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text">{item.answer}</p>}
-          <div className="flex flex-wrap justify-between gap-2 mt-4">
-            <AppButton size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} className="w-full sm:w-auto" loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
+          <ActionBar
+            start={
+              <AppButton size="lg" variant="ghost" color="gray" onClick={() => setShowsAnswer((prev) => !prev)}>
+                {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
+              </AppButton>
+            }
+          >
+            <AppButton size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
               {repeats >= REPEAT_COUNT ? "이 질문 끝내기" : "여기까지만 하기"}
             </AppButton>
-            <AppButton size="lg" variant="ghost" color="gray" className="w-full sm:w-auto" onClick={() => setShowsAnswer((prev) => !prev)}>
-              {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
-            </AppButton>
-          </div>
+          </ActionBar>
         </>
       )}
       </div>

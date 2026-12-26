@@ -1,10 +1,11 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
-import { AppTextarea } from "@/shared/ui/atoms/AppTextarea";
 import { cn } from "@/shared/lib/cn";
 import { parseDateKey } from "@/shared/lib/date";
 import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import { ActionBar } from "./ActionBar";
+import { AnswerText } from "./AnswerText";
 
 interface AnswerRowProps {
   item: InterviewAnswer;
@@ -29,6 +30,8 @@ export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = fals
   const [draft, setDraft] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showsPrevious, setShowsPrevious] = useState(false);
+
+  const isReviewing = Boolean(onReview) && !isReviewed;
 
   const save = async () => {
     if (draft === null) return;
@@ -58,46 +61,47 @@ export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = fals
         <AppIcon name="chevron-down" size={18} className={cn("shrink-0 text-textSecondary transition-transform", isOpen && "rotate-180")} />
       </button>
       {isOpen && (
-        <div className="px-4 sm:px-5 pb-5">
-          {item.note && <p className="p-3 text-sm leading-relaxed whitespace-pre-line rounded-md bg-brand-soft text-text">{item.note}</p>}
+        <div className="px-4 sm:px-5 pt-1 pb-5">
+          <AnswerText item={item} draft={draft} onDraftChange={setDraft} />
+          {showsPrevious && item.previousAnswer && draft === null && (
+            <div className="max-w-[720px] mt-4 px-4 py-3 text-sm leading-relaxed rounded-md bg-gray-100 text-textSecondary">
+              <p className="font-semibold">예전 답변</p>
+              <p className="whitespace-pre-line">{item.previousAnswer}</p>
+            </div>
+          )}
           {draft === null ? (
-            <>
-              {item.answer && <p className="mt-3 p-4 text-base leading-relaxed whitespace-pre-line rounded-md bg-background text-text">{item.answer}</p>}
-              <div className="flex flex-wrap gap-2 mt-4">
-                {onReview && !isReviewed && (
-                  <AppButton
-                    size="sm"
-                    onClick={() => {
-                      setIsOpen(false);
-                      onReview();
-                    }}
-                  >
-                    봤어요
-                  </AppButton>
-                )}
-                <AppButton size="sm" variant="outline" onClick={() => setDraft(item.answer)}>
-                  {item.answer ? "고치기" : "답변 적기"}
-                </AppButton>
-                {item.previousAnswer && (
-                  <AppButton size="sm" variant="ghost" color="gray" onClick={() => setShowsPrevious((prev) => !prev)}>
+            <ActionBar
+              start={
+                item.previousAnswer && (
+                  <AppButton variant="ghost" color="gray" onClick={() => setShowsPrevious((prev) => !prev)}>
                     {showsPrevious ? "예전 답변 접기" : "예전 답변 보기"}
                   </AppButton>
-                )}
-              </div>
-              {showsPrevious && item.previousAnswer && <p className="mt-3 p-3 text-sm leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-textSecondary">{item.previousAnswer}</p>}
-            </>
+                )
+              }
+            >
+              <AppButton variant={item.answer || isReviewing ? "outline" : "solid"} onClick={() => setDraft(item.answer)}>
+                {item.answer ? "고치기" : "답변 적기"}
+              </AppButton>
+              {isReviewing && (
+                <AppButton
+                  onClick={() => {
+                    setIsOpen(false);
+                    onReview?.();
+                  }}
+                >
+                  봤어요
+                </AppButton>
+              )}
+            </ActionBar>
           ) : (
-            <>
-              <AppTextarea aria-label="내 답변" className="mt-3" value={draft} rows={8} autoResize maxRows={20} onChange={(event) => setDraft(event.target.value)} />
-              <div className="flex gap-2 mt-3">
-                <AppButton size="sm" loading={isSaving} disabled={!draft.trim()} onClick={save}>
-                  저장
-                </AppButton>
-                <AppButton size="sm" variant="ghost" color="gray" disabled={isSaving} onClick={() => setDraft(null)}>
-                  취소
-                </AppButton>
-              </div>
-            </>
+            <ActionBar>
+              <AppButton variant="outline" disabled={isSaving} onClick={() => setDraft(null)}>
+                취소
+              </AppButton>
+              <AppButton loading={isSaving} disabled={!draft.trim()} onClick={save}>
+                저장
+              </AppButton>
+            </ActionBar>
           )}
         </div>
       )}
