@@ -1,0 +1,85 @@
+import { useState } from "react";
+import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import { ActionBar } from "./ActionBar";
+import { AnswerTags } from "./AnswerTags";
+import { AnswerText } from "./AnswerText";
+
+interface AnswerPanelProps {
+  item: InterviewAnswer;
+  /** 고치는 중인 글. 다른 질문을 보고 와도 남도록 부모가 갖는다 */
+  draft: string | null;
+  onDraftChange: (draft: string | null) => void;
+  onSave: (answer: string) => Promise<void>;
+  /** 질문을 함께 보여준다. 줄을 펼친 자리라면 이미 보이니 끈다 */
+  showsQuestion?: boolean;
+  /** 넘기면 "봤어요"가 보인다 */
+  onReview?: () => void;
+}
+
+/** 답변 하나를 읽고 그 자리에서 고친다 */
+export function AnswerPanel({ item, draft, onDraftChange, onSave, showsQuestion = false, onReview }: AnswerPanelProps) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [showsPrevious, setShowsPrevious] = useState(false);
+  const isEditing = draft !== null;
+
+  const save = async () => {
+    if (draft === null) return;
+    setIsSaving(true);
+    try {
+      await onSave(draft);
+      onDraftChange(null);
+    } catch {
+      // 실패 안내는 화면이 띄운다. 적던 글은 그대로 둔다
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const editButton = !isEditing && (
+    <AppButton size={showsQuestion ? "md" : "sm"} variant="outline" className="shrink-0" onClick={() => onDraftChange(item.answer)}>
+      {item.answer ? "고치기" : "답변 적기"}
+    </AppButton>
+  );
+
+  return (
+    <>
+      {showsQuestion && (
+        <div className="flex items-start justify-between gap-4 mb-5">
+          <div className="min-w-0">
+            <h3 className="mb-2 text-xl font-bold leading-snug tracking-tight text-text">{item.question}</h3>
+            <AnswerTags item={item} />
+          </div>
+          {editButton}
+        </div>
+      )}
+      <AnswerText item={item} draft={draft} onDraftChange={onDraftChange} action={!showsQuestion && editButton} />
+      {isEditing ? (
+        <ActionBar>
+          <AppButton variant="outline" disabled={isSaving} onClick={() => onDraftChange(null)}>
+            취소
+          </AppButton>
+          <AppButton loading={isSaving} disabled={!draft.trim()} onClick={save}>
+            저장
+          </AppButton>
+        </ActionBar>
+      ) : (
+        <>
+          {item.previousAnswer && (
+            <div className="mt-4 text-sm leading-relaxed text-textSecondary">
+              <AppButton size="sm" variant="ghost" color="gray" className="-ml-3" aria-expanded={showsPrevious} onClick={() => setShowsPrevious((prev) => !prev)}>
+                {showsPrevious ? "예전 답변 접기" : "예전 답변 보기"}
+              </AppButton>
+              {showsPrevious && <p className="mt-1 whitespace-pre-line">{item.previousAnswer}</p>}
+            </div>
+          )}
+          {onReview && (
+            <ActionBar>
+              <AppButton onClick={onReview}>봤어요</AppButton>
+            </ActionBar>
+          )}
+        </>
+      )}
+    </>
+  );
+}

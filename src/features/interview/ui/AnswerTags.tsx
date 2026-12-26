@@ -1,0 +1,22 @@
+import type { ReactNode } from "react";
+import { parseDateKey } from "@/shared/lib/date";
+import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+
+function getStatus({ answer, practicedOn, result }: InterviewAnswer): string {
+  if (!answer) return "답변 없음";
+  if (!practicedOn) return "연습 전";
+  const { month, day } = parseDateKey(practicedOn);
+  return `${month}월 ${day}일 ${result === "fix" ? "고침" : "연습함"}`;
+}
+
+/** 분야, 핵심, 막힌 질문 표시와 연습 상태. children을 넘기면 상태 대신 보인다 */
+export function AnswerTags({ item, children }: { item: InterviewAnswer; children?: ReactNode }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-textSecondary">
+      <span className="px-2 py-0.5 font-semibold rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
+      {item.isCore && <span className="px-2 py-0.5 font-semibold rounded-sm bg-yellow-100 text-yellow-800">핵심</span>}
+      {item.isMissed && <span className="px-2 py-0.5 font-semibold rounded-sm bg-brand-soft text-brand-ink">막힌 질문</span>}
+      {children ?? getStatus(item)}
+    </span>
+  );
+}

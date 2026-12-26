@@ -4,9 +4,11 @@ import { AppSwitch } from "@/shared/ui/atoms/AppSwitch";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { cn } from "@/shared/lib/cn";
 import { useDebounce } from "@/shared/lib/useDebounce";
+import { useMediaQuery } from "@/shared/lib/useMediaQuery";
 import { ANSWER_CATEGORIES } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerCategory, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
 import { filterAnswers } from "../model/practice";
+import { AnswerBrowser } from "./AnswerBrowser";
 import { AnswerRow } from "./AnswerRow";
 
 interface AnswerListProps {
@@ -21,6 +23,7 @@ export function AnswerList({ answers, onSave }: AnswerListProps) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<AnswerCategory | null>(null);
   const [isEmptyOnly, setIsEmptyOnly] = useState(false);
+  const isWide = useMediaQuery("(min-width: 1024px)");
   const keyword = useDebounce(search, 300);
   const visible = filterAnswers(answers, { keyword, category, isEmptyOnly });
 
@@ -51,10 +54,12 @@ export function AnswerList({ answers, onSave }: AnswerListProps) {
       </p>
       {visible.length === 0 ? (
         <p className="py-12 text-center text-sm text-textSecondary">조건에 맞는 질문이 없어요.</p>
+      ) : isWide ? (
+        <AnswerBrowser items={visible} onSave={onSave} />
       ) : (
         <ul className="mt-2 overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
           {visible.map((item) => (
-            <AnswerRow key={item.id} item={item} isWide onSave={(answer) => onSave(item, answer)} />
+            <AnswerRow key={item.id} item={item} onSave={(answer) => onSave(item, answer)} />
           ))}
         </ul>
       )}
