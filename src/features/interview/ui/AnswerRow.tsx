@@ -11,6 +11,8 @@ interface AnswerRowProps {
   item: InterviewAnswer;
   /** 처음부터 펼쳐 둔다 */
   defaultOpen?: boolean;
+  /** 줄이 화면 전체 폭을 쓰는지 */
+  isWide?: boolean;
   onSave: (answer: string) => Promise<void>;
   /** 이번 주에 읽었는지. 넘기면 "봤어요"가 보인다 */
   isReviewed?: boolean;
@@ -25,7 +27,7 @@ function getStatus({ answer, practicedOn, result }: InterviewAnswer): string {
 }
 
 /** 질문 한 줄. 누르면 답변이 펼쳐지고 그 자리에서 고친다 */
-export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = false, onReview }: AnswerRowProps) {
+export function AnswerRow({ item, defaultOpen = false, isWide = false, onSave, isReviewed = false, onReview }: AnswerRowProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [draft, setDraft] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -62,9 +64,9 @@ export function AnswerRow({ item, defaultOpen = false, onSave, isReviewed = fals
       </button>
       {isOpen && (
         <div className="px-4 sm:px-5 pt-1 pb-5">
-          <AnswerText item={item} draft={draft} onDraftChange={setDraft} />
+          <AnswerText item={item} draft={draft} onDraftChange={setDraft} isWide={isWide} />
           {showsPrevious && item.previousAnswer && draft === null && (
-            <div className="max-w-[720px] mt-4 px-4 py-3 text-sm leading-relaxed rounded-md bg-gray-100 text-textSecondary">
+            <div className="mt-4 px-4 py-3 text-sm leading-relaxed rounded-md bg-gray-100 text-textSecondary">
               <p className="font-semibold">예전 답변</p>
               <p className="whitespace-pre-line">{item.previousAnswer}</p>
             </div>

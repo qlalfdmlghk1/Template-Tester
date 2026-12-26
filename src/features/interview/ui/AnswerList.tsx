@@ -54,7 +54,7 @@ export function AnswerList({ answers, onSave }: AnswerListProps) {
       ) : (
         <ul className="mt-2 overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
           {visible.map((item) => (
-            <AnswerRow key={item.id} item={item} onSave={(answer) => onSave(item, answer)} />
+            <AnswerRow key={item.id} item={item} isWide onSave={(answer) => onSave(item, answer)} />
           ))}
         </ul>
       )}
