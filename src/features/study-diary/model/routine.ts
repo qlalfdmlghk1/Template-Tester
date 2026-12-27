@@ -33,22 +33,51 @@ function isFriday(dateKey: string): boolean {
   return getWeekday(dateKey) === 5;
 }
 
+/** 밤 12시에 마무리하기 시작해 이때까지는 끝낸다 (0시부터 센 분) */
+const DEADLINE = 24 * 60 + 30;
+/** 집에 와서 씻고 쉬는 시간 */
+const SETTLE_MINUTES = 30;
+/** 이보다 짧으면 쉬는 날로 본다 */
+const MIN_PLANS_MINUTES = 10;
+/** 코테 한 문제를 풀 수 있는 시간 */
+const MIN_PROBLEM_MINUTES = 30;
+export const DEFAULT_HOME_AT = 23 * 60;
+
+const toTime = (dateKey: string, minutes: number) => Date.parse(`${dateKey}T00:00:00+09:00`) + minutes * MINUTE_MS;
+
+/** 약속이 있는 날 집에 와서 공부할 수 있는 시간 */
+export function getMinutesAfterHome(homeAt: number): number {
+  return Math.max(0, DEADLINE - homeAt - SETTLE_MINUTES);
+}
+
+/** 약속이 있는 날 집에 오는 시각. 약속이 없으면 null */
+export function getHomeAt(dateKey: string, days: DayMap): number | null {
+  const day = days.get(dateKey);
+  return day?.availability === "plans" && !day.isRested ? (day.homeAt ?? DEFAULT_HOME_AT) : null;
+}
+
 /** 고르지 않은 날은 보통, 스터디가 있는 수요일은 가볍게 */
 export function getAvailability(dateKey: string, days: DayMap): DayAvailability {
   const day = days.get(dateKey);
   if (day?.isRested) return "off";
+  const homeAt = getHomeAt(dateKey, days);
+  if (homeAt !== null) return getMinutesAfterHome(homeAt) < MIN_PLANS_MINUTES ? "off" : "plans";
   return day?.availability ?? (getWeekday(dateKey) === 3 ? "light" : "ok");
 }
 
-/** 평일의 시작·종료 시각 — 밤 12시에 끝난다. 보통 1시간, 가벼운 날 30분, 채울 날이 있는 금요일 2시간. 주말은 자유라 null */
-export function getStudyHours(dateKey: string, availability: DayAvailability, hasFill = true): { startsAt: number; endsAt: number } | null {
+/** 시작할 시각과 늦어도 끝낼 시각. 보통 1시간, 가벼운 날 30분, 채울 날이 있는 금요일 2시간. 약속이 없는 주말은 자유라 null */
+export function getStudyHours(dateKey: string, availability: DayAvailability, hasFill = true, homeAt: number | null = null): { startsAt: number; endsAt: number } | null {
+  const endsAt = toTime(dateKey, DEADLINE);
+  if (availability === "plans") {
+    const readyAt = (homeAt ?? DEFAULT_HOME_AT) + SETTLE_MINUTES;
+    return { startsAt: toTime(dateKey, isWeekend(dateKey) ? readyAt : Math.max(readyAt, 23 * 60)), endsAt };
+  }
   if (isWeekend(dateKey)) return null;
-  const endsAt = Date.parse(`${dateKey}T23:59:59.999+09:00`) + 1;
   const hours = availability === "light" ? 0.5 : isFriday(dateKey) && hasFill ? 2 : 1;
-  return { startsAt: endsAt - hours * HOUR_MS, endsAt };
+  return { startsAt: toTime(dateKey, (24 - hours) * 60), endsAt };
 }
 
-/** 지금 시작하면 끝낼 시각. 밤 12시를 넘기지 않되, 너무 늦었으면 30분만 한다 */
+/** 지금 시작하면 끝낼 시각. 밤 12시 30분을 넘기지 않되, 너무 늦었으면 30분만 한다 */
 export function getSessionEnd(dateKey: string, availability: DayAvailability, minutes: number, now: number): number {
   const end = now + minutes * MINUTE_MS;
   const hours = getStudyHours(dateKey, availability);
@@ -146,7 +175,7 @@ export interface Fill {
 export function getFill(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string, remaining: TaskKind[]): Fill | null {
   if (!isFriday(todayKey) || !hasFillSlot(todayKey, days)) return null;
   const missed = getMissedDates(week, days, filledDates, todayKey);
-  const normal = missed.find((dateKey) => getAvailability(dateKey, days) === "ok");
+  const normal = missed.find((dateKey) => ["ok", "plans"].includes(getAvailability(dateKey, days)));
   if (normal) return { kind: remaining[0] ?? "new", makeupFor: normal };
   return missed[0] ? { kind: "cs", makeupFor: missed[0] } : null;
 }
@@ -282,6 +311,9 @@ function getInterviewSteps(source: TaskSource, count: number, minutes = 30): Stu
 
 const isCoding = (kind: TaskKind) => kind === "new" || kind === "retry";
 
+/** 평소에는 조금 넘는 문제도 풀지만, 시간이 짧은 날에는 그 안에 끝나는 문제만 고른다 */
+const getMaxEach = (minutes: number) => (minutes >= 40 ? WEEKDAY_MAX_MINUTES : minutes);
+
 const RETRY_LABEL = "코테 오답 풀기";
 /** 오답을 다시 풀 때 한 번에 권하는 수 */
 const RETRY_COUNT = 3;
@@ -290,7 +322,7 @@ const RETRY_COUNT = 3;
 function getCodingTask(kind: TaskKind, { line, wrong }: CodingState, minutes = 40): Task | null {
   const task = { kind, detail: null, target: null, path: CODETREE_URL };
   if (kind === "retry" && wrong.length > 0) return { ...task, label: RETRY_LABEL, problems: wrong.slice(-RETRY_COUNT), isUnsolved: true };
-  const problems = pickProblems(line, minutes, WEEKDAY_MAX_MINUTES);
+  const problems = pickProblems(line, minutes, getMaxEach(minutes));
   return problems.length > 0 ? { ...task, label: `${problems[0].topic} 풀기`, problems } : null;
 }
 
@@ -415,8 +447,13 @@ export function getLightBlock(dateKey: string, source: TaskSource): StudyBlock {
 const CODING_TEST = "코테: ";
 const SATURDAY_MINUTES = 90;
 
+/** 시간 안에 못 끝낼 문제는 빼고 고른다 */
+function pickSaturdayProblems(line: PlannedProblem[], minutes: number): PlannedProblem[] {
+  return pickProblems(line.filter((problem) => problem.minutes <= minutes), minutes);
+}
+
 /** 토요일은 코테, 일요일은 CS 필기와 면접. AICE 시험 전까지 모델링을 조금씩 섞는다 */
-export function getWeekendBlock(dateKey: string, source: TaskSource): StudyBlock {
+export function getWeekendBlock(dateKey: string, source: TaskSource, codingMinutes = SATURDAY_MINUTES): StudyBlock {
   const block = (title: string, steps: [string, number, (string | null)?][]): StudyBlock => ({
     kind: "weekend",
     title,
@@ -435,7 +472,7 @@ export function getWeekendBlock(dateKey: string, source: TaskSource): StudyBlock
   const practice = hasAnswers ? getInterviewSteps(source, WEEKEND_ANSWERS, ANSWER_MINUTES) : [];
   if (getWeekday(dateKey) === 6) {
     const saturday = block(hasAnswers ? "코테와 면접 연습하기" : "시간 재고 코테 풀기", [["코테 2문제 풀기", hasAice ? 90 : 120], ...aice]);
-    const problems = pickProblems(source.coding?.line ?? [], SATURDAY_MINUTES).map(({ title, minutes, url }): StudyStep => ({ label: `${CODING_TEST}${title}`, minutes, path: url }));
+    const problems = pickSaturdayProblems(source.coding?.line ?? [], codingMinutes).map(({ title, minutes, url }): StudyStep => ({ label: `${CODING_TEST}${title}`, minutes, path: url }));
     if (problems[0]) problems[0].guide = ["힌트를 보지 않고 시간을 재며 풀기"];
     return { ...saturday, steps: [...(problems.length > 0 ? problems : [saturday.steps[0]]), ...practice, ...saturday.steps.slice(1)] };
   }
@@ -455,6 +492,29 @@ export function getWeekendBlock(dateKey: string, source: TaskSource): StudyBlock
   return { ...sunday, steps: [written, ...retry, ...(hasAnswers ? practice : getInterviewSteps(source, hasAice ? 1 : 2)), ...sunday.steps.slice(1)] };
 }
 
+/** 약속이 있는 날, 집에 온 뒤 남는 시간에 맞춘 공부 */
+export function getPlansBlock(dateKey: string, minutes: number, kind: TaskKind, source: TaskSource): StudyBlock {
+  if (isWeekend(dateKey)) {
+    const block = getWeekendBlock(dateKey, source, Math.min(minutes, SATURDAY_MINUTES));
+    let left = minutes;
+    const steps = block.steps.filter((step) => {
+      if (step.minutes > left) return false;
+      left -= step.minutes;
+      return true;
+    });
+    if (steps.length > 0) return { ...block, steps };
+  } else if (minutes >= 60) {
+    return getTaskBlock(kind, source);
+  } else if (minutes >= MIN_PROBLEM_MINUTES) {
+    const task = getTask(kind, source, minutes);
+    const block = getTaskBlock(kind, source);
+    return { ...block, title: task.label, steps: task.problems ? getCodingSteps(task, minutes) : fitSteps(block.steps, minutes) };
+  }
+  const recall = getRecallStep(source, null);
+  const steps = minutes >= 20 ? [recall, { label: "풀었던 코테 하나 훑어보기", minutes: minutes - 10, path: null }] : [recall];
+  return { kind: "light", title: "잠들기 전에 조금만 해요", detail: null, target: null, steps };
+}
+
 export function getTotalMinutes(steps: StudyStep[]): number {
   return steps.reduce((sum, step) => sum + step.minutes, 0);
 }
@@ -465,6 +525,11 @@ export function fitSteps(steps: StudyStep[], minutes: number): StudyStep[] {
   const excess = Math.max(0, getTotalMinutes(kept) - minutes);
   const longest = kept.reduce((best, step, index) => (step.minutes > kept[best].minutes ? index : best), 0);
   return kept.map((step, index) => (index === longest ? { ...step, minutes: step.minutes - excess } : step));
+}
+
+/** 밤 12시가 지나 마무리할 때인지 */
+export function isWrapUpTime(dateKey: string, now: number): boolean {
+  return now >= toTime(dateKey, 24 * 60);
 }
 
 /** 잘 시간(새벽 1시)이 지났는지. 주말은 시간을 정하지 않아 새벽이 되어도 같은 기준을 쓴다 */
@@ -554,11 +619,15 @@ export function scheduleCoding({ days, finishedDates, todayKey, now, remaining, 
     const dateKey = addDaysToDateKey(todayKey, offset);
     const weekday = getWeekday(dateKey);
     if (weekday === 1 && offset > 0) queue = [...getPlan(dateKey, dayList)];
-    if (weekday === 0 || finishedDates.has(dateKey) || getAvailability(dateKey, days) !== "ok" || isAiceFocus(dateKey) || isBedtime(dateKey, now)) continue;
+    if (weekday === 0 || finishedDates.has(dateKey) || !["ok", "plans"].includes(getAvailability(dateKey, days)) || isAiceFocus(dateKey) || isBedtime(dateKey, now)) continue;
+    const homeAt = getHomeAt(dateKey, days);
+    const free = homeAt === null ? Infinity : getMinutesAfterHome(homeAt);
+    if (free < MIN_PROBLEM_MINUTES) continue;
 
     const kind = weekday === 6 ? null : (queue.shift() ?? "new");
     if (kind && (!isCoding(kind) || (kind === "retry" && coding.wrong.length > 0))) continue;
-    const picked = kind ? pickProblems(line, 40, WEEKDAY_MAX_MINUTES) : pickProblems(line, SATURDAY_MINUTES);
+    const minutes = free >= 60 ? 40 : free;
+    const picked = kind ? pickProblems(line, minutes, getMaxEach(minutes)) : pickSaturdayProblems(line, Math.min(free, SATURDAY_MINUTES));
     byDate.set(dateKey, picked);
     line = line.filter((problem) => !picked.includes(problem));
     if (line.length === 0) finishOn = dateKey;
@@ -628,14 +697,20 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     if (availability === "off") return { ...past, status: "off", tasks: [] };
     if (dateKey < todayKey || (dateKey === todayKey && isBedtime(dateKey, now))) return { ...past, status: "missed", tasks: [] };
 
-    const hours = getStudyHours(dateKey, availability, canFill);
-    const time = hours ? `${formatClock(hours.startsAt)}~12시` : "편한 시간에";
+    const homeAt = getHomeAt(dateKey, days);
+    const free = homeAt === null ? Infinity : getMinutesAfterHome(homeAt);
+    const hours = getStudyHours(dateKey, availability, canFill, homeAt);
+    const time = hours ? `${formatClock(hours.startsAt)}~12시 30분` : "편한 시간에";
+    if (!isWeekend(dateKey) && free < MIN_PROBLEM_MINUTES) {
+      const { steps } = getPlansBlock(dateKey, free, "new", taskSource);
+      return { dateKey, isLight, status: "planned", tasks: steps.map(({ label, minutes }) => ({ area: null, tag: "약속", label, minutes })), time };
+    }
     if (isLight) {
       const task: DayPlanTask = isAiceFocus(dateKey) ? { area: "aice", label: "모델링 연습하기", minutes: 30 } : { area: null, tag: "가볍게", label: "가볍게 복습하기", detail: `${taskSource.answers?.length ? "면접 답변" : "CS 오답"} 10분, 풀었던 코테 20분`, minutes: 30 };
       return { dateKey, isLight, status: "planned", tasks: [task], time };
     }
-    if (!hours) {
-      const { steps } = getWeekendBlock(dateKey, daySource);
+    if (isWeekend(dateKey)) {
+      const { steps } = homeAt === null ? getWeekendBlock(dateKey, daySource) : getPlansBlock(dateKey, free, "new", daySource);
       const problems = steps.filter(({ label }) => label.startsWith(CODING_TEST)).map(({ label, minutes, path }) => ({ title: label.slice(CODING_TEST.length), minutes, url: path ?? CODETREE_URL }));
       const coding: DayPlanTask[] = problems.length > 0 ? [{ area: "coding", label: "시간 재고 풀기", problems, minutes: getTotalMinutes(steps.slice(0, problems.length)) }] : [];
       const others = steps.slice(problems.length).map(({ label, minutes }): DayPlanTask => {
@@ -649,12 +724,12 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     }
 
     const kind = queue.shift() ?? "new";
-    const coding = daySource.coding && isCoding(kind) ? getCodingTask(kind, daySource.coding) : null;
+    const coding = daySource.coding && isCoding(kind) ? getCodingTask(kind, daySource.coding, free >= 60 ? 40 : free) : null;
     // 그날까지 오답이 생길 수 있으니 미리 다음 문제로 바꾸지 않는다
     const isRetryAhead = kind === "retry" && dateKey > todayKey;
     const detail = coding?.isUnsolved ? UNSOLVED_TEXT : coding && isRetryAhead ? "오답이 없으면" : undefined;
     const label = coding && !isRetryAhead ? coding.label : TASK_LABELS[kind];
-    const tasks: DayPlanTask[] = [{ area: TASK_AREAS[kind], label, minutes: 60, ...(detail && { detail }), ...(coding?.problems && { problems: coding.problems }) }];
+    const tasks: DayPlanTask[] = [{ area: TASK_AREAS[kind], label, minutes: Math.min(60, free), ...(detail && { detail }), ...(coding?.problems && { problems: coding.problems }) }];
     if (canFill && isFriday(dateKey)) tasks.push({ area: null, tag: "채우기", label: "못 한 날 채우기", minutes: 60 });
     return { dateKey, isLight, status: "planned", tasks, time };
   });

@@ -4,8 +4,8 @@ export interface StudyTodo {
   done: boolean;
 }
 
-/** 그날 얼마나 할지 — 보통 / 가볍게(수요일·약속 있는 날) / 쉬기 */
-export type DayAvailability = "ok" | "light" | "off";
+/** 그날 얼마나 할지 — 보통 / 약속(집에 온 뒤 남는 만큼) / 가볍게(수요일·피곤한 날) / 쉬기 */
+export type DayAvailability = "ok" | "plans" | "light" | "off";
 
 /** 평일에 고를 수 있는 공부 — 틀린 코테 다시 풀기 / CS 오답 / 1분 설명 / 새 코테 */
 export const TASK_KINDS = ["retry", "cs", "explain", "new"] as const;
@@ -59,6 +59,8 @@ export interface StudyDay {
   csReviewed: number;
   /** 고르지 않았으면 null (요일 기본값을 따른다) */
   availability: DayAvailability | null;
+  /** 약속이 있는 날 집에 오는 시각. 0시부터 센 분 (밤 11시 = 1380) */
+  homeAt: number | null;
   /** 당일에 보통 날을 가벼운 날로 바꿨는지 (한 주에 한 번) */
   isLightened: boolean;
   /** 예전에 있던 "오늘은 쉬기"를 눌렀는지 */
@@ -76,5 +78,5 @@ export interface StudyDay {
 export type StudyDayPatch = Partial<Omit<StudyDay, "dateKey" | "csReviewed">>;
 
 export function createStudyDay(dateKey: string): StudyDay {
-  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [] };
+  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, homeAt: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [] };
 }

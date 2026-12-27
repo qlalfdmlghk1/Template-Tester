@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, isWeekend, toggleStep } from "../model/routine";
+import { DEFAULT_HOME_AT, checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, isWeekend, isWrapUpTime, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
 import { Hero } from "./Hero";
+import { HomeTimePicker } from "./HomeTimePicker";
 import { StepList } from "./StepList";
 
 const MINUTE_MS = 60 * 1000;
@@ -13,6 +14,8 @@ interface TodayPlanProps {
   now: number;
   day: StudyDay | undefined;
   availability: DayAvailability;
+  /** 약속이 있는 날 집에 오는 시각. 약속이 없으면 null */
+  homeAt: number | null;
   /** 주말이나 가벼운 날처럼 정해진 공부. 보통 날은 null */
   fixedBlock: StudyBlock | null;
   /** 보통 날에 고를 수 있는 공부 */
@@ -25,14 +28,14 @@ interface TodayPlanProps {
   weekMessage: string;
   /** 코드트리에서 혼자 풀어 제출한 문제 */
   solvedUrls: ReadonlySet<string>;
-  onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested" | "availability" | "isLightened">>) => void;
+  onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested" | "availability" | "homeAt" | "isLightened">>) => void;
 }
 
 const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md bg-white text-primary";
 const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
-export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, solvedUrls, onChange }: TodayPlanProps) {
+export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, solvedUrls, onChange }: TodayPlanProps) {
   const [pickedKind, setPickedKind] = useState<StudyBlock["kind"] | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [wantsMore, setWantsMore] = useState(false);
@@ -53,7 +56,7 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
     return (
       <Hero
         mood="focus"
-        eyebrow={`${formatClock(running.endsAt)}에 끝나요`}
+        eyebrow={isWrapUpTime(todayKey, now) ? `이제 마무리해요, ${formatClock(running.endsAt)}에 끝나요` : `${formatClock(running.endsAt)}에 끝나요`}
         title={`${Math.ceil((running.endsAt - now) / MINUTE_MS)}분 남았어요`}
         detail={running.steps.length > 0 ? `${running.label}, ${running.steps.length}개 중 ${doneCount}개 했어요` : running.label}
         steps={running.steps.length > 0 && <StepList steps={running.steps} isRunning onToggle={(index) => toggle(running, index)} />}
@@ -75,8 +78,16 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
     );
   }
 
-  const hours = getStudyHours(todayKey, availability, Boolean(fill));
+  const hours = getStudyHours(todayKey, availability, Boolean(fill), homeAt);
   // 정한 시간이 지났으면 금요일이라도 더 권하지 않는다
+  const homePicker = homeAt !== null && !isStudied && (
+    <div className="flex flex-wrap items-center gap-2 basis-full mt-1 p-3 rounded-md bg-surface">
+      <HomeTimePicker value={homeAt} isWeekend={isWeekend(todayKey)} onChange={(next) => onChange({ availability: "plans", homeAt: next })} />
+      <button type="button" className="min-h-[44px] text-sm font-semibold text-primary" onClick={() => onChange({ availability: null, homeAt: null })}>
+        약속이 없어졌어요
+      </button>
+    </div>
+  );
   const nextFill = hours && now < hours.endsAt ? fill : null;
   const isFilling = isStudied && !wantsMore && nextFill !== null && !skipsFill;
 
@@ -102,6 +113,7 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
         <button type="button" className={mainButton} onClick={() => setWantsMore(true)}>
           그래도 공부하기
         </button>
+        {homePicker}
       </Hero>
     );
   }
@@ -148,7 +160,7 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
       mood="ready"
       eyebrow={
         hours && now < hours.startsAt && !isStudied
-          ? `${formatClock(hours.startsAt)} 시작, ${formatClock(hours.endsAt)}에 끝나요`
+          ? `${formatClock(hours.startsAt)} 시작, 늦어도 ${formatClock(hours.endsAt)}까지`
           : `지금 시작하면 ${formatClock(endsAt)}에 끝나요`
       }
       title={block.title}
@@ -168,6 +180,11 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
           오늘은 가볍게
         </button>
       )}
+      {!isStudied && homeAt === null && !isBedtime(todayKey, now) && (
+        <button type="button" className={subButton} onClick={() => onChange({ availability: "plans", homeAt: DEFAULT_HOME_AT, isLightened: false })}>
+          약속 있어요
+        </button>
+      )}
       {isWeekend(todayKey) && !isStudied && !isBedtime(todayKey, now) && availability !== "off" && (
         <button type="button" className={subButton} onClick={() => onChange({ availability: "off", isLightened: false })}>
           오늘은 쉬기
@@ -183,6 +200,7 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
           다른 것 하기
         </button>
       )}
+      {homePicker}
       {isPicking && canPick && (
         <ul className="basis-full mt-1 px-4 py-1 rounded-md bg-hero-soft list-none">
           {options.map((option) => (

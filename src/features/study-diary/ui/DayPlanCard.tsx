@@ -1,10 +1,10 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
-import { formatMinutes } from "../model/routine";
-import type { DayAvailability } from "@/entities/study-day/model/study-day.type";
+import { formatMinutes, isWeekend } from "../model/routine";
 import type { DayPlan } from "../model/routine";
-import { AvailabilityPicker } from "./AvailabilityPicker";
+import { DayChoicePicker } from "./DayChoicePicker";
+import type { DayChoice } from "./DayChoicePicker";
 import { Hero } from "./Hero";
 import type { HeroTone } from "./Hero";
 import { ProblemList } from "./ProblemList";
@@ -14,9 +14,9 @@ import type { MascotMood } from "./Mascot";
 interface DayPlanCardProps {
   plan: DayPlan;
   solvedUrls?: ReadonlySet<string>;
-  availability: DayAvailability;
+  choice: DayChoice;
   /** 아직 오지 않은 날에만 넘긴다 */
-  onChangeAvailability?: (value: DayAvailability) => void;
+  onChangeChoice?: (value: DayChoice) => void;
   onBackToToday: () => void;
 }
 
@@ -48,7 +48,7 @@ function getView({ dateKey, status, isLight, tasks, time }: DayPlan): DayView {
 }
 
 /** 오늘이 아닌 날의 카드. 했는지, 쉬었는지, 앞으로 할 날인지를 색과 표정으로 구분한다 */
-export function DayPlanCard({ plan, solvedUrls, availability, onChangeAvailability, onBackToToday }: DayPlanCardProps) {
+export function DayPlanCard({ plan, solvedUrls, choice, onChangeChoice, onBackToToday }: DayPlanCardProps) {
   const view = getView(plan);
   const isDone = plan.status === "done";
 
@@ -92,9 +92,9 @@ export function DayPlanCard({ plan, solvedUrls, availability, onChangeAvailabili
       >
         오늘 보기
       </button>
-      {onChangeAvailability && (
-        <div role="group" aria-label="이날을 어떻게 보낼까요?" className="w-full sm:w-auto sm:ml-auto">
-          <AvailabilityPicker value={availability} onChange={onChangeAvailability} />
+      {onChangeChoice && (
+        <div role="group" aria-label="이날을 어떻게 보낼까요?" className="flex flex-col w-full sm:w-auto sm:ml-auto gap-3">
+          <DayChoicePicker value={choice} isWeekend={isWeekend(plan.dateKey)} onChange={onChangeChoice} />
         </div>
       )}
     </Hero>

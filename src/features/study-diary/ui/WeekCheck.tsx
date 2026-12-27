@@ -3,9 +3,10 @@ import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { TASK_KINDS } from "@/entities/study-day/model/study-day.type";
-import type { DayAvailability, TaskKind } from "@/entities/study-day/model/study-day.type";
-import { TASK_LABELS, arrangePlan } from "../model/routine";
-import { AvailabilityPicker } from "./AvailabilityPicker";
+import type { TaskKind } from "@/entities/study-day/model/study-day.type";
+import { DEFAULT_HOME_AT, TASK_LABELS, arrangePlan, getMinutesAfterHome, isWeekend } from "../model/routine";
+import { DayChoicePicker } from "./DayChoicePicker";
+import type { DayChoice } from "./DayChoicePicker";
 
 /** 평일이 5일이라 그보다 많이 고르지 않는다 */
 const MAX_TASKS = 5;
@@ -14,11 +15,11 @@ interface WeekCheckProps {
   title: string;
   /** 월요일부터 일요일까지 */
   week: string[];
-  initial: Record<string, DayAvailability>;
+  initial: Record<string, DayChoice>;
   initialPlan: TaskKind[];
   /** 이 날까지는 바꿀 수 없다 */
   lockedUntil: string | null;
-  onSave: (next: Record<string, DayAvailability>, plan: TaskKind[]) => void;
+  onSave: (next: Record<string, DayChoice>, plan: TaskKind[]) => void;
   onClose?: () => void;
 }
 
@@ -33,7 +34,10 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
   const changeCount = (kind: TaskKind, amount: number) => setTaskCounts((prev) => ({ ...prev, [kind]: prev[kind] + amount }));
   const stepButton = "flex items-center justify-center w-11 h-11 rounded-md text-xl text-text hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-transparent";
 
-  const goal = week.filter((dateKey) => choices[dateKey] !== "off").length;
+  const goal = week.filter((dateKey) => {
+    const { availability, homeAt } = choices[dateKey];
+    return availability === "plans" ? getMinutesAfterHome(homeAt ?? DEFAULT_HOME_AT) >= 10 : availability !== "off";
+  }).length;
 
   return (
     <section aria-label="한 주 정하기" className="p-5 bg-surface rounded-lg shadow-card">
@@ -41,17 +45,18 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
       <p className="mt-1 text-sm text-textSecondary">바꿀 게 없으면 그대로 저장하면 돼요.</p>
 
       <h3 className="mt-5 text-base font-bold text-text">하루를 어떻게 보낼까요?</h3>
-      <p className="mt-0.5 mb-1 text-sm text-textSecondary">약속이 있으면 10~30분만 하는 ‘가볍게’나 ‘쉬기’로 바꿔 두세요.</p>
+      <p className="mt-0.5 mb-1 text-sm text-textSecondary">약속이 있으면 집에 오는 시간을 골라요. 할 수 있는 만큼만 짜 드려요.</p>
 
       <div className="flex flex-col divide-y divide-border">
         {week.map((dateKey) => {
           const label = `${WEEKDAY_LABELS[getWeekday(dateKey)]}요일`;
           return (
-            <div key={dateKey} role="group" aria-label={label} className="flex items-center justify-between gap-3 py-2">
+            <div key={dateKey} role="group" aria-label={label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2">
               <span className="text-base font-semibold text-text whitespace-nowrap">
                 {WEEKDAY_LABELS[getWeekday(dateKey)]} <span className="text-sm font-normal text-textSecondary">{parseDateKey(dateKey).day}일</span>
               </span>
-              <AvailabilityPicker
+              <DayChoicePicker
+                isWeekend={isWeekend(dateKey)}
                 value={choices[dateKey]}
                 disabled={lockedUntil !== null && dateKey <= lockedUntil}
                 onChange={(value) => setChoices((prev) => ({ ...prev, [dateKey]: value }))}

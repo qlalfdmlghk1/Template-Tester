@@ -3,6 +3,7 @@ import type { DayAvailability } from "@/entities/study-day/model/study-day.type"
 
 const OPTIONS: { value: DayAvailability; label: string }[] = [
   { value: "ok", label: "보통" },
+  { value: "plans", label: "약속" },
   { value: "light", label: "가볍게" },
   { value: "off", label: "쉬기" },
 ];
@@ -13,7 +14,7 @@ interface AvailabilityPickerProps {
   onChange: (value: DayAvailability) => void;
 }
 
-/** 하루를 보통·가볍게·쉬기 중에서 고른다 */
+/** 하루를 보통·약속·가볍게·쉬기 중에서 고른다 */
 export function AvailabilityPicker({ value, disabled = false, onChange }: AvailabilityPickerProps) {
   return (
     <div className="flex p-1 rounded-md bg-gray-100">
@@ -25,7 +26,7 @@ export function AvailabilityPicker({ value, disabled = false, onChange }: Availa
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "flex-1 min-w-[60px] min-h-[40px] px-2 text-sm font-semibold rounded-sm disabled:opacity-50",
+            "flex-1 min-w-[52px] min-h-[40px] px-1.5 text-sm font-semibold rounded-sm disabled:opacity-50",
             value === option.value ? "bg-surface text-primary shadow-card" : "text-textSecondary",
           )}
         >

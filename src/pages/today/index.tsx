@@ -14,9 +14,10 @@ import { getPracticeQuestions } from "@/entities/company/model/interview";
 import { useCompanies } from "@/entities/company/model/useCompanies";
 import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
 import { PLANNED_PROBLEMS, getCodingState, getSolvedUrls } from "@/features/study-diary/model/codingPlan";
+import type { DayChoice } from "@/features/study-diary/ui/DayChoicePicker";
 import { CodingProgress } from "@/features/study-diary/ui/CodingProgress";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
-import type { DayAvailability, StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
+import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getPracticeQueue, getReviewProgress } from "@/features/interview/model/practice";
@@ -27,7 +28,10 @@ import {
   getDoneKinds,
   getFill,
   getFillBlock,
+  getHomeAt,
   getLightBlock,
+  getMinutesAfterHome,
+  getPlansBlock,
   getMadeUpDates,
   getPlan,
   getRemainingKinds,
@@ -134,7 +138,13 @@ export default function Today() {
   const remaining = getRemainingKinds(plan, doneKinds);
   const availability = getAvailability(todayKey, daysByDate);
   const fill = getFill(thisWeek, daysByDate, filledDates, todayKey, remaining);
-  const fixedBlock = availability === "light" ? getLightBlock(todayKey, taskSource) : isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : null;
+  const homeAt = getHomeAt(todayKey, daysByDate);
+  const freeMinutes = homeAt === null ? Infinity : getMinutesAfterHome(homeAt);
+  const getChoice = (dateKey: string): DayChoice => {
+    const home = getHomeAt(dateKey, daysByDate);
+    return { availability: home === null ? getAvailability(dateKey, daysByDate) : "plans", homeAt: home };
+  };
+  const fixedBlock = availability === "plans" && (isWeekend(todayKey) || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource) : availability === "light" ? getLightBlock(todayKey, taskSource) : isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : null;
   const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line } });
   const schedule = getSchedule();
   const optional = coding.line.filter(({ isOptional }) => isOptional);
@@ -169,9 +179,9 @@ export default function Today() {
     }
   };
 
-  const saveWeek = (week: string[], choices: Record<string, DayAvailability>, nextPlan: TaskKind[]) => {
+  const saveWeek = (week: string[], choices: Record<string, DayChoice>, nextPlan: TaskKind[]) => {
     setEditingWeek(null);
-    week.forEach((dateKey, index) => save(dateKey, { availability: choices[dateKey], isRested: false, ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
+    week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
   const weekCheck = checkWeek && (
@@ -179,7 +189,7 @@ export default function Today() {
       key={checkWeek[0]}
       title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}는 어떻게 할까요?`}
       week={checkWeek}
-      initial={Object.fromEntries(checkWeek.map((dateKey) => [dateKey, getAvailability(dateKey, daysByDate)]))}
+      initial={Object.fromEntries(checkWeek.map((dateKey) => [dateKey, getChoice(dateKey)]))}
       // 이미 지난 날은 바꾸지 않는다. 오늘은 위에서 가벼운 날로 바꾼다
       lockedUntil={editingWeek ? todayKey : null}
       initialPlan={getPlan(checkWeek[0], days)}
@@ -293,6 +303,7 @@ export default function Today() {
                             now={now}
                             day={daysByDate.get(todayKey)}
                             availability={availability}
+                            homeAt={homeAt}
                             fixedBlock={fixedBlock}
                             // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
                             taskBlocks={(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const))
@@ -310,8 +321,8 @@ export default function Today() {
                           <DayPlanCard
                             plan={plan}
                             solvedUrls={solvedUrls}
-                            availability={getAvailability(plan.dateKey, daysByDate)}
-                            onChangeAvailability={plan.dateKey > todayKey ? (value) => save(plan.dateKey, { availability: value, isRested: false }) : undefined}
+                            choice={getChoice(plan.dateKey)}
+                            onChangeChoice={plan.dateKey > todayKey ? (value) => save(plan.dateKey, { ...value, isRested: false }) : undefined}
                             onBackToToday={() => setPicked(null)}
                           />
                         )}

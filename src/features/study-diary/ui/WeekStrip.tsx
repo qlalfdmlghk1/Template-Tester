@@ -33,8 +33,8 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
     const availability = getAvailability(dateKey);
     const isStudied = studied.has(dateKey);
     const isMadeUp = !isStudied && filledDates.has(dateKey);
-    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : null;
-    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : null;
+    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : null;
+    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : availability === "plans" ? "약속" : null;
     return { dateKey, isStudied, isMadeUp, isOff: state === "쉬는 날", state, caption, isPast: dateKey < todayKey };
   });
   const hasCaption = days.some((day) => day.caption);

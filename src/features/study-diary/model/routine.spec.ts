@@ -5,7 +5,7 @@ import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
 import { CODING_END, PLANNED_PROBLEMS, getCodingState, getSolvedUrls, pickProblems } from "./codingPlan";
 import type { CodingState } from "./codingPlan";
@@ -37,9 +37,9 @@ describe("이번 주 상태", () => {
     expect(getWeekMessage(result)).toBe(message);
   });
 
-  it("금요일 밤 12시가 지나면 더 채울 수 없다", () => {
-    expect(isFillOver(FRI, toMap([]), at(`${FRI}T23:59:00`))).toBe(false);
-    expect(isFillOver(FRI, toMap([]), at(`${SAT}T00:00:00`))).toBe(true);
+  it("금요일 밤 12시 30분이 지나면 더 채울 수 없다", () => {
+    expect(isFillOver(FRI, toMap([]), at(`${SAT}T00:29:00`))).toBe(false);
+    expect(isFillOver(FRI, toMap([]), at(`${SAT}T00:30:00`))).toBe(true);
     expect(isFillOver(THU, toMap([]), at(`${FRI}T00:30:00`))).toBe(false);
   });
   it("쉬기로 한 날에 공부했으면 채운 날로 센다", () => {
@@ -77,9 +77,10 @@ describe("가벼운 날과 금요일 채우기", () => {
 describe("끝낼 시간", () => {
   const end = (dateKey: string, now: string, minutes = 60) => formatClock(getSessionEnd(dateKey, getAvailability(dateKey, new Map()), minutes, at(now)));
 
-  it("평일은 밤 12시를 넘기지 않는다", () => {
+  it("평일은 밤 12시 30분을 넘기지 않는다", () => {
     expect(end(MON, `${MON}T23:00:00`)).toBe("밤 12시");
-    expect(end(MON, `${MON}T23:20:00`)).toBe("밤 12시");
+    expect(end(MON, `${MON}T23:20:00`)).toBe("밤 12시 20분");
+    expect(end(MON, `${MON}T23:50:00`)).toBe("밤 12시 30분");
     expect(end(FRI, `${FRI}T22:00:00`)).toBe("밤 11시");
     expect(end(SAT, `${SAT}T14:00:00`, 120)).toBe("오후 4시");
   });
@@ -287,6 +288,37 @@ describe("한 주에 할 공부 순서", () => {
     expect(arrange({ new: 2, retry: 2 })).toBe("new,retry,new,retry");
     expect(arrange({ retry: 2 })).toBe("retry,retry");
     expect(arrange({ new: 2, retry: 1, cs: 1 })).toBe("new,cs,retry,new");
+  });
+});
+
+describe("약속이 있는 날", () => {
+  const week = getWeek("2026-12-28");
+  const home = (hour: number, minute = 0) => hour * 60 + minute;
+  const plans = (dateKey: string, homeAt: number) => toMap([day(dateKey, { availability: "plans", homeAt })]);
+  const coding = getCodingState({ solvedUrls: new Set(), isKnown: true, checkedUrls: [], skippedUrls: new Set() });
+  const source = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: week[0], coding };
+  const labels = (dateKey: string, minutes: number) => getPlansBlock(dateKey, minutes, "new", source).steps.map(({ label }) => label);
+
+  it("집에 와서 30분 쉬고 밤 12시 30분까지 할 수 있다", () => {
+    expect([home(20), home(23), home(23, 30), home(24)].map(getMinutesAfterHome)).toEqual([240, 60, 30, 0]);
+    const start = (dateKey: string, homeAt: number) => formatClock(getStudyHours(dateKey, "plans", false, homeAt)!.startsAt);
+    expect([start(week[0], home(19)), start(week[0], home(23)), start(week[5], home(20))]).toEqual(["밤 11시", "밤 11시 30분", "저녁 8시 30분"]);
+  });
+  it("너무 늦으면 쉬는 날이고, 약속을 지우면 원래대로 돌아온다", () => {
+    expect(getAvailability(week[0], plans(week[0], home(23, 30)))).toBe("plans");
+    expect(getAvailability(week[0], plans(week[0], home(24)))).toBe("off");
+  });
+  it("남은 시간에 끝낼 수 있는 것만 준다", () => {
+    expect(getPlansBlock(week[0], 60, "new", source)).toEqual(getTaskBlock("new", source));
+    expect(labels(week[0], 30)).toEqual(["방향에 맞춰 이동", "같은 단원에서 이어서 풀기"]);
+    expect(getTotalMinutes(getPlansBlock(week[0], 30, "cs", source).steps)).toBe(30);
+    expect(labels(week[0], 10)).toHaveLength(1);
+    [30, 60, 100, 240].forEach((minutes) => week.slice(5).forEach((dateKey) => expect(getTotalMinutes(getPlansBlock(dateKey, minutes, "new", source).steps)).toBeLessThanOrEqual(minutes)));
+  });
+  it("그날 못 푼 문제는 다음 날로 밀린다", () => {
+    const next = (homeAt: number) =>
+      scheduleCoding({ days: plans(week[0], homeAt), finishedDates: new Set(), todayKey: week[0], now: at(`${week[0]}T12:00:00`), remaining: DEFAULT_PLAN, coding }).byDate.get(week[1])?.[0].title;
+    expect([next(home(20)), next(home(23, 30)), next(home(23, 50))]).toEqual(["격자 위의 편안한 상태", "되돌아오기 2", "방향에 맞춰 이동"]);
   });
 });
 
