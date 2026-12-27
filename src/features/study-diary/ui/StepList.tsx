@@ -15,6 +15,22 @@ interface StepListProps {
 const rowClass = "flex items-center gap-3 min-h-[48px] px-3 rounded-sm text-base";
 const boxClass = "flex items-center justify-center shrink-0 w-6 h-6 rounded-full border-2 border-hero-ink";
 
+const isExternal = (path: string) => path.startsWith("https://");
+
+/** 앱 안의 화면은 그대로, 코드트리는 새 탭으로 연다 */
+function OpenLink({ path, label, className }: { path: string; label: string; className: string }) {
+  const linkClass = cn("underline underline-offset-4", className);
+  return isExternal(path) ? (
+    <a href={path} target="_blank" rel="noreferrer" className={linkClass}>
+      {label}
+    </a>
+  ) : (
+    <Link to={path} className={linkClass}>
+      {label}
+    </Link>
+  );
+}
+
 /** 공부 한 번의 순서를 하나씩 체크한다. 오늘 할 일 카드 안에서만 쓴다 */
 export function StepList({ steps, onToggle, isRunning = false, next }: StepListProps) {
   const current = isRunning ? steps.findIndex((step) => !step.isDone) : -1;
@@ -41,20 +57,19 @@ export function StepList({ steps, onToggle, isRunning = false, next }: StepListP
                   <span className={cn("flex-1 min-w-0 py-2", isCurrent ? "font-bold" : "font-semibold", step.isDone && "font-normal line-through")}>{step.label}</span>
                   <span className="shrink-0 text-sm tabular-nums">{step.minutes}분</span>
                 </button>
-                {isRunning && step.path && !step.isDone && (
-                  <Link to={step.path} className="shrink-0 py-3 text-sm font-bold underline underline-offset-4">
-                    열기
-                  </Link>
-                )}
+                {step.path && !step.isDone && (isExternal(step.path) || isRunning) && <OpenLink path={step.path} label="열기" className="shrink-0 py-3 text-sm font-bold" />}
               </div>
               {step.guide && !step.isDone && (
                 <div className="pb-3 pl-12 pr-3 text-sm">
                   {step.hint && <p className="font-semibold">답에 넣을 것: {step.hint}</p>}
-                  <ol className="mt-1 pl-4 list-decimal">
+                  <ol className={cn("mt-1", step.guide.length > 1 && "pl-4 list-decimal")}>
                     {step.guide.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ol>
+                  {step.links?.map(({ label, path }) => (
+                    <OpenLink key={path} path={path} label={label} className="block w-fit mt-1 py-1 font-semibold" />
+                  ))}
                 </div>
               )}
             </li>

@@ -16,7 +16,7 @@ export type TaskKind = (typeof TASK_KINDS)[number];
 export interface StudyStep {
   label: string;
   minutes: number;
-  /** 바로 갈 화면. 없으면 null */
+  /** 바로 갈 화면이나 바깥 주소. 없으면 null */
   path: string | null;
   /** 체크했는지 */
   isDone?: boolean;
@@ -26,6 +26,8 @@ export interface StudyStep {
   hint?: string;
   /** 어떻게 하는지 차례로 */
   guide?: string[];
+  /** 대신 해도 되는 것 */
+  links?: { label: string; path: string }[];
 }
 
 /** 시작 버튼을 눌러 한 공부 한 번 */

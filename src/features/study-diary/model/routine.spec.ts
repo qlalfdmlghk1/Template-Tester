@@ -210,12 +210,12 @@ describe("주간 계획", () => {
 
   it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일도 하루 할 일만 한다", () => {
     expect(titles(MON, [], DEFAULT_PLAN).slice(0, 5)).toEqual([
-      "틀린 코테 다시 풀기", "새 코테 풀기", "오답 떠올리기", "틀린 코테 다시 풀기", "새 코테 풀기",
+      "새 코테 풀기", "새 코테 풀기", "가볍게 복습하기", "틀린 코테 다시 풀기", "새 코테 풀기",
     ]);
   });
   it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
     const days = [day(MON, { sessions: [session({ label: "토마토" })] }), day(THU, { availability: "off" })];
-    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "오답 떠올리기", "off", "새 코테 풀기, 못 한 날 채우기"]);
+    expect(titles(WED, [MON], ["new"], days).slice(0, 5)).toEqual(["토마토", "missed", "가볍게 복습하기", "off", "새 코테 풀기, 못 한 날 채우기"]);
   });
 });
 
@@ -275,5 +275,44 @@ describe("약속 체크와 월말", () => {
   it("끝낼 시간을 넘긴 날은 지킨 날에서 뺀다", () => {
     const days = [day(MON, { sessions: [session()] }), day(TUE, { sessions: [session({ endedAt: at(`${TUE}T01:00:00`) })] })];
     expect(getMonthReview(days, new Set([MON, TUE, "2026-11-30"]), FRI)).toEqual({ studiedDays: 2, startedDays: 2, onTimeDays: 1 });
+  });
+});
+
+describe("코드트리 계획", () => {
+  const monday = "2026-12-28";
+  const saturday = "2027-01-02";
+  const source = { plan: DEFAULT_PLAN, done: [] as TaskKind[], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday };
+  const labels = (block: { steps: { label: string }[] }) => block.steps.map(({ label }) => label);
+
+  it("그 주에 코테를 한 만큼 다음 문제를 주고, 남는 시간은 같은 단원을 이어서 푼다", () => {
+    expect(labels(getTaskBlock("new", source)).slice(1, -1)).toEqual(["방향에 맞춰 이동", "되돌아오기 2"]);
+    const second = getTaskBlock("new", { ...source, done: ["new", "cs"] });
+    expect(labels(second).slice(1, -1)).toEqual(["격자 위의 편안한 상태", "같은 단원에서 이어서 풀기"]);
+    expect(getTotalMinutes(second.steps)).toBe(60);
+  });
+  it("막힌 문제를 다시 푸는 날에는 대신 풀 문제를 함께 준다", () => {
+    const step = getTaskBlock("retry", { ...source, done: ["new", "new"] }).steps[1];
+    expect(step).toMatchObject({ label: "막힌 코테 다시 풀기", minutes: 40 });
+    expect(step.links?.map(({ label }) => label)).toEqual(["블럭쌓는 명령2 (12분)", "최대로 겹치는 구간 (15분)"]);
+    expect(getTaskBlock("retry", { ...source, monday: "2027-01-25", done: ["new", "new"] }).steps[1].links).toEqual([]);
+  });
+  it("토요일은 정한 문제를 시간 재고 풀고, 밀린 주에는 밀린 문제를 푼다", () => {
+    expect(labels(getWeekendBlock(saturday, source))).toEqual(["코테: 이동경로상에 있는 모든 숫자 더하기", "코테: 되돌아오기", "AICE 모델링 연습하기"]);
+    expect(labels(getWeekendBlock("2027-02-13", source))[0]).toBe("코테: 밀린 문제 풀기");
+  });
+  it("주간 계획에 날마다 풀 문제가 나오고, 다음 주는 처음부터 센다", () => {
+    const plans = (week: string[], done: TaskKind[], remaining: TaskKind[]) =>
+      getWeekPlan(week, { days: new Map(), studied: new Set(), filledDates: new Set(), todayKey: monday, now: Date.parse(`${monday}T12:00:00+09:00`), remaining, taskSource: { ...source, done } })
+        .flatMap(({ tasks }) => tasks.filter(({ area }) => area === "coding").map(({ problems }) => problems?.[0].title));
+    const week = Array.from({ length: 7 }, (_, index) => addDaysToDateKey(monday, index));
+    const next = week.map((dateKey) => addDaysToDateKey(dateKey, 7));
+    expect(plans(week, [], DEFAULT_PLAN)).toEqual(["방향에 맞춰 이동", "격자 위의 편안한 상태", "블럭쌓는 명령2", "빙빙 돌며 수로 직사각형 채우기", "이동경로상에 있는 모든 숫자 더하기"]);
+    expect(plans(next, ["new"], DEFAULT_PLAN)[0]).toBe("1×3 안의 최대 동전 수");
+  });
+  it("예전 기본 구성으로 저장한 주는 새 기본 구성으로 본다", () => {
+    const old: TaskKind[] = ["retry", "new", "retry", "new"];
+    const saved = (dateKey: string) => [{ ...createStudyDay(dateKey), plan: old }];
+    expect(getPlan("2027-01-04", saved(monday))).toEqual(DEFAULT_PLAN);
+    expect(getPlan("2027-01-04", saved("2027-01-04"))).toEqual(old);
   });
 });
