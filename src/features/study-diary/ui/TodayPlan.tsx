@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { DEFAULT_HOME_AT, checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, isWeekend, isWrapUpTime, toggleStep } from "../model/routine";
+import { DEFAULT_HOME_AT, checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isDayOff, isSessionDone, isWrapUpTime, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
 import { Hero } from "./Hero";
 import { HomeTimePicker } from "./HomeTimePicker";
@@ -82,7 +82,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
   // 정한 시간이 지났으면 금요일이라도 더 권하지 않는다
   const homePicker = homeAt !== null && !isStudied && (
     <div className="flex flex-wrap items-center gap-2 basis-full mt-1 p-3 rounded-md bg-surface">
-      <HomeTimePicker value={homeAt} isWeekend={isWeekend(todayKey)} onChange={(next) => onChange({ availability: "plans", homeAt: next })} />
+      <HomeTimePicker value={homeAt} isDayOff={isDayOff(todayKey)} onChange={(next) => onChange({ availability: "plans", homeAt: next })} />
       <button type="button" className="min-h-[44px] text-sm font-semibold text-primary" onClick={() => onChange({ availability: null, homeAt: null })}>
         약속이 없어졌어요
       </button>
@@ -185,7 +185,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
           약속 있어요
         </button>
       )}
-      {isWeekend(todayKey) && !isStudied && !isBedtime(todayKey, now) && availability !== "off" && (
+      {isDayOff(todayKey) && !isStudied && !isBedtime(todayKey, now) && availability !== "off" && (
         <button type="button" className={subButton} onClick={() => onChange({ availability: "off", isLightened: false })}>
           오늘은 쉬기
         </button>

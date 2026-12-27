@@ -47,6 +47,7 @@ import {
   getWeekendBlock,
   isFillOver,
   isSessionDone,
+  isDayOff,
   isWeekend,
 } from "@/features/study-diary/model/routine";
 import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
@@ -144,7 +145,7 @@ export default function Today() {
     const home = getHomeAt(dateKey, daysByDate);
     return { availability: home === null ? getAvailability(dateKey, daysByDate) : "plans", homeAt: home };
   };
-  const fixedBlock = availability === "plans" && (isWeekend(todayKey) || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource) : availability === "light" ? getLightBlock(todayKey, taskSource) : isWeekend(todayKey) ? getWeekendBlock(todayKey, taskSource) : null;
+  const fixedBlock = availability === "plans" && (isDayOff(todayKey) || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource) : availability === "light" ? getLightBlock(todayKey, taskSource) : isDayOff(todayKey) ? getWeekendBlock(todayKey, taskSource) : null;
   const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line } });
   const schedule = getSchedule();
   const optional = coding.line.filter(({ isOptional }) => isOptional);
@@ -359,7 +360,7 @@ export default function Today() {
                   </section>
                 )}
 
-                {isToday && !isWeekend(todayKey) && answers.length > 0 && (
+                {isToday && !isDayOff(todayKey) && answers.length > 0 && (
                   <section aria-label="이번 주 면접 질문" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">
                     <p className="min-w-0 text-base text-text">
 {interviewReview.isBehind ? "이동할 때 면접 질문 하나 보기" : "오늘 면접 질문은 다 봤어요"}{" "}

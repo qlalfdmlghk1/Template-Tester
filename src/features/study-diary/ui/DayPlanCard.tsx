@@ -1,7 +1,7 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
-import { formatMinutes, isWeekend } from "../model/routine";
+import { formatMinutes, isDayOff } from "../model/routine";
 import type { DayPlan } from "../model/routine";
 import { DayChoicePicker } from "./DayChoicePicker";
 import type { DayChoice } from "./DayChoicePicker";
@@ -94,7 +94,7 @@ export function DayPlanCard({ plan, solvedUrls, choice, onChangeChoice, onBackTo
       </button>
       {onChangeChoice && (
         <div role="group" aria-label="이날을 어떻게 보낼까요?" className="flex flex-col w-full sm:w-auto sm:ml-auto gap-3">
-          <DayChoicePicker value={choice} isWeekend={isWeekend(plan.dateKey)} onChange={onChangeChoice} />
+          <DayChoicePicker value={choice} isDayOff={isDayOff(plan.dateKey)} onChange={onChangeChoice} />
         </div>
       )}
     </Hero>

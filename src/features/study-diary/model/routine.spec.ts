@@ -1,11 +1,11 @@
-import { addDaysToDateKey, getWeekday } from "@/shared/lib/date";
+import { addDaysToDateKey } from "@/shared/lib/date";
 import { describe, it, expect } from "vitest";
 import { getWeek } from "@/shared/lib/date";
 import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isDayOff, isFillOver, toggleStep,
 } from "./routine";
 import { CODING_END, PLANNED_PROBLEMS, getCodingState, getSolvedUrls, pickProblems } from "./codingPlan";
 import type { CodingState } from "./codingPlan";
@@ -291,6 +291,21 @@ describe("한 주에 할 공부 순서", () => {
   });
 });
 
+describe("공휴일", () => {
+  const NEW_YEAR = "2027-01-01";
+  it("평일이어도 시간을 정하지 않고 토요일처럼 공부한다", () => {
+    expect(getStudyHours(NEW_YEAR, "ok")).toBeNull();
+    const source = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: "2026-12-28" };
+    expect(getWeekendBlock(NEW_YEAR, source)).toEqual(getWeekendBlock("2027-01-02", source));
+    expect(getAvailability("2027-05-05", new Map())).toBe("ok");
+  });
+  it("휴일인 금요일에는 못 한 날을 채우지 않는다", () => {
+    const week = getWeek(NEW_YEAR);
+    expect(getFill(week, new Map(), new Set(), NEW_YEAR, ["new"])).toBeNull();
+    expect(getWeekStatus(week, new Map(), new Set(), NEW_YEAR).canFill).toBe(false);
+  });
+});
+
 describe("약속이 있는 날", () => {
   const week = getWeek("2026-12-28");
   const home = (hour: number, minute = 0) => hour * 60 + minute;
@@ -359,8 +374,9 @@ describe("코드트리 계획", () => {
       ["dx dy, 구간 칠하기 풀기", undefined, "방향에 맞춰 이동"],
       ["dx dy, 구간 칠하기 풀기", undefined, "격자 위의 편안한 상태"],
       ["코테 오답 풀기", "오답이 없으면", "최대로 겹치는 구간"],
-      ["dx dy, 구간 칠하기 풀기", undefined, "빙빙 돌며 수로 직사각형 채우기"],
-      ["시간 재고 풀기", undefined, "이동경로상에 있는 모든 숫자 더하기"],
+      // 1월 1일은 휴일이라 토요일처럼 푼다
+      ["시간 재고 풀기", undefined, "빙빙 돌며 수로 직사각형 채우기"],
+      ["시간 재고 풀기", undefined, "되돌아오기"],
     ]);
     const withWrong = tasks(state([], ["방향에 맞춰 이동"]));
     expect(withWrong[2]).toEqual(["코테 오답 풀기", "아직 혼자 못 푼 문제", "방향에 맞춰 이동"]);
@@ -381,8 +397,8 @@ describe("코드트리 계획", () => {
     expect(getCodingLead(state(), new Set(), week[1])).toBe(-2);
     expect(getCodingLead(state(["방향에 맞춰 이동"], ["되돌아오기 2", "되돌아오기"]), new Set(), week[1])).toBe(1);
   });
-  it("오래 걸리는 문제는 평일에 건너뛰어 토요일에 푼다", () => {
-    [...ORIGINAL_SCHEDULE.byDate].forEach(([dateKey, problems]) => problems.forEach(({ minutes }) => minutes > 45 && expect(getWeekday(dateKey)).toBe(6)));
+  it("오래 걸리는 문제는 평일에 건너뛰어 토요일이나 휴일에 푼다", () => {
+    [...ORIGINAL_SCHEDULE.byDate].forEach(([dateKey, problems]) => problems.forEach(({ minutes }) => minutes > 45 && expect(isDayOff(dateKey)).toBe(true)));
   });
   it("예전 기본 구성으로 저장한 주는 새 기본 구성으로 본다", () => {
     const old: TaskKind[] = ["retry", "new", "retry", "new"];

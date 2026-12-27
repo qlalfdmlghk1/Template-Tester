@@ -17,7 +17,7 @@ interface AvailabilityPickerProps {
 /** 하루를 보통·약속·가볍게·쉬기 중에서 고른다 */
 export function AvailabilityPicker({ value, disabled = false, onChange }: AvailabilityPickerProps) {
   return (
-    <div className="flex p-1 rounded-md bg-gray-100">
+    <div className="flex w-full min-[360px]:w-auto p-1 rounded-md bg-gray-100">
       {OPTIONS.map((option) => (
         <button
           key={option.value}

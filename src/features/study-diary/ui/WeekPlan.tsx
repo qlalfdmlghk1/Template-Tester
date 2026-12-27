@@ -3,6 +3,7 @@ import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
+import { getHolidayName } from "@/shared/lib/holidays";
 import { formatMinutes, getPlannedMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
 import { EMPTY_TEXT, getArea } from "./planStyle";
@@ -62,6 +63,7 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
   const { dateKey, status, tasks, time } = plan;
   const isFilled = status === "done" || status === "madeUp";
   const isRest = isResting(plan);
+  const holiday = getHolidayName(dateKey);
   const Stamp = isRest ? RestStamp : SmileStamp;
 
   return (
@@ -94,7 +96,12 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
       )}
 
       <div className="flex flex-col flex-1 lg:flex-none min-w-0 gap-2">
-        {time && <p className="text-sm lg:text-center text-textSecondary">{time}</p>}
+        {(holiday || time) && (
+          <p className="text-sm lg:text-center text-textSecondary">
+            {holiday && <span className="font-semibold text-primary">{holiday}{time && ", "}</span>}
+            {time}
+          </p>
+        )}
         {tasks.length > 0 && (
           <ul className="flex flex-col gap-2 list-none">
             {tasks.map((task, index) => (

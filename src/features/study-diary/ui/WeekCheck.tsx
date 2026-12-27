@@ -2,9 +2,10 @@ import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
+import { getHolidayName } from "@/shared/lib/holidays";
 import { TASK_KINDS } from "@/entities/study-day/model/study-day.type";
 import type { TaskKind } from "@/entities/study-day/model/study-day.type";
-import { DEFAULT_HOME_AT, TASK_LABELS, arrangePlan, getMinutesAfterHome, isWeekend } from "../model/routine";
+import { DEFAULT_HOME_AT, TASK_LABELS, arrangePlan, getMinutesAfterHome, isDayOff } from "../model/routine";
 import { DayChoicePicker } from "./DayChoicePicker";
 import type { DayChoice } from "./DayChoicePicker";
 
@@ -42,35 +43,39 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
   return (
     <section aria-label="한 주 정하기" className="p-5 bg-surface rounded-lg shadow-card">
       <h2 className="text-lg font-bold tracking-tight text-text">{title}</h2>
-      <p className="mt-1 text-sm text-textSecondary">바꿀 게 없으면 그대로 저장하면 돼요.</p>
+      <p className="mt-1 text-sm text-textSecondary">약속이 있으면 집에 오는 시간을 골라 주세요. 바꿀 게 없으면 그대로 저장하면 돼요.</p>
 
-      <h3 className="mt-5 text-base font-bold text-text">하루를 어떻게 보낼까요?</h3>
-      <p className="mt-0.5 mb-1 text-sm text-textSecondary">약속이 있으면 집에 오는 시간을 골라요. 할 수 있는 만큼만 짜 드려요.</p>
-
-      <div className="flex flex-col divide-y divide-border">
-        {week.map((dateKey) => {
-          const label = `${WEEKDAY_LABELS[getWeekday(dateKey)]}요일`;
-          return (
-            <div key={dateKey} role="group" aria-label={label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2">
-              <span className="text-base font-semibold text-text whitespace-nowrap">
-                {WEEKDAY_LABELS[getWeekday(dateKey)]} <span className="text-sm font-normal text-textSecondary">{parseDateKey(dateKey).day}일</span>
-              </span>
-              <DayChoicePicker
-                isWeekend={isWeekend(dateKey)}
-                value={choices[dateKey]}
-                disabled={lockedUntil !== null && dateKey <= lockedUntil}
-                onChange={(value) => setChoices((prev) => ({ ...prev, [dateKey]: value }))}
-              />
-            </div>
-          );
-        })}
+      <div className="mt-4 divide-y divide-border">
+        {[week.slice(0, 5), week.slice(5)].map((group) => (
+          <div key={group[0]} className="flex flex-col gap-2 py-3">
+            {group.map((dateKey) => {
+              const weekday = WEEKDAY_LABELS[getWeekday(dateKey)];
+              const holiday = getHolidayName(dateKey);
+              const dayOff = isDayOff(dateKey);
+              return (
+                <div key={dateKey} role="group" aria-label={`${weekday}요일${holiday ? `, ${holiday}` : ""}`} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <p className={cn("flex-1 text-base font-semibold whitespace-nowrap", dayOff ? "text-primary" : "text-text")}>
+                    {weekday} <span className="text-sm font-normal tabular-nums text-textSecondary">{parseDateKey(dateKey).day}일</span>
+                    {holiday && <span className="block text-sm font-normal">{holiday}</span>}
+                  </p>
+                  <DayChoicePicker
+                    isDayOff={dayOff}
+                    value={choices[dateKey]}
+                    disabled={lockedUntil !== null && dateKey <= lockedUntil}
+                    onChange={(value) => setChoices((prev) => ({ ...prev, [dateKey]: value }))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
-      <h3 className="mt-6 text-base font-bold text-text">보통 날에 할 공부</h3>
-      <p className="mt-0.5 mb-1 text-sm text-textSecondary">평일에 하루 하나씩 나와요. 못 한 날이 있으면 금요일에 하나 채워요.</p>
-      <div className="flex flex-col divide-y divide-border">
+      <h3 className="mt-3 text-base font-bold text-text">평일에 할 공부</h3>
+      <p className="mt-0.5 mb-1 text-sm text-textSecondary">하루에 하나씩 나와요. 못 한 날이 있으면 금요일에 하나 채워요.</p>
+      <div className="flex flex-col">
         {TASK_KINDS.map((kind) => (
-          <div key={kind} role="group" aria-label={TASK_LABELS[kind]} className="flex items-center justify-between gap-3 py-1.5">
+          <div key={kind} role="group" aria-label={TASK_LABELS[kind]} className="flex items-center justify-between gap-3">
             <span className={cn("text-base", taskCounts[kind] > 0 ? "font-semibold text-text" : "text-textSecondary")}>{TASK_LABELS[kind]}</span>
             <div className="flex items-center shrink-0">
               <button
@@ -93,7 +98,7 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-3 mt-5">
+      <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
         <p className="text-base text-text">
           공부할 날 <span className="font-bold text-primary">{goal}일</span>
         </p>
