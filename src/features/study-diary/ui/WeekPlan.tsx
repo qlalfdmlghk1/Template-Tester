@@ -54,7 +54,7 @@ function PlannedTime({ plans }: { plans: DayPlan[] }) {
 }
 
 function DayCell({ plan, isToday }: { plan: DayPlan; isToday: boolean }) {
-  const { dateKey, status, isLight, tasks, time } = plan;
+  const { dateKey, status, tasks, time } = plan;
   const isFilled = status === "done" || status === "madeUp";
   const isRest = isResting(plan);
   const Stamp = isRest ? RestStamp : SmileStamp;
@@ -89,17 +89,7 @@ function DayCell({ plan, isToday }: { plan: DayPlan; isToday: boolean }) {
       )}
 
       <div className="flex flex-col flex-1 lg:flex-none min-w-0 gap-2">
-        {time && (
-          <p className="text-sm lg:text-center text-textSecondary">
-            {time}
-            {isLight && (
-              <>
-                <span className="lg:hidden">, </span>
-                <span className="lg:block">10분만 해도 돼요</span>
-              </>
-            )}
-          </p>
-        )}
+        {time && <p className="text-sm lg:text-center text-textSecondary">{time}</p>}
         {tasks.length > 0 && (
           <ul className="flex flex-col gap-2 list-none">
             {tasks.map((task, index) => (
