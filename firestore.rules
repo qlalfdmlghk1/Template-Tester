@@ -114,7 +114,8 @@ service cloud.firestore {
     }
 
     // ── calendarSettings (코테 달력) ──────────────────────────────────────
-    // 문서 ID = uid. 연동한 GitHub 저장소 경로와 마지막 동기화 시각.
+    // 문서 ID = uid. 연동한 GitHub 저장소 경로와 마지막 동기화 시각,
+    // 면접 답변 레포의 토큰(answerRepo). 토큰이 있으므로 읽기를 본인 밖으로 넓히지 않는다.
     match /calendarSettings/{userId} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
     }

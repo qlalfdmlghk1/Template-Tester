@@ -34,13 +34,18 @@ export async function saveSyncedRepos(repos: SyncedRepo[]): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error("로그인이 필요해요.");
 
-  await setDoc(doc(db, COLLECTION, user.uid), {
-    repos: repos.map(({ owner, repo, lastSyncedAt }) => ({
-      owner,
-      repo,
-      lastSyncedAt: lastSyncedAt ? Timestamp.fromDate(lastSyncedAt) : null,
-    })),
-  });
+  // 같은 문서에 면접 답변 레포 연결(answerRepo)도 있어 repos만 바꾼다
+  await setDoc(
+    doc(db, COLLECTION, user.uid),
+    {
+      repos: repos.map(({ owner, repo, lastSyncedAt }) => ({
+        owner,
+        repo,
+        lastSyncedAt: lastSyncedAt ? Timestamp.fromDate(lastSyncedAt) : null,
+      })),
+    },
+    { merge: true },
+  );
 }
 
 /** 같은 저장소인지 — GitHub 경로는 대소문자를 가리지 않는다 */

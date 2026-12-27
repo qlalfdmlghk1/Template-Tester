@@ -11,13 +11,13 @@ interface AnswerRepoDialogProps {
   repo: AnswerRepo | null;
   onClose: () => void;
   onConnect: (repo: AnswerRepo) => Promise<void>;
-  onDisconnect: () => void;
+  onDisconnect: () => Promise<void>;
 }
 
 const FORM_ID = "answer-repo-form";
 const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 
-/** 면접 답변이 있는 비공개 레포를 이 기기와 잇는다 */
+/** 면접 답변이 있는 비공개 레포를 내 계정과 잇는다 */
 export function AnswerRepoDialog({ repo, onClose, onConnect, onDisconnect }: AnswerRepoDialogProps) {
   const [path, setPath] = useState(repo ? `${repo.owner}/${repo.repo}` : "");
   const [token, setToken] = useState("");
@@ -41,6 +41,17 @@ export function AnswerRepoDialog({ repo, onClose, onConnect, onDisconnect }: Ans
     }
   };
 
+  const handleDisconnect = async () => {
+    setIsSaving(true);
+    setError(null);
+    try {
+      await onDisconnect();
+    } catch (cause) {
+      setError(getSyncError(cause));
+      setIsSaving(false);
+    }
+  };
+
   return (
     <AppModal
       onClose={onClose}
@@ -52,7 +63,7 @@ export function AnswerRepoDialog({ repo, onClose, onConnect, onDisconnect }: Ans
       footer={
         <>
           {repo && (
-            <AppButton variant="ghost" color="gray" size="sm" className="mr-auto" onClick={onDisconnect} disabled={isSaving}>
+            <AppButton variant="ghost" color="gray" size="sm" className="mr-auto" onClick={handleDisconnect} disabled={isSaving}>
               연결 끊기
             </AppButton>
           )}
@@ -73,7 +84,7 @@ export function AnswerRepoDialog({ repo, onClose, onConnect, onDisconnect }: Ans
         value={token}
         onChange={(event) => setToken(event.target.value)}
         placeholder="github_pat_..."
-        helperText="이 기기에만 저장돼요. 다른 기기에서는 한 번 더 넣어 주세요."
+        helperText="내 계정에 저장돼요. 다른 기기에서도 바로 쓸 수 있어요."
       />
       <div className="p-4 text-sm leading-relaxed rounded-md bg-brand-soft text-text">
         <p className="font-semibold text-brand-ink">열쇠 만드는 법</p>

@@ -22,16 +22,25 @@ export function getSyncError(cause: unknown): string {
 
 /** 비공개 레포와 앱을 맞춘다. 화면을 열 때 한 번, 그리고 답변을 고칠 때마다 */
 export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: AnswerStore) {
-  const [repo, setRepo] = useState<AnswerRepo | null>(() => {
-    try {
-      return loadAnswerRepo(requireUserId());
-    } catch {
-      return null;
-    }
-  });
+  const [repo, setRepo] = useState<AnswerRepo | null>(null);
+  const [isRepoLoading, setIsRepoLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasSynced = useRef(false);
+
+  useEffect(() => {
+    let isActive = true;
+    const load = async () => {
+      const saved = await loadAnswerRepo(requireUserId()).catch(() => null);
+      if (!isActive) return;
+      setRepo(saved);
+      setIsRepoLoading(false);
+    };
+    load().catch(() => isActive && setIsRepoLoading(false));
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const sync = useCallback(
     async (target: AnswerRepo) => {
@@ -66,19 +75,19 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
     sync(repo).catch(() => undefined);
   }, [isReady, repo, sync]);
 
-  /** 연결이 되는지 먼저 확인하고 이 기기에 저장한다 */
+  /** 연결이 되는지 먼저 확인하고 계정에 저장한다 */
   const connect = useCallback(
     async (next: AnswerRepo) => {
       await sync(next);
       hasSynced.current = true;
-      saveAnswerRepo(requireUserId(), next);
+      await saveAnswerRepo(requireUserId(), next);
       setRepo(next);
     },
     [sync],
   );
 
-  const disconnect = useCallback(() => {
-    saveAnswerRepo(requireUserId(), null);
+  const disconnect = useCallback(async () => {
+    await saveAnswerRepo(requireUserId(), null);
     setRepo(null);
     setError(null);
   }, []);
@@ -101,5 +110,5 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
     [repo, updateAnswer],
   );
 
-  return { repo, isSyncing, error, sync, connect, disconnect, editAnswer };
+  return { repo, isRepoLoading, isSyncing, error, sync, connect, disconnect, editAnswer };
 }

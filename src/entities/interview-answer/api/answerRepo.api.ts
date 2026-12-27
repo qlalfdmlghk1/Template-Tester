@@ -1,4 +1,7 @@
-// 비공개 레포의 면접 답변 파일을 읽고 쓴다. 열쇠(토큰)는 이 기기에만 두고 서버나 Firestore로 보내지 않는다.
+// 비공개 레포의 면접 답변 파일을 읽고 쓴다. 열쇠(토큰)는 본인만 읽을 수 있는 설정 문서에 두어 모든 기기에서 같이 쓴다.
+
+import { deleteField, doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "@/shared/api/firebase";
 
 const GITHUB_API = "https://api.github.com";
 
@@ -23,20 +26,45 @@ export class AnswerRepoError extends Error {
   }
 }
 
+// 본인만 읽고 쓸 수 있는 설정 문서(문서 ID = uid). 코테 달력의 레포 목록과 같은 문서를 쓴다
+const SETTINGS = "calendarSettings";
+/** 열쇠를 기기에만 두던 때의 저장 위치 */
 const getStorageKey = (userId: string) => `build-up:answer-repo:${userId}`;
 
-export function loadAnswerRepo(userId: string): AnswerRepo | null {
+function toAnswerRepo(raw: Partial<AnswerRepo> | null | undefined): AnswerRepo | null {
+  return raw?.owner && raw.repo && raw.token ? { owner: raw.owner, repo: raw.repo, token: raw.token } : null;
+}
+
+function loadLocalRepo(userId: string): AnswerRepo | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(getStorageKey(userId)) ?? "null") as AnswerRepo | null;
-    return saved?.owner && saved.repo && saved.token ? saved : null;
+    return toAnswerRepo(JSON.parse(localStorage.getItem(getStorageKey(userId)) ?? "null"));
   } catch {
     return null;
   }
 }
 
-export function saveAnswerRepo(userId: string, repo: AnswerRepo | null): void {
-  if (repo) localStorage.setItem(getStorageKey(userId), JSON.stringify(repo));
-  else localStorage.removeItem(getStorageKey(userId));
+/** 계정에 저장하거나(null이면 지우고), 기기에 남은 옛 열쇠를 지운다 */
+export async function saveAnswerRepo(userId: string, repo: AnswerRepo | null): Promise<void> {
+  await setDoc(doc(db, SETTINGS, userId), { answerRepo: repo ?? deleteField() }, { merge: true });
+  localStorage.removeItem(getStorageKey(userId));
+}
+
+/** 계정에 저장한 연결을 읽는다. 이 기기에만 있던 열쇠는 계정으로 옮긴다 */
+export async function loadAnswerRepo(userId: string): Promise<AnswerRepo | null> {
+  const local = loadLocalRepo(userId);
+  try {
+    const saved = toAnswerRepo((await getDoc(doc(db, SETTINGS, userId))).data()?.answerRepo);
+    if (saved) {
+      if (local) localStorage.removeItem(getStorageKey(userId));
+      return saved;
+    }
+  } catch (cause) {
+    console.error("레포 연결 읽기 실패:", cause);
+    return local;
+  }
+  // 옮기지 못해도 이 기기에서는 계속 쓰고, 다음에 열 때 다시 옮긴다
+  if (local) saveAnswerRepo(userId, local).catch((cause) => console.error("레포 연결 옮기기 실패:", cause));
+  return local;
 }
 
 function getErrorMessage(status: number): string {

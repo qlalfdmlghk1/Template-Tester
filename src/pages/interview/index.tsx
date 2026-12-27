@@ -23,7 +23,7 @@ export default function InterviewPractice() {
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const { answers, isLoading, hasError, reload, updateAnswer, applyChanges } = useInterviewAnswers();
-  const { repo, isSyncing, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
+  const { repo, isRepoLoading, isSyncing, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
   const todayKey = getStudyDateKey(new Date());
   const isWeekend = [0, 6].includes(getWeekday(todayKey));
   // 평일에는 눈으로 보며 다듬고, 주말에는 소리 내어 연습한다
@@ -50,8 +50,8 @@ export default function InterviewPractice() {
     showToast("레포와 연결했어요.", "success");
   };
 
-  const handleDisconnect = () => {
-    disconnect();
+  const handleDisconnect = async () => {
+    await disconnect();
     setIsRepoOpen(false);
   };
 
@@ -106,7 +106,7 @@ export default function InterviewPractice() {
   };
 
   const unsyncedCount = answers.filter((item) => item.isUnsynced).length;
-  const repoButton = (
+  const repoButton = !isRepoLoading && (
     <AppButton variant="outline" iconLeft={repo && <AppIcon name="check" size={16} className="text-green-700" />} onClick={() => setIsRepoOpen(true)}>
       {repo ? "레포 연결됨" : "레포 연결하기"}
     </AppButton>
