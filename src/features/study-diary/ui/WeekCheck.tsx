@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { TASK_KINDS } from "@/entities/study-day/model/study-day.type";
 import type { DayAvailability, TaskKind } from "@/entities/study-day/model/study-day.type";
-import { TASK_LABELS } from "../model/routine";
+import { TASK_LABELS, arrangePlan } from "../model/routine";
 import { AvailabilityPicker } from "./AvailabilityPicker";
 
 /** 평일이 5일이라 그보다 많이 고르지 않는다 */
@@ -29,8 +29,7 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
     () => Object.fromEntries(TASK_KINDS.map((kind) => [kind, initialPlan.filter((item) => item === kind).length])) as Record<TaskKind, number>,
   );
   const total = TASK_KINDS.reduce((sum, kind) => sum + taskCounts[kind], 0);
-  // 한 종류씩 번갈아 나오게 늘어놓는다
-  const plan = Array.from({ length: MAX_TASKS }, (_, round) => TASK_KINDS.filter((kind) => taskCounts[kind] > round)).flat();
+  const plan = arrangePlan(taskCounts);
   const changeCount = (kind: TaskKind, amount: number) => setTaskCounts((prev) => ({ ...prev, [kind]: prev[kind] + amount }));
   const stepButton = "flex items-center justify-center w-11 h-11 rounded-md text-xl text-text hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-transparent";
 

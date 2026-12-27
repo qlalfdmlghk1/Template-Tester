@@ -5,7 +5,7 @@ import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, arrangePlan, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
 import { getSolvedUrls } from "./codingPlan";
 
@@ -211,7 +211,7 @@ describe("주간 계획", () => {
 
   it("보통 날에 남은 공부를 차례로 놓고, 수요일은 가볍게, 금요일도 하루 할 일만 한다", () => {
     expect(titles(MON, [], DEFAULT_PLAN).slice(0, 5)).toEqual([
-      "새 코테 풀기", "새 코테 풀기", "가볍게 복습하기", "틀린 코테 다시 풀기", "새 코테 풀기",
+      "새 코테 풀기", "새 코테 풀기", "가볍게 복습하기", "코테 오답 풀기", "새 코테 풀기",
     ]);
   });
   it("지난 날은 한 공부를 적고, 못 한 날이 있으면 금요일에 채운다", () => {
@@ -279,6 +279,16 @@ describe("약속 체크와 월말", () => {
   });
 });
 
+describe("한 주에 할 공부 순서", () => {
+  const arrange = (counts: Partial<Record<TaskKind, number>>) => arrangePlan({ retry: 0, cs: 0, explain: 0, new: 0, ...counts }).join();
+  it("오답은 새 코테를 푼 뒤에 오고, 기본 구성은 그대로 저장된다", () => {
+    expect(arrange({ new: 3, retry: 1 })).toBe(DEFAULT_PLAN.join());
+    expect(arrange({ new: 2, retry: 2 })).toBe("new,retry,new,retry");
+    expect(arrange({ retry: 2 })).toBe("retry,retry");
+    expect(arrange({ new: 2, retry: 1, cs: 1 })).toBe("new,cs,retry,new");
+  });
+});
+
 describe("코드트리 계획", () => {
   const monday = "2026-12-28";
   const saturday = "2027-01-02";
@@ -293,7 +303,7 @@ describe("코드트리 계획", () => {
   });
   it("막힌 문제를 다시 푸는 날에는 대신 풀 문제를 함께 준다", () => {
     const step = getTaskBlock("retry", { ...source, done: ["new", "new"] }).steps[1];
-    expect(step).toMatchObject({ label: "막힌 코테 다시 풀기", minutes: 40 });
+    expect(step).toMatchObject({ label: "코테 오답 풀기", minutes: 40 });
     expect(step.links?.map(({ label }) => label)).toEqual(["블럭쌓는 명령2 (12분)", "최대로 겹치는 구간 (15분)"]);
     expect(getTaskBlock("retry", { ...source, monday: "2027-01-25", done: ["new", "new"] }).steps[1].links).toEqual([]);
   });

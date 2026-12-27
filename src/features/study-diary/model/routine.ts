@@ -158,6 +158,16 @@ export function getPlan(monday: string, days: StudyDay[]): TaskKind[] {
   return latest.plan;
 }
 
+/** 고른 횟수를 날짜 순서로 늘어놓는다. 오답은 새 코테를 푼 뒤에 오고, CS와 면접은 코테 사이에 끼운다 */
+export function arrangePlan(counts: Record<TaskKind, number>): TaskKind[] {
+  const repeat = (kind: TaskKind) => Array<TaskKind>(counts[kind]).fill(kind);
+  const gap = Math.ceil(counts.new / (counts.retry + 1));
+  const news = repeat("new");
+  const coding = [...repeat("retry").flatMap((kind) => [...news.splice(0, gap), kind]), ...news];
+  const others = [...repeat("cs"), ...repeat("explain")];
+  return Array.from({ length: Math.max(coding.length, others.length) }, (_, index) => [coding[index], others[index]].filter(Boolean)).flat();
+}
+
 /** 이번 주 평일에 끝낸 공부. 시작을 누르지 않고 한 코테와 CS 복습도 하나씩 친다 */
 export function getDoneKinds(week: string[], days: DayMap, solveDates: ReadonlySet<string>, now: number): TaskKind[] {
   return week.slice(0, 5).flatMap((dateKey) => {
@@ -295,7 +305,7 @@ function getCodingTask(kind: TaskKind, source: TaskSource, monday: string, index
   }
   if (kind !== "retry") return { ...task, label: `${week.topic} 풀기`, problems: week.sets[index] ?? [] };
   const retries = unsolved.slice(-RETRY_COUNT);
-  return { ...task, label: "막힌 코테 다시 풀기", problems: retries.length > 0 ? retries : (week.sets[index] ?? []), isUnsolved: retries.length > 0 };
+  return { ...task, label: "코테 오답 풀기", problems: retries.length > 0 ? retries : (week.sets[index] ?? []), isUnsolved: retries.length > 0 };
 }
 
 /** 공부 종류를 이번 주에 실제로 풀 문제·개념과 잇는다 */
@@ -306,7 +316,7 @@ export function getTask(kind: Task["kind"], source: TaskSource): Task {
 
   const getRetry = (index: number, note = retryNotes[index]): Task =>
     note
-      ? { kind, label: "틀린 코테 다시 풀기", detail: note.title, target: note.id ?? null, path: `/wrong-notes/${note.id}` }
+      ? { kind, label: "코테 오답 풀기", detail: note.title, target: note.id ?? null, path: `/wrong-notes/${note.id}` }
       : { ...newProblem, label: "풀었던 코테 다시 풀기", detail: "코드트리에서 가물가물한 문제를 하나 골라요" };
 
   const coding = isCoding(kind) ? getCodingTask(kind, source, source.monday, done.filter(isCoding).length) : null;
@@ -475,7 +485,7 @@ export function toggleStep(session: StudySession, index: number, now: number): S
 
 /** 종류별 이름 — 어떤 문제인지 정해지기 전에 쓴다 */
 export const TASK_LABELS: Record<TaskKind, string> = {
-  retry: "틀린 코테 다시 풀기",
+  retry: "코테 오답 풀기",
   cs: "CS 오답 풀기",
   explain: "면접 대비하기",
   new: "새 코테 풀기",
