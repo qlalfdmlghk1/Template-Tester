@@ -27,7 +27,9 @@ export default function InterviewPractice() {
   const todayKey = getStudyDateKey(new Date());
   const isWeekend = [0, 6].includes(getWeekday(todayKey));
   // 평일에는 눈으로 보며 다듬고, 주말에는 소리 내어 연습한다
-  const [tab, setTab] = useState<"week" | "practice" | "answers">(isWeekend || searchParams.has("q") ? "practice" : "week");
+  // 이동할 때 볼 질문으로 들어오면 요일과 상관없이 읽는 화면을 연다
+  const readId = searchParams.get("read");
+  const [tab, setTab] = useState<"week" | "practice" | "answers">(readId === null && (isWeekend || searchParams.has("q")) ? "practice" : "week");
   const [currentId, setCurrentId] = useState<string | null>(searchParams.get("q"));
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [isRepoOpen, setIsRepoOpen] = useState(false);
@@ -155,7 +157,7 @@ export default function InterviewPractice() {
                     <AnswerRow
                       key={item.id}
                       item={item}
-                      defaultOpen={item.id === firstUnreadId}
+                      defaultOpen={item.id === (weekly.some(({ id }) => id === readId) ? readId : firstUnreadId)}
                       isReviewed={isReviewed(item, todayKey)}
                       onReview={() => handleReview(item)}
                       onSave={(answer) => handleEdit(item, answer, true)}

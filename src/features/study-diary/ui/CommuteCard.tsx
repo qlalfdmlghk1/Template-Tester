@@ -7,8 +7,10 @@ import type { CommuteQuestion } from "../model/commute";
 export function CommuteCard({ items }: { items: CommuteQuestion[] }) {
   const isDone = items.every((item) => item.isDone);
   const questions = items.filter(({ question }) => question !== null);
+  // 다음 주 질문은 아직 정해지지 않아 어느 것인지 넘기지 않는다
+  const target = questions.find((item) => !item.isDone) ?? questions[0];
   return (
-    <Link to="/interview" className="block px-3.5 py-3 rounded-md border border-border hover:bg-gray-50">
+    <Link to={`/interview?read=${encodeURIComponent(target?.id ?? "")}`} className="block px-3.5 py-3 rounded-md border border-border hover:bg-gray-50">
       <span className="flex items-center justify-between gap-2 mb-1 text-sm font-semibold whitespace-nowrap text-purple-700">
         이동할 때
         {isDone && <AppIcon name="check" size={16} />}
