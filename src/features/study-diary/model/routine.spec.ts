@@ -1,13 +1,14 @@
-import { addDaysToDateKey } from "@/shared/lib/date";
+import { addDaysToDateKey, getWeekday } from "@/shared/lib/date";
 import { describe, it, expect } from "vitest";
 import { getWeek } from "@/shared/lib/date";
 import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, arrangePlan, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
-import { getSolvedUrls } from "./codingPlan";
+import { CODING_END, PLANNED_PROBLEMS, getCodingState, getSolvedUrls, pickProblems } from "./codingPlan";
+import type { CodingState } from "./codingPlan";
 
 // 2026-12-21(월) ~ 12-27(일)
 const [MON, TUE, WED, THU, FRI, SAT] = getWeek("2026-12-21");
@@ -291,50 +292,71 @@ describe("한 주에 할 공부 순서", () => {
 
 describe("코드트리 계획", () => {
   const monday = "2026-12-28";
-  const saturday = "2027-01-02";
-  const source = { plan: DEFAULT_PLAN, done: [] as TaskKind[], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday };
+  const week = Array.from({ length: 7 }, (_, index) => addDaysToDateKey(monday, index));
+  const url = (title: string) => [...getSolvedUrls([title])][0];
+  const state = (solved: string[] = [], checked: string[] = [], isKnown = true) =>
+    getCodingState({ solvedUrls: getSolvedUrls(solved), isKnown, checkedUrls: checked.map(url), skippedUrls: new Set() });
+  const source = { plan: DEFAULT_PLAN, done: [] as TaskKind[], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday, coding: state() };
   const labels = (block: { steps: { label: string }[] }) => block.steps.map(({ label }) => label);
+  const main = (kind: TaskKind, coding: CodingState) => labels(getTaskBlock(kind, { ...source, coding })).slice(1, -1);
+  const schedule = (coding: CodingState, todayKey = monday, remaining = DEFAULT_PLAN, days: StudyDay[] = []) =>
+    scheduleCoding({ days: toMap(days), finishedDates: new Set(), todayKey, now: at(`${todayKey}T12:00:00`), remaining, coding });
 
-  it("그 주에 코테를 한 만큼 다음 문제를 주고, 남는 시간은 같은 단원을 이어서 푼다", () => {
-    expect(labels(getTaskBlock("new", source)).slice(1, -1)).toEqual(["방향에 맞춰 이동", "되돌아오기 2"]);
-    const second = getTaskBlock("new", { ...source, done: ["new", "cs"] });
-    expect(labels(second).slice(1, -1)).toEqual(["격자 위의 편안한 상태", "같은 단원에서 이어서 풀기"]);
-    expect(getTotalMinutes(second.steps)).toBe(60);
+  it("다음 문제부터 40분만큼 꺼내고, 이미 푼 만큼 앞으로 간다", () => {
+    expect(main("new", state())).toEqual(["방향에 맞춰 이동", "되돌아오기 2"]);
+    expect(main("new", state(["방향에 맞춰 이동", "되돌아오기 2"]))).toEqual(["격자 위의 편안한 상태", "블럭쌓는 명령2"]);
   });
-  it("막힌 문제를 다시 푸는 날에는 대신 풀 문제를 함께 준다", () => {
-    const step = getTaskBlock("retry", { ...source, done: ["new", "new"] }).steps[1];
-    expect(step).toMatchObject({ label: "코테 오답 풀기", minutes: 40 });
-    expect(step.links?.map(({ label }) => label)).toEqual(["블럭쌓는 명령2 (12분)", "최대로 겹치는 구간 (15분)"]);
-    expect(getTaskBlock("retry", { ...source, monday: "2027-01-25", done: ["new", "new"] }).steps[1].links).toEqual([]);
+  it("정답을 보고 체크만 한 문제는 오답이 되고, 제출하면 빠진다", () => {
+    const step = getTaskBlock("retry", { ...source, coding: state(["방향에 맞춰 이동"], ["방향에 맞춰 이동", "되돌아오기 2"]) }).steps[1];
+    expect(step).toMatchObject({ label: "코테 오답 풀기", minutes: 40, links: [{ label: "되돌아오기 2 (19분)" }] });
+    expect(state(["방향에 맞춰 이동", "되돌아오기 2"], ["되돌아오기 2"]).wrong).toEqual([]);
+    expect(state([], ["되돌아오기 2"], false).wrong).toEqual([]);
   });
-  it("토요일은 정한 문제를 시간 재고 풀고, 밀린 주에는 밀린 문제를 푼다", () => {
-    expect(labels(getWeekendBlock(saturday, source))).toEqual(["코테: 이동경로상에 있는 모든 숫자 더하기", "코테: 되돌아오기", "AICE 모델링 연습하기"]);
-    expect(labels(getWeekendBlock("2027-02-13", source))[0]).toBe("코테: 밀린 문제 풀기");
+  it("오답이 없으면 오답 푸는 날에도 다음 문제를 푼다", () => expect(main("retry", state())).toEqual(main("new", state())));
+  it("오답이 있으면 일요일에 30분 다시 푼다. AICE만 하는 주말에는 뺀다", () => {
+    const sunday = (dateKey: string, checked: string[]) => labels(getWeekendBlock(dateKey, { ...source, coding: state([], checked) }));
+    expect(sunday(week[6], ["되돌아오기"])).toContain("코테 오답 풀기");
+    expect(sunday(week[6], [])).not.toContain("코테 오답 풀기");
+    expect(sunday("2027-02-21", ["되돌아오기"])).not.toContain("코테 오답 풀기");
   });
-  it("주간 계획에 날마다 풀 문제가 나오고, 다음 주는 처음부터 센다", () => {
-    const plans = (week: string[], done: TaskKind[], remaining: TaskKind[]) =>
-      getWeekPlan(week, { days: new Map(), studied: new Set(), filledDates: new Set(), todayKey: monday, now: Date.parse(`${monday}T12:00:00+09:00`), remaining, taskSource: { ...source, done } })
-        .flatMap(({ tasks }) => tasks.filter(({ area }) => area === "coding").map(({ problems }) => problems?.[0].title));
-    const week = Array.from({ length: 7 }, (_, index) => addDaysToDateKey(monday, index));
-    const next = week.map((dateKey) => addDaysToDateKey(dateKey, 7));
-    expect(plans(week, [], DEFAULT_PLAN)).toEqual(["방향에 맞춰 이동", "격자 위의 편안한 상태", "블럭쌓는 명령2", "빙빙 돌며 수로 직사각형 채우기", "이동경로상에 있는 모든 숫자 더하기"]);
-    expect(plans(next, ["new"], DEFAULT_PLAN)[0]).toBe("1×3 안의 최대 동전 수");
+  it("주간 계획에 날마다 풀 문제와 오답이 나온다", () => {
+    const tasks = (coding: CodingState) =>
+      getWeekPlan(week, { days: new Map(), studied: new Set(), filledDates: new Set(), todayKey: monday, now: at(`${monday}T12:00:00`), remaining: DEFAULT_PLAN, taskSource: { ...source, coding }, codingByDate: schedule(coding).byDate })
+        .flatMap((plan) => plan.tasks.filter(({ area }) => area === "coding").map(({ label, detail, problems }) => [label, detail, problems?.[0].title]));
+    expect(tasks(state())).toEqual([
+      ["dx dy, 구간 칠하기 풀기", undefined, "방향에 맞춰 이동"],
+      ["dx dy, 구간 칠하기 풀기", undefined, "격자 위의 편안한 상태"],
+      ["코테 오답 풀기", "오답이 없으면", "최대로 겹치는 구간"],
+      ["dx dy, 구간 칠하기 풀기", undefined, "빙빙 돌며 수로 직사각형 채우기"],
+      ["시간 재고 풀기", undefined, "이동경로상에 있는 모든 숫자 더하기"],
+    ]);
+    const withWrong = tasks(state([], ["방향에 맞춰 이동"]));
+    expect(withWrong[2]).toEqual(["코테 오답 풀기", "아직 혼자 못 푼 문제", "방향에 맞춰 이동"]);
+    expect(withWrong[5]).toEqual(["코테 오답 풀기", "아직 혼자 못 푼 문제", "방향에 맞춰 이동"]);
+  });
+  it("많이 풀면 당겨지고 쉬면 밀린다", () => {
+    const first = pickProblems(state().line, 200).map(({ title }) => title);
+    const base = schedule(state()).finishOn!;
+    expect(schedule(state(first)).finishOn! < base).toBe(true);
+    const off = Array.from({ length: 14 }, (_, index) => day(addDaysToDateKey(monday, index), { availability: "off" }));
+    expect(schedule(state(), monday, DEFAULT_PLAN, off).finishOn! > base).toBe(true);
+    expect(schedule({ line: [], wrong: [] }).finishOn).toBeNull();
+  });
+  it("처음 계획은 지원 전에 끝나고, 그보다 몇 문제 앞섰는지 센다", () => {
+    expect(ORIGINAL_SCHEDULE.finishOn! <= CODING_END).toBe(true);
+    expect([...ORIGINAL_SCHEDULE.byDate.values()].flat()).toHaveLength(PLANNED_PROBLEMS.length);
+    expect(getCodingLead(state(), new Set(), monday)).toBe(0);
+    expect(getCodingLead(state(), new Set(), week[1])).toBe(-2);
+    expect(getCodingLead(state(["방향에 맞춰 이동"], ["되돌아오기 2", "되돌아오기"]), new Set(), week[1])).toBe(1);
+  });
+  it("오래 걸리는 문제는 평일에 건너뛰어 토요일에 푼다", () => {
+    [...ORIGINAL_SCHEDULE.byDate].forEach(([dateKey, problems]) => problems.forEach(({ minutes }) => minutes > 45 && expect(getWeekday(dateKey)).toBe(6)));
   });
   it("예전 기본 구성으로 저장한 주는 새 기본 구성으로 본다", () => {
     const old: TaskKind[] = ["retry", "new", "retry", "new"];
     const saved = (dateKey: string) => [{ ...createStudyDay(dateKey), plan: old }];
     expect(getPlan("2027-01-04", saved(monday))).toEqual(DEFAULT_PLAN);
     expect(getPlan("2027-01-04", saved("2027-01-04"))).toEqual(old);
-  });
-  it("제출하지 않은 문제는 다시 푸는 날에 나오고, 제출하면 빠진다", () => {
-    const retry = (titles: string[]) => getTaskBlock("retry", { ...source, done: ["new", "new"], solvedUrls: getSolvedUrls(titles) }).steps[1].links?.map(({ label }) => label);
-    expect(retry(["방향에 맞춰 이동", "격자위의 편안한 상태"])).toEqual(["되돌아오기 2 (19분)"]);
-    expect(retry(["방향에 맞춰 이동", "격자 위의 편안한 상태", "되돌아오기 2"])).toEqual(["블럭쌓는 명령2 (12분)", "최대로 겹치는 구간 (15분)"]);
-  });
-  it("밀린 주에는 못 푼 문제를 40분씩 나눠 준다", () => {
-    const catchUp = (done: TaskKind[]) => labels(getTaskBlock("new", { ...source, monday: "2027-02-08", done, solvedUrls: getSolvedUrls(["방향에 맞춰 이동"]) })).slice(1, -1);
-    expect(catchUp([])).toEqual(["되돌아오기 2", "같은 단원에서 이어서 풀기"]);
-    expect(catchUp(["new"])).toEqual(["격자 위의 편안한 상태", "같은 단원에서 이어서 풀기"]);
   });
   it("제출한 문제는 체크된 것으로 본다", () => {
     const { steps } = getTaskBlock("new", source);

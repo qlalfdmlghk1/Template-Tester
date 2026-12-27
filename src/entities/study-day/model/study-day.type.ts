@@ -68,11 +68,13 @@ export interface StudyDay {
   isWeekChecked: boolean;
   /** 이 주에 할 공부 (같은 종류를 여러 번 넣을 수 있다). 월요일 문서에만 적고, 없으면 지난 구성을 따른다 */
   plan: TaskKind[] | null;
+  /** 시간이 모자라 이날 계획에서 뺀 코드트리 문제 주소 */
+  skippedProblems: string[];
 }
 
 /** 화면에서 고칠 수 있는 칸 (CS 복습 수는 따로 센다) */
 export type StudyDayPatch = Partial<Omit<StudyDay, "dateKey" | "csReviewed">>;
 
 export function createStudyDay(dateKey: string): StudyDay {
-  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null };
+  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [] };
 }

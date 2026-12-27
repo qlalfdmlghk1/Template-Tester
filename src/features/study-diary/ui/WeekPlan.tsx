@@ -1,13 +1,11 @@
+import type { ReactNode } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
-import { PLANNED_PROBLEM_COUNT } from "../model/codingPlan";
-import type { CodingProblem } from "../model/codingPlan";
 import { formatMinutes, getPlannedMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
 import { EMPTY_TEXT, getArea } from "./planStyle";
-import { ProblemList } from "./ProblemList";
 import { TaskCard } from "./TaskCard";
 import { RestStamp, SmileStamp } from "./Mascot";
 
@@ -17,8 +15,8 @@ interface WeekPlanProps {
   todayKey: string;
   /** 코드트리에서 혼자 풀어 제출한 문제. 아직 모르면 넘기지 않는다 */
   solvedUrls?: ReadonlySet<string>;
-  /** 풀 차례가 지났는데 혼자 못 푼 문제 */
-  unsolved: CodingProblem[];
+  /** 코드트리를 얼마나 풀었는지 */
+  codingProgress: ReactNode;
   /** 앞뒤 주로 옮긴다 (-1, 1) */
   onMove: (amount: number) => void;
   /** 지난 주는 바꿀 수 없어 넘기지 않는다 */
@@ -56,27 +54,6 @@ function PlannedTime({ plans }: { plans: DayPlan[] }) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** 계획한 코드트리 문제를 얼마나 풀었고 무엇이 남았는지 */
-function CodingProgress({ solvedUrls, unsolved }: { solvedUrls: ReadonlySet<string>; unsolved: CodingProblem[] }) {
-  return (
-    <div className="mt-5 pt-5 border-t border-border">
-      <p className="text-base font-semibold text-text">
-        코드트리에서 혼자 푼 문제 <span className="tabular-nums text-primary">{solvedUrls.size}</span>
-        <span className="font-normal tabular-nums text-textSecondary"> / {PLANNED_PROBLEM_COUNT}</span>
-      </p>
-      <div aria-hidden="true" className="h-2 mt-2 overflow-hidden rounded-full bg-gray-100">
-        <div className="h-full rounded-full bg-hero" style={{ width: `${(solvedUrls.size / PLANNED_PROBLEM_COUNT) * 100}%` }} />
-      </div>
-      {unsolved.length > 0 && (
-        <>
-          <p className="mt-4 text-sm font-semibold text-text">아직 혼자 못 푼 문제 {unsolved.length}개</p>
-          <ProblemList problems={unsolved} />
-        </>
-      )}
     </div>
   );
 }
@@ -132,7 +109,7 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
 }
 
 /** 한 주 동안 요일마다 무엇을 할지. 넓은 화면에서는 요일을 옆으로 늘어놓는다 */
-export function WeekPlan({ plans, todayKey, solvedUrls, unsolved, onMove, onEdit }: WeekPlanProps) {
+export function WeekPlan({ plans, todayKey, solvedUrls, codingProgress, onMove, onEdit }: WeekPlanProps) {
   const [monday, sunday] = [plans[0].dateKey, plans[6].dateKey];
   const thisMonday = getWeek(todayKey)[0];
   const title = monday === thisMonday ? "이번 주" : monday === addDaysToDateKey(thisMonday, 7) ? "다음 주" : monday === addDaysToDateKey(thisMonday, -7) ? "지난주" : null;
@@ -174,7 +151,7 @@ export function WeekPlan({ plans, todayKey, solvedUrls, unsolved, onMove, onEdit
         ))}
       </ol>
 
-      {solvedUrls && <CodingProgress solvedUrls={solvedUrls} unsolved={unsolved} />}
+      {codingProgress}
 
       {onEdit && (
         <div className="mt-4 sm:hidden">
