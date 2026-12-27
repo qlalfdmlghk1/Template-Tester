@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { DEFAULT_HOME_AT, checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isDayOff, isSessionDone, isWrapUpTime, toggleStep } from "../model/routine";
+import { DEFAULT_HOME_AT, checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isDayOff, isFreeDay, isSessionDone, isWrapUpTime, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
 import { Hero } from "./Hero";
 import { HomeTimePicker } from "./HomeTimePicker";
@@ -185,7 +185,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
           약속 있어요
         </button>
       )}
-      {isDayOff(todayKey) && !isStudied && !isBedtime(todayKey, now) && availability !== "off" && (
+      {isFreeDay(todayKey, availability) && !isStudied && !isBedtime(todayKey, now) && availability !== "off" && (
         <button type="button" className={subButton} onClick={() => onChange({ availability: "off", isLightened: false })}>
           오늘은 쉬기
         </button>

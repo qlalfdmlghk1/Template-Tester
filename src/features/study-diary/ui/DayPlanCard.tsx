@@ -1,10 +1,8 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
-import { formatMinutes, isDayOff } from "../model/routine";
+import { formatMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
-import { DayChoicePicker } from "./DayChoicePicker";
-import type { DayChoice } from "./DayChoicePicker";
 import { Hero } from "./Hero";
 import type { HeroTone } from "./Hero";
 import { ProblemList } from "./ProblemList";
@@ -14,9 +12,6 @@ import type { MascotMood } from "./Mascot";
 interface DayPlanCardProps {
   plan: DayPlan;
   solvedUrls?: ReadonlySet<string>;
-  choice: DayChoice;
-  /** 아직 오지 않은 날에만 넘긴다 */
-  onChangeChoice?: (value: DayChoice) => void;
   onBackToToday: () => void;
 }
 
@@ -48,7 +43,7 @@ function getView({ dateKey, status, isLight, tasks, time }: DayPlan): DayView {
 }
 
 /** 오늘이 아닌 날의 카드. 했는지, 쉬었는지, 앞으로 할 날인지를 색과 표정으로 구분한다 */
-export function DayPlanCard({ plan, solvedUrls, choice, onChangeChoice, onBackToToday }: DayPlanCardProps) {
+export function DayPlanCard({ plan, solvedUrls, onBackToToday }: DayPlanCardProps) {
   const view = getView(plan);
   const isDone = plan.status === "done";
 
@@ -92,11 +87,6 @@ export function DayPlanCard({ plan, solvedUrls, choice, onChangeChoice, onBackTo
       >
         오늘 보기
       </button>
-      {onChangeChoice && (
-        <div role="group" aria-label="이날을 어떻게 보낼까요?" className="flex flex-col w-full sm:w-auto sm:ml-auto gap-3">
-          <DayChoicePicker value={choice} isDayOff={isDayOff(plan.dateKey)} onChange={onChangeChoice} />
-        </div>
-      )}
     </Hero>
   );
 }

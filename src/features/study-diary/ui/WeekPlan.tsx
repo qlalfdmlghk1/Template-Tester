@@ -63,7 +63,7 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
   const { dateKey, status, tasks, time } = plan;
   const isFilled = status === "done" || status === "madeUp";
   const isRest = isResting(plan);
-  const holiday = getHolidayName(dateKey);
+  const holiday = getHolidayName(dateKey) ?? (plan.isHoliday ? "휴일" : null);
   const Stamp = isRest ? RestStamp : SmileStamp;
 
   return (

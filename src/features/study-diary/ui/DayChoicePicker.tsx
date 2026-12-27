@@ -26,7 +26,7 @@ export function DayChoicePicker({ value, isDayOff, disabled, onChange }: DayChoi
           <HomeTimePicker value={homeAt} isDayOff={isDayOff} disabled={disabled} onChange={(next) => onChange({ availability: "plans", homeAt: next })} />
         </div>
       )}
-      <AvailabilityPicker value={value.availability} disabled={disabled} onChange={(availability) => onChange({ availability, homeAt: availability === "plans" ? homeAt : null })} />
+      <AvailabilityPicker value={value.availability} isDayOff={isDayOff} disabled={disabled} onChange={(availability) => onChange({ availability, homeAt: availability === "plans" ? homeAt : null })} />
     </>
   );
 }

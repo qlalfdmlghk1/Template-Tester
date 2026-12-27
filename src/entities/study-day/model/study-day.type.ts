@@ -4,8 +4,8 @@ export interface StudyTodo {
   done: boolean;
 }
 
-/** 그날 얼마나 할지 — 보통 / 약속(집에 온 뒤 남는 만큼) / 가볍게(수요일·피곤한 날) / 쉬기 */
-export type DayAvailability = "ok" | "plans" | "light" | "off";
+/** 그날 얼마나 할지 — 보통 / 약속(집에 온 뒤 남는 만큼) / 휴일(연차처럼 달력에 없는 휴일) / 가볍게(수요일·피곤한 날) / 쉬기 */
+export type DayAvailability = "ok" | "plans" | "holiday" | "light" | "off";
 
 /** 평일에 고를 수 있는 공부 — 틀린 코테 다시 풀기 / CS 오답 / 1분 설명 / 새 코테 */
 export const TASK_KINDS = ["retry", "cs", "explain", "new"] as const;

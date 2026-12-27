@@ -18,13 +18,11 @@ interface WeekStripProps {
   /** 공부했거나 금요일에 대신 채운 날 */
   filledDates: ReadonlySet<string>;
   getAvailability: (dateKey: string) => DayAvailability;
-  editLabel: string;
-  onEditWeek?: () => void;
   onSelect: (dateKey: string) => void;
 }
 
 /** 한 주를 가로로 늘어놓고 공부한 날을 채워 보여준다. 누르면 그날 다이어리로 간다 */
-export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, editLabel, onEditWeek, onSelect }: WeekStripProps) {
+export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, onSelect }: WeekStripProps) {
   const week = getWeek(selected);
   const [first, last] = [parseDateKey(week[0]), parseDateKey(week[6])];
   const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
@@ -33,8 +31,8 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
     const availability = getAvailability(dateKey);
     const isStudied = studied.has(dateKey);
     const isMadeUp = !isStudied && filledDates.has(dateKey);
-    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : null;
-    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : availability === "plans" ? "약속" : null;
+    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : availability === "holiday" ? "휴일" : null;
+    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : availability === "plans" ? "약속" : availability === "holiday" ? "휴일" : null;
     return { dateKey, isStudied, isMadeUp, isOff: state === "쉬는 날", state, caption, isPast: dateKey < todayKey };
   });
   const hasCaption = days.some((day) => day.caption);
@@ -54,7 +52,7 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
           </button>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 min-h-[44px] whitespace-nowrap">
+      <div className="flex items-center min-h-[44px] whitespace-nowrap">
         <p className="text-sm text-textSecondary tabular-nums">
           평일 <strong className="text-base text-primary">{status.filled}</strong>/{status.goal}일
           <span className="ml-3">
@@ -67,11 +65,6 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
             )}
           </span>
         </p>
-        {onEditWeek && (
-          <button type="button" onClick={onEditWeek} className="min-h-[44px] text-sm font-semibold text-primary">
-            {editLabel}
-          </button>
-        )}
       </div>
 
       <div className="grid grid-cols-7 mt-2 -mx-2 sm:mx-0 sm:gap-1">

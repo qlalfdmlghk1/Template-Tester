@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import AppModal from "@/shared/ui/molecules/AppModal/AppModal";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { getHolidayName } from "@/shared/lib/holidays";
@@ -21,11 +22,13 @@ interface WeekCheckProps {
   /** 이 날까지는 바꿀 수 없다 */
   lockedUntil: string | null;
   onSave: (next: Record<string, DayChoice>, plan: TaskKind[]) => void;
-  onClose?: () => void;
+  /** 저장하지 않고 닫는 버튼 글자 */
+  closeLabel: string;
+  onClose: () => void;
 }
 
 /** 한 주 정하기 — 약속이 있는 날과 할 공부를 고른다. 쉬는 날을 빼고 목표가 정해진다 */
-export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSave, onClose }: WeekCheckProps) {
+export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, closeLabel, onSave, onClose }: WeekCheckProps) {
   const [choices, setChoices] = useState(initial);
   const [taskCounts, setTaskCounts] = useState(
     () => Object.fromEntries(TASK_KINDS.map((kind) => [kind, initialPlan.filter((item) => item === kind).length])) as Record<TaskKind, number>,
@@ -41,11 +44,29 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
   }).length;
 
   return (
-    <section aria-label="한 주 정하기" className="p-5 bg-surface rounded-lg shadow-card">
-      <h2 className="text-lg font-bold tracking-tight text-text">{title}</h2>
-      <p className="mt-1 text-sm text-textSecondary">약속이 있으면 집에 오는 시간을 골라 주세요. 바꿀 게 없으면 그대로 저장하면 돼요.</p>
-
-      <div className="mt-4 divide-y divide-border">
+    <AppModal
+      title={title}
+      description="바꿀 게 없으면 그대로 저장해요. 연차 쓰는 날은 휴일을 골라요."
+      size="lg"
+      // 고르던 것이 실수로 사라지지 않게 바깥을 눌러도 닫지 않는다
+      closeOnOverlay={false}
+      onClose={onClose}
+      bodyClassName="gap-0"
+      footer={
+        <div className="flex items-center justify-between w-full gap-3">
+          <p className="text-base text-text whitespace-nowrap">
+            공부할 날 <span className="font-bold text-primary">{goal}일</span>
+          </p>
+          <div className="flex gap-2">
+            <AppButton variant="ghost" color="gray" onClick={onClose}>
+              {closeLabel}
+            </AppButton>
+            <AppButton onClick={() => onSave(choices, plan)}>저장</AppButton>
+          </div>
+        </div>
+      }
+    >
+      <div className="divide-y divide-border">
         {[week.slice(0, 5), week.slice(5)].map((group) => (
           <div key={group[0]} className="flex flex-col gap-2 py-3">
             {group.map((dateKey) => {
@@ -97,20 +118,6 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, onSa
           </div>
         ))}
       </div>
-
-      <div className="flex items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
-        <p className="text-base text-text">
-          공부할 날 <span className="font-bold text-primary">{goal}일</span>
-        </p>
-        <div className="flex gap-2">
-          {onClose && (
-            <AppButton variant="ghost" color="gray" onClick={onClose}>
-              닫기
-            </AppButton>
-          )}
-          <AppButton onClick={() => onSave(choices, plan)}>저장</AppButton>
-        </div>
-      </div>
-    </section>
+    </AppModal>
   );
 }

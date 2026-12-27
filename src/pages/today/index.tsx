@@ -47,7 +47,7 @@ import {
   getWeekendBlock,
   isFillOver,
   isSessionDone,
-  isDayOff,
+  isFreeDay,
   isWeekend,
 } from "@/features/study-diary/model/routine";
 import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
@@ -70,6 +70,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const NO_SOLVES: ReadonlySet<string> = new Set();
+/** 나중에를 누른 주. 앱을 다시 열기 전까지는 다른 화면에 다녀와도 묻지 않는다 */
+let snoozedWeek: string | null = null;
 
 export default function Today() {
   const navigate = useNavigate();
@@ -81,6 +83,7 @@ export default function Today() {
   const [picked, setPicked] = useState<string | null>(null);
   const [tab, setTab] = useState<"today" | "week" | "record">("today");
   const [editingWeek, setEditingWeek] = useState<string[] | null>(null);
+  const [snoozed, setSnoozed] = useState(snoozedWeek);
   const [planDate, setPlanDate] = useState<string | null>(null);
   const { logs, isLoading: isLogsLoading } = useSolveLogs();
   const { notes, records, isLoading: isExamLoading } = useExamNotes();
@@ -111,12 +114,12 @@ export default function Today() {
   const thisWeekStatus = getWeekStatus(thisWeek, daysByDate, filledDates, todayKey);
   const thisWeekMessage = getWeekMessage({ ...thisWeekStatus, canFill: thisWeekStatus.canFill && !isFillOver(todayKey, daysByDate, now) });
   const weekToCheck = getWeekToCheck(now);
-  const needsCheck = weekToCheck !== null && !daysByDate.get(weekToCheck)?.isWeekChecked;
-  // 주말에는 이번 주 대신 다음 주를 정한다
-  const editableWeek = isWeekend(todayKey) ? getWeek(addDaysToDateKey(todayKey, 7)) : thisWeek;
+  const isRunning = daysByDate.get(todayKey)?.sessions.some((session) => !isSessionDone(session, now)) ?? false;
+  // 공부하는 중에는 묻지 않는다
+  const needsCheck = weekToCheck !== null && weekToCheck !== snoozed && !isRunning && !daysByDate.get(weekToCheck)?.isWeekChecked;
   const checkWeek = editingWeek ?? (needsCheck ? getWeek(weekToCheck) : null);
   // 주말에 열면 다음 주 계획부터 보여준다
-  const planWeek = planDate ? getWeek(planDate) : editableWeek;
+  const planWeek = getWeek(planDate ?? (isWeekend(todayKey) ? addDaysToDateKey(todayKey, 7) : todayKey));
 
   const dueCount = notes.filter((note) => isDue(note, calendarKey)).length;
   const weakTopics = getWeakTopics(notes);
@@ -145,7 +148,7 @@ export default function Today() {
     const home = getHomeAt(dateKey, daysByDate);
     return { availability: home === null ? getAvailability(dateKey, daysByDate) : "plans", homeAt: home };
   };
-  const fixedBlock = availability === "plans" && (isDayOff(todayKey) || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource) : availability === "light" ? getLightBlock(todayKey, taskSource) : isDayOff(todayKey) ? getWeekendBlock(todayKey, taskSource) : null;
+  const fixedBlock = availability === "plans" && (isFreeDay(todayKey, availability) || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource) : availability === "light" ? getLightBlock(todayKey, taskSource) : isFreeDay(todayKey, availability) ? getWeekendBlock(todayKey, taskSource) : null;
   const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line } });
   const schedule = getSchedule();
   const optional = coding.line.filter(({ isOptional }) => isOptional);
@@ -182,7 +185,8 @@ export default function Today() {
 
   const saveWeek = (week: string[], choices: Record<string, DayChoice>, nextPlan: TaskKind[]) => {
     setEditingWeek(null);
-    week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
+    showToast("저장했어요. 주간 계획에서 바꿀 수 있어요.", "success");
+    week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(choices[dateKey].availability !== "light" && { isLightened: false }), ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
   const weekCheck = checkWeek && (
@@ -191,17 +195,23 @@ export default function Today() {
       title={`${checkWeek[0] > todayKey ? "다음 주" : "이번 주"}는 어떻게 할까요?`}
       week={checkWeek}
       initial={Object.fromEntries(checkWeek.map((dateKey) => [dateKey, getChoice(dateKey)]))}
-      // 이미 지난 날은 바꾸지 않는다. 오늘은 위에서 가벼운 날로 바꾼다
-      lockedUntil={editingWeek ? todayKey : null}
+      // 지난 날과 이미 공부한 오늘은 바꾸지 않는다
+      lockedUntil={isStarted || studied.has(todayKey) ? todayKey : addDaysToDateKey(todayKey, -1)}
+      closeLabel={editingWeek ? "닫기" : "나중에"}
       initialPlan={getPlan(checkWeek[0], days)}
       onSave={(choices, nextPlan) => saveWeek(checkWeek, choices, nextPlan)}
-      onClose={editingWeek ? () => setEditingWeek(null) : undefined}
+      onClose={() => {
+        if (editingWeek) return setEditingWeek(null);
+        snoozedWeek = checkWeek[0];
+        setSnoozed(checkWeek[0]);
+      }}
     />
   );
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+      {isReady && weekCheck}
 
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <AppTabs
@@ -248,8 +258,7 @@ export default function Today() {
               </p>
             )}
             {!isReady && !hasError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
-            {isReady && editingWeek && <div className="max-w-[640px]">{weekCheck}</div>}
-            {isReady && !editingWeek && (
+            {isReady && (
               <WeekPlan
                 plans={getPlans(planWeek)}
                 todayKey={todayKey}
@@ -270,7 +279,7 @@ export default function Today() {
                   )
                 }
                 onMove={(amount) => setPlanDate(addDaysToDateKey(planWeek[0], amount * 7))}
-                onEdit={planWeek[0] >= editableWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
+                onEdit={planWeek[0] >= thisWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
               />
             )}
           </div>
@@ -322,8 +331,6 @@ export default function Today() {
                           <DayPlanCard
                             plan={plan}
                             solvedUrls={solvedUrls}
-                            choice={getChoice(plan.dateKey)}
-                            onChangeChoice={plan.dateKey > todayKey ? (value) => save(plan.dateKey, { ...value, isRested: false }) : undefined}
                             onBackToToday={() => setPicked(null)}
                           />
                         )}
@@ -332,9 +339,7 @@ export default function Today() {
                   </div>
                 )}
 
-                {isReady && weekCheck}
-
-                {isReady && !checkWeek && (
+                {isReady && (
                   <WeekStrip
                     selected={selected}
                     todayKey={todayKey}
@@ -343,8 +348,6 @@ export default function Today() {
                     message={thisWeek.includes(selected) ? thisWeekMessage : undefined}
                     getAvailability={(dateKey) => getAvailability(dateKey, daysByDate)}
                     filledDates={filledDates}
-                    editLabel={isWeekend(todayKey) ? "다음 주 정하기" : "이번 주 바꾸기"}
-                    onEditWeek={thisWeek.includes(selected) ? () => setEditingWeek(editableWeek) : undefined}
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
                   />
                 )}
@@ -360,7 +363,7 @@ export default function Today() {
                   </section>
                 )}
 
-                {isToday && !isDayOff(todayKey) && answers.length > 0 && (
+                {isToday && !isFreeDay(todayKey, availability) && answers.length > 0 && (
                   <section aria-label="이번 주 면접 질문" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">
                     <p className="min-w-0 text-base text-text">
 {interviewReview.isBehind ? "이동할 때 면접 질문 하나 보기" : "오늘 면접 질문은 다 봤어요"}{" "}

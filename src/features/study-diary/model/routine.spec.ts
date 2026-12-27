@@ -248,7 +248,7 @@ describe("주말 약속", () => {
 
 describe("남은 공부 시간", () => {
   it("앞으로 할 공부만 분야별로 더해 많은 순서로 낸다", () => {
-    const plan = (status: "planned" | "done", area: "coding" | "aice", minutes: number) => ({ dateKey: MON, status, isLight: false, time: null, tasks: [{ area, label: "", minutes }] });
+    const plan = (status: "planned" | "done", area: "coding" | "aice", minutes: number) => ({ dateKey: MON, status, isLight: false, isHoliday: false, time: null, tasks: [{ area, label: "", minutes }] });
     expect(getPlannedMinutes([plan("planned", "aice", 30), plan("planned", "coding", 90), plan("done", "coding", 60), plan("planned", "aice", 30)])).toEqual([
       { area: "coding", minutes: 90 }, { area: "aice", minutes: 60 },
     ]);
@@ -303,6 +303,30 @@ describe("공휴일", () => {
     const week = getWeek(NEW_YEAR);
     expect(getFill(week, new Map(), new Set(), NEW_YEAR, ["new"])).toBeNull();
     expect(getWeekStatus(week, new Map(), new Set(), NEW_YEAR).canFill).toBe(false);
+  });
+});
+
+describe("직접 고른 휴일", () => {
+  const week = getWeek("2027-01-11");
+  const source = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], topics: [], days: [], monday: week[0], coding: getCodingState({ solvedUrls: new Set(), isKnown: true, checkedUrls: [], skippedUrls: new Set() }) };
+  const getPlans = (days: Map<string, StudyDay>, base = week) => {
+    const now = at(`${base[0]}T12:00:00`);
+    const { byDate } = scheduleCoding({ days, finishedDates: new Set(), todayKey: base[0], now, remaining: DEFAULT_PLAN, coding: source.coding });
+    return getWeekPlan(base, { days, studied: new Set(), filledDates: new Set(), todayKey: base[0], now, remaining: DEFAULT_PLAN, taskSource: source, codingByDate: byDate });
+  };
+  it("평일을 휴일로 고르면 시간을 정하지 않고 토요일처럼 공부한다", () => {
+    const [, tuesday] = getPlans(toMap([day(week[1], { availability: "holiday" })]));
+    expect(tuesday).toMatchObject({ isHoliday: true, status: "planned", time: "편한 시간에" });
+    expect(tuesday.tasks.map(({ area }) => area)).toEqual(getPlans(new Map())[5].tasks.map(({ area }) => area));
+    expect(getStudyHours(week[1], "holiday")).toBeNull();
+  });
+  it("휴일로 고른 금요일에는 채우지 않는다", () => {
+    const days = toMap([day(week[4], { availability: "holiday" })]);
+    expect(getFill(week, days, new Set(), week[4], ["new"])).toBeNull();
+  });
+  it("AICE만 하는 기간에는 휴일에도 AICE를 한다", () => {
+    const march = getWeek("2027-03-08");
+    expect(getPlans(toMap([day(march[1], { availability: "holiday" })]), march)[1].tasks.every(({ area }) => area === "aice")).toBe(true);
   });
 });
 
