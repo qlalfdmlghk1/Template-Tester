@@ -4,7 +4,7 @@ import { ProblemList } from "./ProblemList";
 import { getArea } from "./planStyle";
 
 /** 할 일 하나를 분야 색으로 보여준다 */
-export function TaskCard({ task }: { task: DayPlanTask }) {
+export function TaskCard({ task, solvedUrls }: { task: DayPlanTask; solvedUrls?: ReadonlySet<string> }) {
   const { label, card, text } = getArea(task.area);
   const tag = task.area ? label : task.tag;
   return (
@@ -17,7 +17,7 @@ export function TaskCard({ task }: { task: DayPlanTask }) {
       )}
       <span className="block text-base font-semibold leading-snug text-text">{task.label}</span>
       {task.detail && <span className="block mt-1 text-sm leading-snug text-textSecondary">{task.detail}</span>}
-      {task.problems && <ProblemList problems={task.problems} />}
+      {task.problems && <ProblemList problems={task.problems} solvedUrls={solvedUrls} />}
     </li>
   );
 }

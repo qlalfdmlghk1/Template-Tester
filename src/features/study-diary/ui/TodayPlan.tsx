@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, isWeekend, toggleStep } from "../model/routine";
+import { checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isSessionDone, isWeekend, toggleStep } from "../model/routine";
 import type { StudyBlock } from "../model/routine";
 import { Hero } from "./Hero";
 import { StepList } from "./StepList";
@@ -23,6 +23,8 @@ interface TodayPlanProps {
   /** 시작을 누르지 않았어도 오늘 공부한 흔적이 있는지 */
   isStudied: boolean;
   weekMessage: string;
+  /** 코드트리에서 혼자 풀어 제출한 문제 */
+  solvedUrls: ReadonlySet<string>;
   onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested" | "availability" | "isLightened">>) => void;
 }
 
@@ -30,13 +32,13 @@ const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold round
 const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
-export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, onChange }: TodayPlanProps) {
+export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, solvedUrls, onChange }: TodayPlanProps) {
   const [pickedKind, setPickedKind] = useState<StudyBlock["kind"] | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [wantsMore, setWantsMore] = useState(false);
   const [skipsFill, setSkipsFill] = useState(false);
 
-  const sessions = day?.sessions ?? [];
+  const sessions = (day?.sessions ?? []).map((session) => ({ ...session, steps: checkSolvedSteps(session.steps, solvedUrls) }));
   const running = sessions.find((session) => !isSessionDone(session, now));
 
   const replaceSession = (id: string, next: StudySession[]) => onChange({ sessions: sessions.flatMap((item) => (item.id === id ? next : [item])) });
@@ -117,7 +119,7 @@ export function TodayPlan({ todayKey, now, day, availability, fixedBlock, taskBl
   const options = fixedBlock && !isStudied ? [fixedBlock] : taskBlocks;
   const block = isFilling ? nextFill : (options.find((option) => option.kind === pickedKind) ?? options[0]);
   const endsAt = getSessionEnd(todayKey, availability, getTotalMinutes(block.steps), now);
-  const steps = fitSteps(block.steps, Math.round((endsAt - now) / MINUTE_MS));
+  const steps = checkSolvedSteps(fitSteps(block.steps, Math.round((endsAt - now) / MINUTE_MS)), solvedUrls);
   // 순서 목록에 이미 나온 내용은 제목 아래에 다시 적지 않는다
   const detail = steps.some((step) => block.detail && step.label.includes(block.detail)) ? null : block.detail;
   const canPick = !isFilling && options.length > 1;

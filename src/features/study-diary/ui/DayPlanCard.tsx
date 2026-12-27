@@ -13,6 +13,7 @@ import type { MascotMood } from "./Mascot";
 
 interface DayPlanCardProps {
   plan: DayPlan;
+  solvedUrls?: ReadonlySet<string>;
   availability: DayAvailability;
   /** 아직 오지 않은 날에만 넘긴다 */
   onChangeAvailability?: (value: DayAvailability) => void;
@@ -47,7 +48,7 @@ function getView({ dateKey, status, isLight, tasks, time }: DayPlan): DayView {
 }
 
 /** 오늘이 아닌 날의 카드. 했는지, 쉬었는지, 앞으로 할 날인지를 색과 표정으로 구분한다 */
-export function DayPlanCard({ plan, availability, onChangeAvailability, onBackToToday }: DayPlanCardProps) {
+export function DayPlanCard({ plan, solvedUrls, availability, onChangeAvailability, onBackToToday }: DayPlanCardProps) {
   const view = getView(plan);
   const isDone = plan.status === "done";
 
@@ -71,7 +72,7 @@ export function DayPlanCard({ plan, availability, onChangeAvailability, onBackTo
                 <div className="flex-1 min-w-0 py-2 font-semibold">
                   {label}
                   {detail && <span className="block text-sm font-normal">{detail}</span>}
-                  {problems && <div className="font-normal"><ProblemList problems={problems} /></div>}
+                  {problems && <div className="font-normal"><ProblemList problems={problems} solvedUrls={solvedUrls} /></div>}
                 </div>
                 {minutes !== null && <span className="shrink-0 text-sm tabular-nums">{minutes}분</span>}
               </li>

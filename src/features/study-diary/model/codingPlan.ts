@@ -128,3 +128,45 @@ export function getCodingPlan(monday: string): CodingPlan | null {
   const week = CODING_WEEKS.find((item) => item.monday === monday);
   return week ? { topic: week.topic, sets: week.sets.map((set) => set.map(toProblem)), saturday: week.saturday.map(toProblem) } : null;
 }
+
+/** 막힌 문제를 다시 푸는 순서. 여기 둔 문제는 막힌 게 없을 때만 풀어서 밀린 것으로 치지 않는다 */
+export const RETRY_INDEX = 2;
+
+const ALL_PROBLEMS = CODING_WEEKS.flatMap(({ sets, saturday }) => [...sets.flat(), ...saturday]).map(toProblem);
+
+export const PLANNED_PROBLEM_COUNT = ALL_PROBLEMS.length;
+
+const normalize = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** 제출한 문제 이름으로 계획에 있는 문제를 찾는다 */
+export function getSolvedUrls(titles: string[]): Set<string> {
+  const solved = new Set(titles.map(normalize));
+  return new Set(ALL_PROBLEMS.filter(({ title }) => solved.has(normalize(title))).map(({ url }) => url));
+}
+
+/** 풀 차례가 지났는데 아직 혼자 풀어 제출하지 않은 문제. codingCount는 그 주에 코테를 한 횟수 */
+export function getUnsolvedProblems(monday: string, codingCount: number, isSaturdayOver: boolean, solvedUrls: ReadonlySet<string>): CodingProblem[] {
+  return CODING_WEEKS.filter((week) => week.monday <= monday)
+    .flatMap(({ monday: start, sets, saturday }) => {
+      const isPast = start < monday;
+      const assigned = sets.filter((_, index) => index !== RETRY_INDEX && (isPast || index < codingCount)).flat();
+      return isPast || isSaturdayOver ? [...assigned, ...saturday] : assigned;
+    })
+    .map(toProblem)
+    .filter(({ url }) => !solvedUrls.has(url));
+}
+
+/** 정한 시간에 들어가는 만큼씩 묶는다. 한 문제가 더 길면 그것만 넣는다 */
+export function chunkProblems(problems: CodingProblem[], minutes: number): CodingProblem[][] {
+  const chunks: CodingProblem[][] = [];
+  let left = 0;
+  problems.forEach((problem) => {
+    if (chunks.length === 0 || problem.minutes > left) {
+      chunks.push([]);
+      left = minutes;
+    }
+    chunks[chunks.length - 1].push(problem);
+    left -= problem.minutes;
+  });
+  return chunks;
+}

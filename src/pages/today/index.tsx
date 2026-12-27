@@ -12,6 +12,8 @@ import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import { getPracticeQuestions } from "@/entities/company/model/interview";
 import { useCompanies } from "@/entities/company/model/useCompanies";
+import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
+import { getSolvedUrls } from "@/features/study-diary/model/codingPlan";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import type { DayAvailability, StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
@@ -31,6 +33,7 @@ import {
   getRetryNotes,
   getTaskBlock,
   getWeekMessage,
+  getUnsolved,
   getWeekPlan,
   getWeekStatus,
   getWeekToCheck,
@@ -58,6 +61,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const NO_SOLVES: ReadonlySet<string> = new Set();
+
 export default function Today() {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -75,6 +80,7 @@ export default function Today() {
   const wrongNotes = useWrongNotes();
   const { companies } = useCompanies();
   const { answers } = useInterviewAnswers();
+  const codetreeSolves = useCodetreeSolves();
 
   const selected = picked ?? todayKey;
   const isToday = selected === todayKey;
@@ -82,7 +88,10 @@ export default function Today() {
   const diary = daysByDate.get(selected);
   const isReady = !isLogsLoading && !isExamLoading && !isDiaryLoading && !hasError;
 
-  const solveDates = new Set(logs.map(getSolveStudyDate));
+  const solvedUrls = codetreeSolves ? getSolvedUrls(codetreeSolves.map(({ title }) => title)) : undefined;
+  // 오늘은 한 문제만 풀어도 끝난 것으로 보이지 않게, 지난 날에만 친다
+  const codetreeDates = (codetreeSolves ?? []).map(({ solvedAt }) => getStudyDateKey(new Date(solvedAt))).filter((dateKey) => dateKey < todayKey);
+  const solveDates = new Set([...logs.map(getSolveStudyDate), ...codetreeDates]);
   const studied = getStudiedDates(solveDates, records, days, now);
   const filledDates = new Set([...studied, ...getMadeUpDates(days, now)]);
   const thisWeek = getWeek(todayKey);
@@ -112,6 +121,7 @@ export default function Today() {
     topics: weakTopics.map((topic) => topic.name),
     days,
     monday: thisWeek[0],
+    solvedUrls,
   };
   const remaining = getRemainingKinds(plan, doneKinds);
   const availability = getAvailability(todayKey, daysByDate);
@@ -220,6 +230,8 @@ export default function Today() {
               <WeekPlan
                 plans={getPlans(planWeek)}
                 todayKey={todayKey}
+                solvedUrls={solvedUrls}
+                unsolved={getUnsolved(taskSource, getWeekday(todayKey) === 0)}
                 onMove={(amount) => setPlanDate(addDaysToDateKey(planWeek[0], amount * 7))}
                 onEdit={planWeek[0] >= editableWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
               />
@@ -262,11 +274,13 @@ export default function Today() {
                             canLighten={canLighten(thisWeek, daysByDate, todayKey)}
                             isStudied={studied.has(todayKey)}
                             weekMessage={thisWeekMessage}
+                            solvedUrls={solvedUrls ?? NO_SOLVES}
                             onChange={(patch) => save(todayKey, patch)}
                           />
                         ) : (
                           <DayPlanCard
                             plan={plan}
+                            solvedUrls={solvedUrls}
                             availability={getAvailability(plan.dateKey, daysByDate)}
                             onChangeAvailability={plan.dateKey > todayKey ? (value) => save(plan.dateKey, { availability: value, isRested: false }) : undefined}
                             onBackToToday={() => setPicked(null)}

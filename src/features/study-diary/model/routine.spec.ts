@@ -5,8 +5,9 @@ import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/model/study-day.type";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
-  DEFAULT_PLAN, canLighten, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
+  DEFAULT_PLAN, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isFillOver, toggleStep,
 } from "./routine";
+import { getSolvedUrls } from "./codingPlan";
 
 // 2026-12-21(월) ~ 12-27(일)
 const [MON, TUE, WED, THU, FRI, SAT] = getWeek("2026-12-21");
@@ -314,5 +315,19 @@ describe("코드트리 계획", () => {
     const saved = (dateKey: string) => [{ ...createStudyDay(dateKey), plan: old }];
     expect(getPlan("2027-01-04", saved(monday))).toEqual(DEFAULT_PLAN);
     expect(getPlan("2027-01-04", saved("2027-01-04"))).toEqual(old);
+  });
+  it("제출하지 않은 문제는 다시 푸는 날에 나오고, 제출하면 빠진다", () => {
+    const retry = (titles: string[]) => getTaskBlock("retry", { ...source, done: ["new", "new"], solvedUrls: getSolvedUrls(titles) }).steps[1].links?.map(({ label }) => label);
+    expect(retry(["방향에 맞춰 이동", "격자위의 편안한 상태"])).toEqual(["되돌아오기 2 (19분)"]);
+    expect(retry(["방향에 맞춰 이동", "격자 위의 편안한 상태", "되돌아오기 2"])).toEqual(["블럭쌓는 명령2 (12분)", "최대로 겹치는 구간 (15분)"]);
+  });
+  it("밀린 주에는 못 푼 문제를 40분씩 나눠 준다", () => {
+    const catchUp = (done: TaskKind[]) => labels(getTaskBlock("new", { ...source, monday: "2027-02-08", done, solvedUrls: getSolvedUrls(["방향에 맞춰 이동"]) })).slice(1, -1);
+    expect(catchUp([])).toEqual(["되돌아오기 2", "같은 단원에서 이어서 풀기"]);
+    expect(catchUp(["new"])).toEqual(["격자 위의 편안한 상태", "같은 단원에서 이어서 풀기"]);
+  });
+  it("제출한 문제는 체크된 것으로 본다", () => {
+    const { steps } = getTaskBlock("new", source);
+    expect(checkSolvedSteps(steps, getSolvedUrls(["되돌아오기 2"])).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
   });
 });
