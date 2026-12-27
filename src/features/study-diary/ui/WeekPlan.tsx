@@ -99,7 +99,8 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
         {(holiday || time) && (
           <p className="text-sm lg:text-center text-textSecondary">
             {holiday && <span className="font-semibold text-primary">{holiday}{time && ", "}</span>}
-            {time}
+            {/* 이름과 시간이 한 줄에 들어가게 시작만 적는다 */}
+            {holiday ? time?.replace(/~.*/, "부터") : time}
           </p>
         )}
         {tasks.length > 0 && (

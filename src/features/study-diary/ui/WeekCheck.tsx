@@ -6,7 +6,7 @@ import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { getHolidayName } from "@/shared/lib/holidays";
 import { TASK_KINDS } from "@/entities/study-day/model/study-day.type";
 import type { TaskKind } from "@/entities/study-day/model/study-day.type";
-import { DEFAULT_HOME_AT, TASK_LABELS, arrangePlan, getMinutesAfterHome, isDayOff } from "../model/routine";
+import { DEFAULT_HOME_AT, TASK_LABELS, arrangePlan, getMinutesAfterHome, isDayOff, isFreeDay } from "../model/routine";
 import { DayChoicePicker } from "./DayChoicePicker";
 import type { DayChoice } from "./DayChoicePicker";
 
@@ -36,6 +36,14 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, clos
   const total = TASK_KINDS.reduce((sum, kind) => sum + taskCounts[kind], 0);
   const plan = arrangePlan(taskCounts);
   const changeCount = (kind: TaskKind, amount: number) => setTaskCounts((prev) => ({ ...prev, [kind]: prev[kind] + amount }));
+  /** 스터디가 있어 가볍게 하던 수요일도 휴일이면 보통으로, 휴일을 풀면 다시 가볍게 */
+  const toggleHoliday = (dateKey: string) =>
+    setChoices((prev) => {
+      const choice = prev[dateKey];
+      const isHoliday = !choice.isHoliday;
+      const isDefault = getWeekday(dateKey) === 3 && choice.availability === (isHoliday ? "light" : "ok");
+      return { ...prev, [dateKey]: { ...choice, isHoliday, ...(isDefault && { availability: isHoliday ? "ok" : "light" }) } };
+    });
   const stepButton = "flex items-center justify-center w-11 h-11 rounded-md text-xl text-text hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-transparent";
 
   const goal = week.filter((dateKey) => {
@@ -46,7 +54,7 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, clos
   return (
     <AppModal
       title={title}
-      description="바꿀 게 없으면 그대로 저장해요. 연차 쓰는 날은 휴일을 골라요."
+      description="바꿀 게 없으면 그대로 저장해요. 연차 쓰는 날은 날짜 옆 휴일을 눌러요."
       size="lg"
       // 고르던 것이 실수로 사라지지 않게 바깥을 눌러도 닫지 않는다
       closeOnOverlay={false}
@@ -72,17 +80,34 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, clos
             {group.map((dateKey) => {
               const weekday = WEEKDAY_LABELS[getWeekday(dateKey)];
               const holiday = getHolidayName(dateKey);
-              const dayOff = isDayOff(dateKey);
+              const isFree = isFreeDay(dateKey, choices[dateKey]);
+              const isLocked = lockedUntil !== null && dateKey <= lockedUntil;
               return (
                 <div key={dateKey} role="group" aria-label={`${weekday}요일${holiday ? `, ${holiday}` : ""}`} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <p className={cn("flex-1 text-base font-semibold whitespace-nowrap", dayOff ? "text-primary" : "text-text")}>
-                    {weekday} <span className="text-sm font-normal tabular-nums text-textSecondary">{parseDateKey(dateKey).day}일</span>
-                    {holiday && <span className="block text-sm font-normal">{holiday}</span>}
-                  </p>
+                  <div className="flex items-center flex-1 gap-3">
+                    <p className={cn("text-base font-semibold whitespace-nowrap", isFree ? "text-primary" : "text-text")}>
+                      {weekday} <span className="text-sm font-normal tabular-nums text-textSecondary">{parseDateKey(dateKey).day}일</span>
+                      {holiday && <span className="block text-sm font-normal">{holiday}</span>}
+                    </p>
+                    {!isDayOff(dateKey) && (
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        aria-pressed={choices[dateKey].isHoliday}
+                        onClick={() => toggleHoliday(dateKey)}
+                        className={cn(
+                          "min-h-[40px] px-3 text-sm rounded-md border disabled:opacity-50 whitespace-nowrap",
+                          choices[dateKey].isHoliday ? "border-primary bg-brand-soft font-semibold text-brand-ink" : "border-border text-textSecondary hover:bg-gray-50",
+                        )}
+                      >
+                        휴일
+                      </button>
+                    )}
+                  </div>
                   <DayChoicePicker
-                    isDayOff={dayOff}
+                    isFree={isFree}
                     value={choices[dateKey]}
-                    disabled={lockedUntil !== null && dateKey <= lockedUntil}
+                    disabled={isLocked}
                     onChange={(value) => setChoices((prev) => ({ ...prev, [dateKey]: value }))}
                   />
                 </div>

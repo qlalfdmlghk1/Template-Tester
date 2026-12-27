@@ -36,8 +36,8 @@ export function isDayOff(dateKey: string): boolean {
 }
 
 /** 주말과 공휴일에 더해, 연차처럼 직접 휴일로 고른 날 */
-export function isFreeDay(dateKey: string, availability: DayAvailability): boolean {
-  return isDayOff(dateKey) || availability === "holiday";
+export function isFreeDay(dateKey: string, day: Pick<StudyDay, "isHoliday"> | undefined): boolean {
+  return isDayOff(dateKey) || Boolean(day?.isHoliday);
 }
 
 function isFriday(dateKey: string): boolean {
@@ -73,25 +73,25 @@ export function getAvailability(dateKey: string, days: DayMap): DayAvailability 
   if (day?.isRested) return "off";
   const homeAt = getHomeAt(dateKey, days);
   if (homeAt !== null) return getMinutesAfterHome(homeAt) < MIN_PLANS_MINUTES ? "off" : "plans";
-  return day?.availability ?? (getWeekday(dateKey) === 3 && !isDayOff(dateKey) ? "light" : "ok");
+  return day?.availability ?? (getWeekday(dateKey) === 3 && !isFreeDay(dateKey, day) ? "light" : "ok");
 }
 
 /** 시작할 시각과 늦어도 끝낼 시각. 보통 1시간, 가벼운 날 30분, 채울 날이 있는 금요일 2시간. 약속이 없는 주말은 자유라 null */
-export function getStudyHours(dateKey: string, availability: DayAvailability, hasFill = true, homeAt: number | null = null): { startsAt: number; endsAt: number } | null {
+export function getStudyHours(dateKey: string, availability: DayAvailability, hasFill = true, homeAt: number | null = null, isFree = isDayOff(dateKey)): { startsAt: number; endsAt: number } | null {
   const endsAt = toTime(dateKey, DEADLINE);
   if (availability === "plans") {
     const readyAt = (homeAt ?? DEFAULT_HOME_AT) + SETTLE_MINUTES;
-    return { startsAt: toTime(dateKey, isDayOff(dateKey) ? readyAt : Math.max(readyAt, 23 * 60)), endsAt };
+    return { startsAt: toTime(dateKey, isFree ? readyAt : Math.max(readyAt, 23 * 60)), endsAt };
   }
-  if (isFreeDay(dateKey, availability)) return null;
+  if (isFree) return null;
   const hours = availability === "light" ? 0.5 : isFriday(dateKey) && hasFill ? 2 : 1;
   return { startsAt: toTime(dateKey, (24 - hours) * 60), endsAt };
 }
 
 /** 지금 시작하면 끝낼 시각. 밤 12시 30분을 넘기지 않되, 너무 늦었으면 30분만 한다 */
-export function getSessionEnd(dateKey: string, availability: DayAvailability, minutes: number, now: number): number {
+export function getSessionEnd(dateKey: string, availability: DayAvailability, minutes: number, now: number, isFree = isDayOff(dateKey)): number {
   const end = now + minutes * MINUTE_MS;
-  const hours = getStudyHours(dateKey, availability);
+  const hours = getStudyHours(dateKey, availability, true, null, isFree);
   if (!hours) return end;
   return Math.min(end, Math.max(now + MIN_SESSION_MINUTES * MINUTE_MS, hours.endsAt));
 }
@@ -138,7 +138,7 @@ function getMissedDates(week: string[], days: DayMap, filledDates: ReadonlySet<s
 
 /** 금요일에 채우는 시간이 남아 있는지. 휴일이거나 가벼운 날로 바꾸면 채우지 않는다 */
 function hasFillSlot(friday: string, days: DayMap): boolean {
-  return !isDayOff(friday) && getAvailability(friday, days) === "ok" && !days.get(friday)?.sessions.some((session) => session.isFill);
+  return !isFreeDay(friday, days.get(friday)) && getAvailability(friday, days) === "ok" && !days.get(friday)?.sessions.some((session) => session.isFill);
 }
 
 /** filledDates — 공부했거나 금요일에 대신 채운 날 */
@@ -158,7 +158,7 @@ export function getWeekStatus(week: string[], days: DayMap, filledDates: Readonl
 
 /** 금요일에 정한 시간이 끝나 더 채울 수 없는지 */
 export function isFillOver(todayKey: string, days: DayMap, now: number): boolean {
-  const hours = getStudyHours(todayKey, getAvailability(todayKey, days));
+  const hours = getStudyHours(todayKey, getAvailability(todayKey, days), true, null, isFreeDay(todayKey, days.get(todayKey)));
   return isFriday(todayKey) && hours !== null && now >= hours.endsAt;
 }
 
@@ -186,7 +186,7 @@ export interface Fill {
 export function getFill(week: string[], days: DayMap, filledDates: ReadonlySet<string>, todayKey: string, remaining: TaskKind[]): Fill | null {
   if (!isFriday(todayKey) || !hasFillSlot(todayKey, days)) return null;
   const missed = getMissedDates(week, days, filledDates, todayKey);
-  const normal = missed.find((dateKey) => ["ok", "plans", "holiday"].includes(getAvailability(dateKey, days)));
+  const normal = missed.find((dateKey) => ["ok", "plans"].includes(getAvailability(dateKey, days)));
   if (normal) return { kind: remaining[0] ?? "new", makeupFor: normal };
   return missed[0] ? { kind: "cs", makeupFor: missed[0] } : null;
 }
@@ -441,18 +441,14 @@ function isAicePeriod(dateKey: string): boolean {
   return dateKey >= AICE_FOCUS_FROM && dateKey <= AICE_EXAM;
 }
 
-function isAiceFocus(dateKey: string): boolean {
-  return isDayOff(dateKey) && isAicePeriod(dateKey);
-}
-
 /** 가벼운 날 30분. AICE만 하는 주말에는 모델링을 조금 한다 */
-export function getLightBlock(dateKey: string, source: TaskSource): StudyBlock {
+export function getLightBlock(dateKey: string, source: TaskSource, isFree = isDayOff(dateKey)): StudyBlock {
   return {
     kind: "light",
     title: "오늘은 가볍게 해요",
     detail: "처음 10분만 해도 돼요",
     target: null,
-    steps: isAiceFocus(dateKey)
+    steps: isFree && isAicePeriod(dateKey)
       ? [{ label: "모델링 코드 손에 익히기", minutes: 30, path: null }]
       : [getRecallStep(source, null), { label: "풀었던 코테 하나 훑어보기", minutes: 20, path: null }],
   };
@@ -508,8 +504,8 @@ export function getWeekendBlock(dateKey: string, source: TaskSource, codingMinut
 }
 
 /** 약속이 있는 날, 집에 온 뒤 남는 시간에 맞춘 공부 */
-export function getPlansBlock(dateKey: string, minutes: number, kind: TaskKind, source: TaskSource): StudyBlock {
-  if (isDayOff(dateKey)) {
+export function getPlansBlock(dateKey: string, minutes: number, kind: TaskKind, source: TaskSource, isFree = isDayOff(dateKey)): StudyBlock {
+  if (isFree) {
     const block = getWeekendBlock(dateKey, source, Math.min(minutes, SATURDAY_MINUTES));
     let left = minutes;
     const steps = block.steps.filter((step) => {
@@ -637,8 +633,8 @@ export function scheduleCoding({ days, finishedDates, todayKey, now, remaining, 
     const weekday = getWeekday(dateKey);
     if (weekday === 1 && offset > 0) queue = [...getPlan(dateKey, dayList)];
     const availability = getAvailability(dateKey, days);
-    const isFree = isFreeDay(dateKey, availability);
-    if (weekday === 0 || finishedDates.has(dateKey) || !["ok", "plans", "holiday"].includes(availability) || (isFree && isAicePeriod(dateKey)) || isBedtime(dateKey, now)) continue;
+    const isFree = isFreeDay(dateKey, days.get(dateKey));
+    if (weekday === 0 || finishedDates.has(dateKey) || !["ok", "plans"].includes(availability) || (isFree && isAicePeriod(dateKey)) || isBedtime(dateKey, now)) continue;
     const homeAt = getHomeAt(dateKey, days);
     const free = homeAt === null ? Infinity : getMinutesAfterHome(homeAt);
     if (free < MIN_PROBLEM_MINUTES) continue;
@@ -705,7 +701,8 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     const daySource = { ...taskSource, ...(taskSource.coding && { coding: { ...taskSource.coding, line: codingByDate?.get(dateKey) ?? [] } }) };
     const availability = getAvailability(dateKey, days);
     const isLight = availability === "light";
-    const isHoliday = availability === "holiday";
+    const isHoliday = Boolean(days.get(dateKey)?.isHoliday);
+    const isFree = isFreeDay(dateKey, days.get(dateKey));
     const past = { dateKey, isLight, isHoliday, time: null };
 
     if (studied.has(dateKey)) {
@@ -719,18 +716,18 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
 
     const homeAt = getHomeAt(dateKey, days);
     const free = homeAt === null ? Infinity : getMinutesAfterHome(homeAt);
-    const hours = getStudyHours(dateKey, availability, canFill, homeAt);
+    const hours = getStudyHours(dateKey, availability, canFill, homeAt, isFree);
     const time = hours ? `${formatClock(hours.startsAt).replace("30분", "반")}~12시 반` : "편한 시간에";
-    if (!isDayOff(dateKey) && free < MIN_PROBLEM_MINUTES) {
+    if (!isFree && free < MIN_PROBLEM_MINUTES) {
       const { steps } = getPlansBlock(dateKey, free, "new", taskSource);
       return { dateKey, isLight, isHoliday, status: "planned", tasks: steps.map(({ label, minutes }) => ({ area: null, tag: "약속", label, minutes })), time };
     }
     if (isLight) {
-      const task: DayPlanTask = isAiceFocus(dateKey) ? { area: "aice", label: "모델링 연습하기", minutes: 30 } : { area: null, tag: "가볍게", label: "가볍게 복습하기", detail: `${taskSource.answers?.length ? "면접 답변" : "CS 오답"} 10분, 풀었던 코테 20분`, minutes: 30 };
+      const task: DayPlanTask = isFree && isAicePeriod(dateKey) ? { area: "aice", label: "모델링 연습하기", minutes: 30 } : { area: null, tag: "가볍게", label: "가볍게 복습하기", detail: `${taskSource.answers?.length ? "면접 답변" : "CS 오답"} 10분, 풀었던 코테 20분`, minutes: 30 };
       return { dateKey, isLight, isHoliday, status: "planned", tasks: [task], time };
     }
-    if (isFreeDay(dateKey, availability)) {
-      const { steps } = homeAt === null ? getWeekendBlock(dateKey, daySource) : getPlansBlock(dateKey, free, "new", daySource);
+    if (isFree) {
+      const { steps } = homeAt === null ? getWeekendBlock(dateKey, daySource) : getPlansBlock(dateKey, free, "new", daySource, isFree);
       const problems = steps.filter(({ label }) => label.startsWith(CODING_TEST)).map(({ label, minutes, path }) => ({ title: label.slice(CODING_TEST.length), minutes, url: path ?? CODETREE_URL }));
       const coding: DayPlanTask[] = problems.length > 0 ? [{ area: "coding", label: "시간 재고 풀기", problems, minutes: getTotalMinutes(steps.slice(0, problems.length)) }] : [];
       const others = steps.slice(problems.length).map(({ label, minutes }): DayPlanTask => {

@@ -1,6 +1,7 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { addDaysToDateKey, getWeek, parseDateKey } from "@/shared/lib/date";
+import { getHolidayName } from "@/shared/lib/holidays";
 import type { DayAvailability } from "@/entities/study-day/model/study-day.type";
 import type { WeekStatus } from "../model/routine";
 import { SmileStamp } from "./Mascot";
@@ -18,21 +19,24 @@ interface WeekStripProps {
   /** 공부했거나 금요일에 대신 채운 날 */
   filledDates: ReadonlySet<string>;
   getAvailability: (dateKey: string) => DayAvailability;
+  /** 연차처럼 직접 휴일로 고른 날 */
+  holidays: ReadonlySet<string>;
   onSelect: (dateKey: string) => void;
 }
 
 /** 한 주를 가로로 늘어놓고 공부한 날을 채워 보여준다. 누르면 그날 다이어리로 간다 */
-export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, onSelect }: WeekStripProps) {
+export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, holidays, onSelect }: WeekStripProps) {
   const week = getWeek(selected);
   const [first, last] = [parseDateKey(week[0]), parseDateKey(week[6])];
   const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
 
-  const days = week.map((dateKey) => {
+  const days = week.map((dateKey, index) => {
     const availability = getAvailability(dateKey);
+    const isHoliday = holidays.has(dateKey) || (index < 5 && getHolidayName(dateKey) !== null);
     const isStudied = studied.has(dateKey);
     const isMadeUp = !isStudied && filledDates.has(dateKey);
-    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : availability === "holiday" ? "휴일" : null;
-    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : availability === "plans" ? "약속" : availability === "holiday" ? "휴일" : null;
+    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : isHoliday ? "휴일" : null;
+    const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : availability === "plans" ? "약속" : isHoliday ? "휴일" : null;
     return { dateKey, isStudied, isMadeUp, isOff: state === "쉬는 날", state, caption, isPast: dateKey < todayKey };
   });
   const hasCaption = days.some((day) => day.caption);

@@ -19,9 +19,10 @@ function toSession(raw: StudySession & { step?: number }): StudySession {
   return { ...session, steps: session.steps ?? [], isFill: session.isFill ?? false, makeupFor: session.makeupFor ?? null, kind: session.kind ?? LEGACY_KINDS[step ?? 4] ?? "new" };
 }
 
-/** 예전에 "늦게"로 고른 날은 가벼운 날로 본다 */
-function toAvailability(raw: DayAvailability | "late" | null | undefined): DayAvailability | null {
-  return raw === "late" ? "light" : (raw ?? null);
+/** 예전에 "늦게"로 고른 날은 가벼운 날로, "휴일"로 고른 날은 보통으로 하는 휴일로 본다 */
+function toChoice(raw: DayAvailability | "late" | "holiday" | null | undefined, isHoliday = false): Pick<StudyDay, "availability" | "isHoliday"> {
+  if (raw === "holiday") return { availability: "ok", isHoliday: true };
+  return { availability: raw === "late" ? "light" : (raw ?? null), isHoliday };
 }
 
 /** 문서가 없으면 만들고, 있으면 넘긴 칸만 바꾼다 */
@@ -34,7 +35,7 @@ export async function getStudyDays(): Promise<StudyDay[]> {
   const snapshot = await getDocs(query(collection(db, STUDY_DAYS), where("userId", "==", requireUserId())));
   return snapshot.docs.map((item) => {
     const data = item.data() as Partial<StudyDay> & Pick<StudyDay, "dateKey">;
-    return { ...createStudyDay(data.dateKey), ...data, availability: toAvailability(data.availability), sessions: (data.sessions ?? []).map(toSession) };
+    return { ...createStudyDay(data.dateKey), ...data, ...toChoice(data.availability, data.isHoliday), sessions: (data.sessions ?? []).map(toSession) };
   });
 }
 
