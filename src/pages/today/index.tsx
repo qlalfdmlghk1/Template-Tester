@@ -20,7 +20,8 @@ import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterv
 import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
-import { getPracticeQueue, getReviewProgress } from "@/features/interview/model/practice";
+import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/features/interview/model/practice";
+import { getCommuteQuestions } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
   canLighten,
@@ -126,6 +127,9 @@ export default function Today() {
   const plan = getPlan(thisWeek[0], days);
   const doneKinds = getDoneKinds(thisWeek, daysByDate, solveDates, now);
   const interviewReview = getReviewProgress(answers, todayKey);
+  const getCommute = (week: string[]) => getCommuteQuestions({ week, days: daysByDate, todayKey, answers, weekly: getWeeklyAnswers(answers, todayKey) });
+  const todayCommute = getCommute(thisWeek).get(todayKey);
+  const needsReview = todayCommute?.some((item) => !item.isDone) ?? false;
   const taskSource = {
     plan,
     done: doneKinds,
@@ -133,7 +137,7 @@ export default function Today() {
     retryNotes: getRetryNotes(wrongNotes, days, thisWeek[0]),
     questions: getPracticeQuestions(companies),
     answers: getPracticeQueue(answers, todayKey),
-    needsReview: interviewReview.isBehind,
+    needsReview,
     topics: weakTopics.map((topic) => topic.name),
     days,
     monday: thisWeek[0],
@@ -264,6 +268,7 @@ export default function Today() {
                 plans={getPlans(planWeek)}
                 todayKey={todayKey}
                 solvedUrls={solvedUrls}
+                commuteQuestions={getCommute(planWeek)}
                 codingProgress={
                   solvedUrls && (
                     <CodingProgress
@@ -365,10 +370,10 @@ export default function Today() {
                   </section>
                 )}
 
-                {isToday && !isFree && answers.length > 0 && (
+                {isToday && todayCommute && (
                   <section aria-label="이번 주 면접 질문" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">
                     <p className="min-w-0 text-base text-text">
-{interviewReview.isBehind ? "이동할 때 면접 질문 하나 보기" : "오늘 면접 질문은 다 봤어요"}{" "}
+                      {needsReview ? "이동할 때 면접 질문 하나 보기" : "오늘 면접 질문은 다 봤어요"}{" "}
                       <span className="font-bold text-primary tabular-nums">
                         {interviewReview.reviewed}/{interviewReview.total}
                       </span>

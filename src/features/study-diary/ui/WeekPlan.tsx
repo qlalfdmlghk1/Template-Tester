@@ -6,6 +6,8 @@ import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } f
 import { getHolidayName } from "@/shared/lib/holidays";
 import { formatMinutes, getPlannedMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
+import type { CommuteQuestion } from "../model/commute";
+import { CommuteCard } from "./CommuteCard";
 import { EMPTY_TEXT, getArea } from "./planStyle";
 import { TaskCard } from "./TaskCard";
 import { RestStamp, SmileStamp } from "./Mascot";
@@ -16,6 +18,8 @@ interface WeekPlanProps {
   todayKey: string;
   /** 코드트리에서 혼자 풀어 제출한 문제. 아직 모르면 넘기지 않는다 */
   solvedUrls?: ReadonlySet<string>;
+  /** 이동할 때 볼 면접 질문 */
+  commuteQuestions: ReadonlyMap<string, CommuteQuestion[]>;
   /** 코드트리를 얼마나 풀었는지 */
   codingProgress: ReactNode;
   /** 앞뒤 주로 옮긴다 (-1, 1) */
@@ -59,7 +63,7 @@ function PlannedTime({ plans }: { plans: DayPlan[] }) {
   );
 }
 
-function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolean; solvedUrls?: ReadonlySet<string> }) {
+function DayCell({ plan, commute, isToday, solvedUrls }: { plan: DayPlan; commute?: CommuteQuestion[]; isToday: boolean; solvedUrls?: ReadonlySet<string> }) {
   const { dateKey, status, tasks, time } = plan;
   const isFilled = status === "done" || status === "madeUp";
   const isRest = isResting(plan);
@@ -103,6 +107,7 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
             {holiday ? time?.replace(/~.*/, "부터") : time}
           </p>
         )}
+        {commute && <CommuteCard items={commute} />}
         {tasks.length > 0 && (
           <ul className="flex flex-col gap-2 list-none">
             {tasks.map((task, index) => (
@@ -117,13 +122,13 @@ function DayCell({ plan, isToday, solvedUrls }: { plan: DayPlan; isToday: boolea
 }
 
 /** 한 주 동안 요일마다 무엇을 할지. 넓은 화면에서는 요일을 옆으로 늘어놓는다 */
-export function WeekPlan({ plans, todayKey, solvedUrls, codingProgress, onMove, onEdit }: WeekPlanProps) {
+export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, codingProgress, onMove, onEdit }: WeekPlanProps) {
   const [monday, sunday] = [plans[0].dateKey, plans[6].dateKey];
   const thisMonday = getWeek(todayKey)[0];
   const title = monday === thisMonday ? "이번 주" : monday === addDaysToDateKey(thisMonday, 7) ? "다음 주" : monday === addDaysToDateKey(thisMonday, -7) ? "지난주" : null;
   const range = `${formatDay(monday)} ~ ${formatDay(sunday)}`;
   // 쉬어 간 날은 좁게 두고 남는 자리를 할 일이 있는 날에 준다
-  const columns = plans.map((plan) => (isResting(plan) ? "minmax(56px, 0.4fr)" : "minmax(0, 1fr)")).join(" ");
+  const columns = plans.map((plan) => (isResting(plan) && !commuteQuestions.has(plan.dateKey) ? "minmax(56px, 0.4fr)" : "minmax(0, 1fr)")).join(" ");
   const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
 
   return (
@@ -155,7 +160,7 @@ export function WeekPlan({ plans, todayKey, solvedUrls, codingProgress, onMove, 
 
       <ol className="flex flex-col lg:grid mt-4 lg:mt-7 lg:-mx-2 lg:pb-2 list-none" style={{ gridTemplateColumns: columns }}>
         {plans.map((plan) => (
-          <DayCell key={plan.dateKey} plan={plan} isToday={plan.dateKey === todayKey} solvedUrls={solvedUrls} />
+          <DayCell key={plan.dateKey} plan={plan} commute={commuteQuestions.get(plan.dateKey)} isToday={plan.dateKey === todayKey} solvedUrls={solvedUrls} />
         ))}
       </ol>
 

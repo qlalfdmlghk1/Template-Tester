@@ -1,4 +1,4 @@
-import { getWeek, getWeekday } from "@/shared/lib/date";
+import { getWeek } from "@/shared/lib/date";
 import type { AnswerCategory, InterviewAnswer, InterviewAnswerPatch } from "@/entities/interview-answer/model/interview-answer.type";
 
 /** 한 주에 연습할 질문 수. 토요일과 일요일에 두 개씩 */
@@ -34,13 +34,11 @@ export function isReviewed({ reviewedOn }: InterviewAnswer, todayKey: string): b
   return Boolean(reviewedOn && reviewedOn >= getMonday(todayKey));
 }
 
-/** 이번 주에 읽은 수와 오늘까지 읽을 수. 월요일부터 하루에 하나씩이고 주말에는 재지 않는다 */
+/** 이번 주에 읽은 수와 읽을 수 */
 export function getReviewProgress(answers: InterviewAnswer[], todayKey: string) {
   const weekly = getWeeklyAnswers(answers, todayKey);
   const reviewed = weekly.filter((item) => isReviewed(item, todayKey)).length;
-  const weekday = getWeekday(todayKey);
-  const isWeekday = weekday >= 1 && weekday <= 5;
-  return { reviewed, total: weekly.length, isBehind: isWeekday && reviewed < Math.min(weekday, weekly.length) };
+  return { reviewed, total: weekly.length };
 }
 
 /** 소리 내어 말할 때 걸리는 초. 5초 단위 */

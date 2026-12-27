@@ -33,11 +33,9 @@ describe("면접 연습 순서", () => {
     expect(ids(getWeeklyAnswers(saturday, "2027-01-03"))).toEqual(["a", "b", "c", "d"]);
     expect(ids(getPracticeQueue(saturday, "2027-01-03")).slice(0, 2)).toEqual(["c", "d"]);
   });
-  it("월요일부터 하루에 하나씩 봤는지 잰다", () => {
+  it("이번 주에 본 질문만 센다", () => {
     const answers = ["a", "b", "c", "d"].map((id, order) => item(id, { order, reviewedOn: id === "a" ? MON : "2026-12-24" }));
-    expect(getReviewProgress(answers, MON)).toEqual({ reviewed: 1, total: 4, isBehind: false });
-    expect(getReviewProgress(answers, "2026-12-29").isBehind).toBe(true);
-    expect(getReviewProgress(answers, SAT).isBehind).toBe(false);
+    expect(getReviewProgress(answers, MON)).toEqual({ reviewed: 1, total: 4 });
   });
 });
 
