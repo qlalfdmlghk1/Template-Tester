@@ -1,12 +1,15 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
 import { ActionBar } from "./ActionBar";
 import { AnswerTags } from "./AnswerTags";
 import { AnswerText } from "./AnswerText";
+import { VersionPicker } from "./VersionPicker";
+import type { VersionActions } from "./versionActions";
 
 interface AnswerPanelProps {
-  item: InterviewAnswer;
+  item: AnswerView;
+  versionActions: VersionActions;
   /** 고치는 중인 글. 다른 질문을 보고 와도 남도록 부모가 갖는다 */
   draft: string | null;
   onDraftChange: (draft: string | null) => void;
@@ -18,7 +21,7 @@ interface AnswerPanelProps {
 }
 
 /** 답변 하나를 읽고 그 자리에서 고친다 */
-export function AnswerPanel({ item, draft, onDraftChange, onSave, showsQuestion = false, onReview }: AnswerPanelProps) {
+export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave, showsQuestion = false, onReview }: AnswerPanelProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showsPrevious, setShowsPrevious] = useState(false);
   const isEditing = draft !== null;
@@ -53,6 +56,11 @@ export function AnswerPanel({ item, draft, onDraftChange, onSave, showsQuestion 
           {editButton}
         </div>
       )}
+      {item.versions.length > 0 && (
+        <div className="mb-4">
+          <VersionPicker versions={item.versions} value={item.version} disabled={isEditing} onChange={(name) => versionActions.onPick(item, name)} />
+        </div>
+      )}
       <AnswerText item={item} draft={draft} onDraftChange={onDraftChange} action={!showsQuestion && editButton} />
       {isEditing ? (
         <ActionBar>
@@ -65,14 +73,17 @@ export function AnswerPanel({ item, draft, onDraftChange, onSave, showsQuestion 
         </ActionBar>
       ) : (
         <>
-          {item.previousAnswer && (
-            <div className="mt-4 text-sm leading-relaxed text-textSecondary">
+          <div className="mt-4 text-sm leading-relaxed text-textSecondary">
+            {item.previousAnswer && (
               <AppButton size="sm" variant="ghost" color="gray" className="-ml-3" aria-expanded={showsPrevious} onClick={() => setShowsPrevious((prev) => !prev)}>
                 {showsPrevious ? "예전 답변 접기" : "예전 답변 보기"}
               </AppButton>
-              {showsPrevious && <p className="mt-1 whitespace-pre-line">{item.previousAnswer}</p>}
-            </div>
-          )}
+            )}
+            <AppButton size="sm" variant="ghost" color="gray" className={item.previousAnswer ? undefined : "-ml-3"} onClick={() => versionActions.onAdd(item)}>
+              다른 회사 답변 더하기
+            </AppButton>
+            {item.previousAnswer && showsPrevious && <p className="mt-1 whitespace-pre-line">{item.previousAnswer}</p>}
+          </div>
           {onReview && (
             <ActionBar>
               <AppButton onClick={onReview}>봤어요</AppButton>

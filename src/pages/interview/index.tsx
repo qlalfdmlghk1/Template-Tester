@@ -11,12 +11,17 @@ import { getStudyDateKey, getWeekday } from "@/shared/lib/date";
 import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerRepo } from "@/entities/interview-answer/api/answerRepo.api";
 import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
+import { addVersion, replaceVersionText } from "@/entities/interview-answer/model/answerVersion";
+import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
+import { useAnswerViews } from "@/entities/interview-answer/model/useAnswerViews";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import { getEditPatch, getPracticeQueue, getWeeklyAnswers, isReviewed } from "@/features/interview/model/practice";
+import { AddVersionDialog } from "@/features/interview/ui/AddVersionDialog";
 import { AnswerRepoDialog } from "@/features/interview/ui/AnswerRepoDialog";
 import { AnswerList } from "@/features/interview/ui/AnswerList";
 import { AnswerRow } from "@/features/interview/ui/AnswerRow";
 import { PracticeCard } from "@/features/interview/ui/PracticeCard";
+import { TargetSelect } from "@/features/interview/ui/TargetSelect";
 import { WeekPanel } from "@/features/interview/ui/WeekPanel";
 
 export default function InterviewPractice() {
@@ -24,6 +29,8 @@ export default function InterviewPractice() {
   const [searchParams] = useSearchParams();
   const { answers, isLoading, hasError, reload, updateAnswer, applyChanges } = useInterviewAnswers();
   const { repo, isRepoLoading, isSyncing, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
+  const { targets, target, changeTarget, pickVersion, toView } = useAnswerViews(answers);
+  const [addingItem, setAddingItem] = useState<AnswerView | null>(null);
   const todayKey = getStudyDateKey(new Date());
   const isWeekend = [0, 6].includes(getWeekday(todayKey));
   // 평일에는 눈으로 보며 다듬고, 주말에는 소리 내어 연습한다
@@ -84,9 +91,9 @@ export default function InterviewPractice() {
     }
   };
 
-  const handleEdit = async (item: InterviewAnswer, answer: string, isReviewing = false) => {
+  const handleEdit = async ({ source, version }: AnswerView, answer: string, isReviewing = false) => {
     try {
-      await editAnswer(item, { ...getEditPatch(item, answer), ...(isReviewing && { reviewedOn: todayKey }) });
+      await editAnswer(source, { ...getEditPatch(source, replaceVersionText(source.answer, version, answer)), ...(isReviewing && { reviewedOn: todayKey }) });
     } catch (error) {
       console.error("면접 답변 저장 실패:", error);
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
@@ -94,7 +101,28 @@ export default function InterviewPractice() {
     }
   };
 
-  const handlePracticeEdit = async (item: InterviewAnswer, answer: string) => {
+  const handleAddVersion = async ({ source }: AnswerView, name: string, text: string) => {
+    try {
+      await editAnswer(source, getEditPatch(source, addVersion(source.answer, name, text)));
+      pickVersion(source.id, name);
+      setAddingItem(null);
+      showToast(`${name} 답변을 더했어요.`, "success");
+    } catch (error) {
+      console.error("회사별 답변 저장 실패:", error);
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+      throw error;
+    }
+  };
+
+  const handleTargetChange = (next: string | null) =>
+    changeTarget(next).catch((error) => {
+      console.error("준비하는 회사 저장 실패:", error);
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+    });
+
+  const versionActions = { onPick: (item: AnswerView, name: string) => pickVersion(item.id, name), onAdd: setAddingItem };
+
+  const handlePracticeEdit = async (item: AnswerView, answer: string) => {
     // 답변을 적으면 순서가 바뀔 수 있어, 연습하던 질문을 붙잡아 둔다
     setCurrentId(item.id);
     setIsSaving(true);
@@ -139,6 +167,7 @@ export default function InterviewPractice() {
 
         {!isLoading && !hasError && answers.length > 0 && (
           <>
+            <TargetSelect targets={targets} value={target} onChange={handleTargetChange} />
             <AppTabs
               ariaLabel="면접 보기"
               items={[
@@ -153,10 +182,11 @@ export default function InterviewPractice() {
             {tab === "week" && (
               <div className="grid items-start gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
                 <ul className="overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
-                  {weekly.map((item) => (
+                  {weekly.map(toView).map((item) => (
                     <AnswerRow
                       key={item.id}
                       item={item}
+                      versionActions={versionActions}
                       defaultOpen={item.id === (weekly.some(({ id }) => id === readId) ? readId : firstUnreadId)}
                       isReviewed={isReviewed(item, todayKey)}
                       onReview={() => handleReview(item)}
@@ -171,7 +201,7 @@ export default function InterviewPractice() {
             {tab === "practice" && (
               <div className="grid items-start gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
                 {current ? (
-                  <PracticeCard key={current.id} item={current} isSaving={isSaving} isRecording={isRecording} onRecordingChange={setIsRecording} onEdit={(answer) => handlePracticeEdit(current, answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
+                  <PracticeCard key={current.id} item={toView(current)} onPickVersion={(name) => pickVersion(current.id, name)} isSaving={isSaving} isRecording={isRecording} onRecordingChange={setIsRecording} onEdit={(answer) => handlePracticeEdit(toView(current), answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
                 ) : (
                   <p className="py-12 text-center text-textSecondary">이번 주에 모든 질문을 연습했어요!</p>
                 )}
@@ -186,10 +216,11 @@ export default function InterviewPractice() {
               </div>
             )}
 
-            {tab === "answers" && <AnswerList answers={answers} onSave={handleEdit} />}
+            {tab === "answers" && <AnswerList answers={answers} toView={toView} versionActions={versionActions} onSave={handleEdit} />}
           </>
         )}
       </div>
+      {addingItem && <AddVersionDialog item={addingItem} onClose={() => setAddingItem(null)} onAdd={(name, text) => handleAddVersion(addingItem, name, text)} />}
       {isRepoOpen && <AnswerRepoDialog repo={repo} onClose={() => setIsRepoOpen(false)} onConnect={handleConnect} onDisconnect={handleDisconnect} />}
     </div>
   );

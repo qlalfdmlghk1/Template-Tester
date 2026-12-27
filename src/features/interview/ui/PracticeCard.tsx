@@ -2,14 +2,17 @@ import { useCallback, useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
-import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
+import type { AnswerResult } from "@/entities/interview-answer/model/interview-answer.type";
 import { REPEAT_COUNT } from "../model/practice";
 import { ActionBar } from "./ActionBar";
 import { AnswerText } from "./AnswerText";
 import { TalkTimer } from "./TalkTimer";
+import { VersionPicker } from "./VersionPicker";
 
 interface PracticeCardProps {
-  item: InterviewAnswer;
+  item: AnswerView;
+  onPickVersion: (name: string) => void;
   isSaving: boolean;
   isRecording: boolean;
   onRecordingChange: (isRecording: boolean) => void;
@@ -37,7 +40,7 @@ function Steps({ current }: { current: number }) {
 }
 
 /** 질문 하나를 말하기 → 비교하고 고치기 → 세 번 더 말하기로 연습한다. 질문이 바뀌면 key로 새로 그린다 */
-export function PracticeCard({ item, isSaving, isRecording, onRecordingChange, onEdit, onFinish, onSkip }: PracticeCardProps) {
+export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRecordingChange, onEdit, onFinish, onSkip }: PracticeCardProps) {
   const [step, setStep] = useState(0);
   const [hasTalked, setHasTalked] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -78,6 +81,11 @@ export function PracticeCard({ item, isSaving, isRecording, onRecordingChange, o
         {item.result === "fix" && <span className="px-2.5 py-1 rounded-sm bg-yellow-100 text-yellow-800">지난번에 고친 답변</span>}
       </p>
       <h2 className="mt-3 text-2xl font-bold leading-snug tracking-tight text-text">{item.question}</h2>
+      {item.versions.length > 0 && (
+        <div className="mt-3">
+          <VersionPicker versions={item.versions} value={item.version} disabled={draft !== null} onChange={onPickVersion} />
+        </div>
+      )}
 
       {step === 0 && (
         <>

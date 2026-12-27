@@ -5,27 +5,32 @@ import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { cn } from "@/shared/lib/cn";
 import { useDebounce } from "@/shared/lib/useDebounce";
 import { useMediaQuery } from "@/shared/lib/useMediaQuery";
+import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
 import { ANSWER_CATEGORIES } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerCategory, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
 import { filterAnswers } from "../model/practice";
 import { AnswerBrowser } from "./AnswerBrowser";
 import { AnswerRow } from "./AnswerRow";
+import type { VersionActions } from "./versionActions";
 
 interface AnswerListProps {
   answers: InterviewAnswer[];
-  onSave: (item: InterviewAnswer, answer: string) => Promise<void>;
+  /** 볼 버전을 고른 모양으로 바꾼다. 검색은 모든 버전에서 한다 */
+  toView: (item: InterviewAnswer) => AnswerView;
+  versionActions: VersionActions;
+  onSave: (item: AnswerView, answer: string) => Promise<void>;
 }
 
 const CATEGORIES: (AnswerCategory | null)[] = [null, ...ANSWER_CATEGORIES];
 
 /** 모아 둔 답변을 검색하고 분야로 골라 본다 */
-export function AnswerList({ answers, onSave }: AnswerListProps) {
+export function AnswerList({ answers, toView, versionActions, onSave }: AnswerListProps) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<AnswerCategory | null>(null);
   const [isEmptyOnly, setIsEmptyOnly] = useState(false);
   const isWide = useMediaQuery("(min-width: 1024px)");
   const keyword = useDebounce(search, 300);
-  const visible = filterAnswers(answers, { keyword, category, isEmptyOnly });
+  const visible = filterAnswers(answers, { keyword, category, isEmptyOnly }).map(toView);
 
   return (
     <>
@@ -55,11 +60,11 @@ export function AnswerList({ answers, onSave }: AnswerListProps) {
       {visible.length === 0 ? (
         <p className="py-12 text-center text-sm text-textSecondary">조건에 맞는 질문이 없어요.</p>
       ) : isWide ? (
-        <AnswerBrowser items={visible} onSave={onSave} />
+        <AnswerBrowser items={visible} versionActions={versionActions} onSave={onSave} />
       ) : (
         <ul className="mt-2 overflow-hidden bg-surface rounded-lg shadow-card divide-y divide-border list-none">
           {visible.map((item) => (
-            <AnswerRow key={item.id} item={item} onSave={(answer) => onSave(item, answer)} />
+            <AnswerRow key={item.id} item={item} versionActions={versionActions} onSave={(answer) => onSave(item, answer)} />
           ))}
         </ul>
       )}

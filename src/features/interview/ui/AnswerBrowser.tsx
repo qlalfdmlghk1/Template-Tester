@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
-import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
 import { AnswerPanel } from "./AnswerPanel";
+import type { VersionActions } from "./versionActions";
 
 interface AnswerBrowserProps {
-  items: InterviewAnswer[];
-  onSave: (item: InterviewAnswer, answer: string) => Promise<void>;
+  items: AnswerView[];
+  versionActions: VersionActions;
+  onSave: (item: AnswerView, answer: string) => Promise<void>;
 }
 
 /** 넓은 화면에서 왼쪽 목록을 누르면 오른쪽에 답변이 나온다 */
-export function AnswerBrowser({ items, onSave }: AnswerBrowserProps) {
+export function AnswerBrowser({ items, versionActions, onSave }: AnswerBrowserProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string | null>>({});
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
@@ -41,6 +43,7 @@ export function AnswerBrowser({ items, onSave }: AnswerBrowserProps) {
       <section key={selected.id} aria-label="고른 질문" className="px-8 py-7 overflow-y-auto">
         <AnswerPanel
           item={selected}
+          versionActions={versionActions}
           showsQuestion
           draft={drafts[selected.id] ?? null}
           onDraftChange={(draft) => setDrafts((prev) => ({ ...prev, [selected.id]: draft }))}
