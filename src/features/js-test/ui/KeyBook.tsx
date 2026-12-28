@@ -1,8 +1,13 @@
 import { JS_ITEMS, JS_TOPICS } from "@/entities/js-test/model/items";
+import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { PlainText } from "./PlainText";
 
+interface KeyBookProps {
+  onFocus: (id: string) => void;
+}
+
 /** 외울 줄을 주제별로 모두 모은 암기장 */
-export function KeyBook() {
+export function KeyBook({ onFocus }: KeyBookProps) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       {JS_TOPICS.map((name, topic) => (
@@ -16,6 +21,9 @@ export function KeyBook() {
                   <pre className="text-sm font-mono whitespace-pre-wrap break-words text-textSecondary">{python}</pre>
                 </div>
                 <p className="mt-1.5 text-base text-textSecondary"><PlainText text={tip} /></p>
+                <AppButton size="sm" variant="ghost" color="gray" className="mt-1 -ml-3" aria-label={`${key.split("\n")[0]} 집중 훈련`} onClick={() => onFocus(id)}>
+                  집중 훈련
+                </AppButton>
               </li>
             ))}
           </ul>

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { JS_ITEMS } from "@/entities/js-test/model/items";
 import type { JsQuestion } from "@/entities/js-test/model/js-test.type";
-import { buildSource, gradeAnswer, judge, toLiteral } from "./grade";
-import type { JsOutput } from "./grade";
+import { buildSource } from "@/entities/js-test/model/source";
+import type { JsOutput } from "@/entities/js-test/model/source";
+import { gradeAnswer, isSameCode, judge, toLiteral } from "./grade";
 
 const run = (question: JsQuestion, code: string): JsOutput[] => new Function(`${buildSource(question, code)}\nreturn runAll();`)();
 const check = (question: JsQuestion, code: string) => judge(question, run(question, code));
@@ -35,5 +36,19 @@ describe("JS 문법 채점", () => {
   });
   it("값을 코드 모양으로 적는다", () => {
     expect(toLiteral([1, "a\n", { b: true }])).toBe("[1, 'a\\n', { b: true }]");
+  });
+});
+
+describe("따라 쓰기", () => {
+  it("띄어쓰기, 주석, 세미콜론, 따옴표 종류는 달라도 된다", () => {
+    expect(isSameCode('s.replaceAll("a","b");', "s.replaceAll('a', 'b')")).toBe(true);
+    expect(isSameCode("arr.shift()\narr.splice(i,1)[0]", "arr.shift()          // 맨 앞\narr.splice(i, 1)[0]  // i번째")).toBe(true);
+  });
+  it("따옴표 안의 빈칸이나 글자가 다르면 틀린 것으로 본다", () => {
+    expect(isSameCode("line.split('').map(Number)", "line.split(' ').map(Number)")).toBe(false);
+    expect(isSameCode("arr.map(x => x)", "arr.map(x => x * 2)")).toBe(false);
+  });
+  it("모든 외울 줄은 그대로 쓰면 맞다", () => {
+    JS_ITEMS.forEach(({ key }) => expect(isSameCode(key.replace(/ +\/\/.*/g, ""), key)).toBe(true));
   });
 });

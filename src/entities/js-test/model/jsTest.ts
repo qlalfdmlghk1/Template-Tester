@@ -1,5 +1,6 @@
 import { addDaysToDateKey } from "@/shared/lib/date";
-import type { JsResult, JsRun, JsTest, JsVariant } from "./js-test.type";
+import { SHAPE_COUNT } from "./drillKit";
+import type { JsFocus, JsResult, JsRun, JsTest, JsVariant } from "./js-test.type";
 
 export const WARMUP_COUNT = 5;
 const MAX_HISTORY = 50;
@@ -11,7 +12,22 @@ export type JsStage = "test" | "note" | "retest" | "done";
 export type JsStudyStage = Exclude<JsStage, "done">;
 const STAGES: JsStudyStage[] = ["test", "note", "retest"];
 
+/** 이만큼 틀리면 집중 훈련을 한다 */
+const FOCUS_MISSES = 2;
+/** 이만큼 이어서 맞히면 통과한다 */
+export const FOCUS_STREAK = 3;
+/** 코테 시간을 지키려고 하루에 권하는 개수 */
+export const FOCUS_PER_DAY = 2;
+
 const otherVariant = (variant: JsVariant): JsVariant => (variant === "a" ? "b" : "a");
+
+const createSeed = () => Math.floor(Math.random() * 1e9);
+
+/** 지난번과 모양이 다른 새 문제. 숫자와 조건은 씨앗으로 정한다 */
+export function createVariant(last?: JsVariant, seed = createSeed()): JsVariant {
+  const shape = last?.includes(":") ? (Number(last.split(":")[0]) + 1) % SHAPE_COUNT : seed % SHAPE_COUNT;
+  return `${shape}:${seed}`;
+}
 
 const createRun = (ids: string[], variants: Record<string, JsVariant>): JsRun => ({ ids, variants, answers: {}, results: {}, isFinished: false });
 
@@ -51,8 +67,10 @@ export function submitJsAnswer(state: JsTest, kind: JsRunKind, id: string, answe
   const run = state[kind];
   if (!run || run.results[id]) return state;
   const next = { ...run, answers: { ...run.answers, [id]: answer }, results: { ...run.results, [id]: result } };
-  const streak = result.isCorrect ? (state.stats[id]?.streak ?? 0) + 1 : 0;
-  return { ...state, [kind]: next, stats: { ...state.stats, [id]: { streak, seenOn: dateKey, variant: getVariant(run, id) } } };
+  const last = state.stats[id];
+  const streak = result.isCorrect ? (last?.streak ?? 0) + 1 : 0;
+  const misses = result.isCorrect ? (streak >= 2 ? 0 : (last?.misses ?? 0)) : (last?.misses ?? 0) + 1;
+  return { ...state, [kind]: next, stats: { ...state.stats, [id]: { streak, seenOn: dateKey, variant: getVariant(run, id), misses } } };
 }
 
 /** 모두 푼 시험을 끝낸다. 진단과 재시험은 점수를 남긴다 */
@@ -73,26 +91,60 @@ export function startRetest(state: JsTest): JsTest {
   const { retest, test } = state;
   const last = retest?.isFinished ? retest : test;
   const ids = retest?.isFinished ? retest.ids.filter((id) => !retest.results[id]?.isCorrect) : getWeakIds(state);
-  return { ...state, retest: createRun(ids, Object.fromEntries(ids.map((id) => [id, otherVariant(getVariant(last, id))]))) };
+  return { ...state, retest: createRun(ids, Object.fromEntries(ids.map((id) => [id, createVariant(getVariant(last, id))]))) };
 }
 
 /** 오늘 몸풀기로 풀 문제. 볼 때가 된 것 중 자주 틀린 것부터, 모자라면 오래된 것으로 채운다 */
 export function pickWarmupIds({ stats }: Pick<JsTest, "stats">, ids: string[], dateKey: string): string[] {
   const ranked = ids.map((id) => {
-    const { streak, seenOn } = stats[id] ?? { streak: 0, seenOn: "2000-01-01" };
-    const dueOn = addDaysToDateKey(seenOn, INTERVALS[Math.min(streak, INTERVALS.length - 1)]);
-    return { id, isDue: dueOn <= dateKey, streak, seenOn };
+    const { streak, seenOn, isChecking = false } = stats[id] ?? { streak: 0, seenOn: "2000-01-01" };
+    const dueOn = addDaysToDateKey(seenOn, isChecking ? 1 : INTERVALS[Math.min(streak, INTERVALS.length - 1)]);
+    return { id, isDue: dueOn <= dateKey, streak, seenOn, isChecking };
   });
   return ranked
-    .sort((a, b) => Number(b.isDue) - Number(a.isDue) || (a.isDue ? a.streak - b.streak : 0) || a.seenOn.localeCompare(b.seenOn))
+    .sort((a, b) => Number(b.isDue) - Number(a.isDue) || (a.isDue ? Number(b.isChecking) - Number(a.isChecking) : 0) || (a.isDue ? a.streak - b.streak : 0) || a.seenOn.localeCompare(b.seenOn))
     .slice(0, WARMUP_COUNT)
     .map(({ id }) => id);
 }
 
-/** 오늘 몸풀기를 연다. 이미 열었으면 이어서 한다 */
+/** 어제까지 집중 훈련을 마쳐 오늘 확인할 문법 */
+export function getCheckIds({ stats }: Pick<JsTest, "stats">, dateKey: string): string[] {
+  return Object.keys(stats).filter((id) => stats[id].isChecking && stats[id].seenOn < dateKey);
+}
+
+/** 오늘 몸풀기를 연다. 이미 열었으면 이어서 한다. 집중 훈련이 있는 날에는 확인할 것만 푼다 */
 export function openWarmup(state: JsTest, ids: string[], dateKey: string): JsTest {
   if (state.warmup?.dateKey === dateKey) return state;
-  const picked = pickWarmupIds(state, ids, dateKey);
-  const variants = Object.fromEntries(picked.map((id) => [id, state.stats[id] ? otherVariant(state.stats[id].variant) : "a"] as const));
+  const picked = getFocusIds(state).length > 0 ? getCheckIds(state, dateKey) : pickWarmupIds(state, ids, dateKey);
+  if (picked.length === 0) return state;
+  const variants = Object.fromEntries(picked.map((id) => [id, createVariant(state.stats[id]?.variant)] as const));
   return { ...state, warmup: { ...createRun(picked, variants), dateKey } };
+}
+
+/** 집중 훈련을 할 문법. 많이 틀린 것부터 */
+export function getFocusIds({ stats }: Pick<JsTest, "stats">): string[] {
+  return Object.keys(stats)
+    .filter((id) => (stats[id].misses ?? 0) >= FOCUS_MISSES)
+    .sort((a, b) => stats[b].misses! - stats[a].misses! || stats[a].seenOn.localeCompare(stats[b].seenOn));
+}
+
+export const getFocusDoneCount = ({ focusDone }: Pick<JsTest, "focusDone">, dateKey: string) => (focusDone?.dateKey === dateKey ? focusDone.count : 0);
+
+export function startFocus(state: JsTest, id: string): JsTest {
+  if (state.focus?.id === id) return state;
+  return { ...state, focus: { id, phase: "copy", streak: 0, variant: createVariant(state.stats[id]?.variant) } };
+}
+
+/** 집중 훈련에서 한 번 답한 결과. 문제를 틀리면 이어서 맞힌 횟수를 0부터 다시 센다 */
+export function answerFocus(state: JsTest, isCorrect: boolean, dateKey: string): JsTest {
+  const { focus } = state;
+  if (!focus) return state;
+  const move = (patch: Partial<JsFocus>): JsTest => ({ ...state, focus: { ...focus, ...patch } });
+  if (focus.phase !== "solve") return isCorrect ? move({ phase: focus.phase === "copy" ? "recall" : "solve" }) : state;
+
+  const streak = isCorrect ? focus.streak + 1 : 0;
+  if (streak < FOCUS_STREAK) return move({ streak, variant: createVariant(focus.variant) });
+  // 다음 날 맞히면 끝나고, 틀리면 바로 다시 집중 훈련을 하게 한 번 틀린 것으로 남긴다
+  const stat = { streak: 1, seenOn: dateKey, variant: focus.variant, misses: FOCUS_MISSES - 1, isChecking: true };
+  return { ...state, focus: null, focusDone: { dateKey, count: getFocusDoneCount(state, dateKey) + 1 }, stats: { ...state.stats, [focus.id]: stat } };
 }

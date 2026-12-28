@@ -3,6 +3,7 @@ import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppSwitch from "@/shared/ui/atoms/AppSwitch/AppSwitch";
 import { cn } from "@/shared/lib/cn";
 import { JS_TOPICS, getJsItem } from "@/entities/js-test/model/items";
+import { getJsQuestion } from "@/entities/js-test/model/questions";
 import { getAnsweredCount, getVariant } from "@/entities/js-test/model/jsTest";
 import type { JsResult, JsRun } from "@/entities/js-test/model/js-test.type";
 import { gradeAnswer } from "../model/grade";
@@ -31,7 +32,7 @@ export function QuestionRunner({ title, run, flags = [], onToggleFlag, onSubmit,
   const index = ids.indexOf(currentId);
   const item = getJsItem(currentId);
   if (!item) return null;
-  const question = item[getVariant(run, currentId)];
+  const question = getJsQuestion(currentId, getVariant(run, currentId));
   const result = run.results[currentId];
   const answer = result ? (run.answers[currentId] ?? "") : (drafts[currentId] ?? "");
   const nextId = findNext(index + 1);

@@ -470,5 +470,6 @@ describe("JS 문법 점검", () => {
     const both = getTaskBlock("new", { ...source, needsReview: true, answers: [{ id: "a", question: "질문" }] }).steps;
     expect(both.slice(0, 2).map(({ label, minutes }) => [label, minutes])).toEqual([["JS 문법 5문제로 몸풀기", 5], ["면접 답변 보고 다듬기", 10]]);
     expect(getTotalMinutes(both)).toBe(getTotalMinutes(first));
+    expect(getTaskBlock("new", { ...source, needsJsFocus: true }).steps[0]).toMatchObject({ label: "JS 문법 집중 훈련", minutes: 10 });
   });
 });

@@ -14,10 +14,11 @@ interface NoteCardProps {
   myAnswer: string;
   isPassed: boolean;
   onPass: () => void;
+  onFocus: () => void;
 }
 
 /** 약한 문법 하나. 외울 줄을 보고, 가린 뒤 다시 쓴다 */
-export function NoteCard({ item, question, myAnswer, isPassed, onPass }: NoteCardProps) {
+export function NoteCard({ item, question, myAnswer, isPassed, onPass, onFocus }: NoteCardProps) {
   const [isHidden, setIsHidden] = useState(false);
   const [text, setText] = useState("");
   const [result, setResult] = useState<JsResult | null>(null);
@@ -50,9 +51,14 @@ export function NoteCard({ item, question, myAnswer, isPassed, onPass }: NoteCar
           </p>
         </div>
       )}
-      <AppButton variant="outline" color="gray" className="my-3" onClick={() => setIsHidden((prev) => !prev)}>
-        {isHidden ? "외울 줄 보기" : "가리고 다시 쓰기"}
-      </AppButton>
+      <div className="flex flex-wrap gap-2 my-3">
+        <AppButton variant="outline" color="gray" onClick={() => setIsHidden((prev) => !prev)}>
+          {isHidden ? "외울 줄 보기" : "가리고 다시 쓰기"}
+        </AppButton>
+        <AppButton variant="ghost" color="gray" onClick={onFocus}>
+          집중 훈련
+        </AppButton>
+      </div>
 
       {isHidden && (
         <>

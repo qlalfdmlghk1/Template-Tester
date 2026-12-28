@@ -278,6 +278,8 @@ export interface TaskSource {
   coding?: CodingState;
   /** JS 문법 점검에서 할 차례. 점검을 마쳤으면 코테 전에 몸풀기를 한다 */
   jsStage?: JsStage;
+  /** 두 번 이상 틀려 집중 훈련을 할 JS 문법이 있는지 */
+  needsJsFocus?: boolean;
 }
 
 /** 연습할 면접 질문을 할 순서로 — 실제 면접에서 막힌 질문, 그다음 자주 나오는 질문과 약한 CS 주제를 번갈아. 이번 주에 한 만큼 건너뛴다 */
@@ -372,12 +374,12 @@ export interface StudyBlock {
   steps: StudyStep[];
 }
 
-const getWarmupStep = (minutes: number): StudyStep => ({ label: "JS 문법 5문제로 몸풀기", minutes, path: "/js-test?tab=warmup" });
+const getWarmupStep = ({ needsJsFocus }: TaskSource, minutes: number): StudyStep => ({ label: needsJsFocus ? "JS 문법 집중 훈련" : "JS 문법 5문제로 몸풀기", minutes, path: "/js-test?tab=warmup" });
 
 /** 처음 10분에 떠올릴 것 — 이동할 때 못 본 면접 답변, CS 오답, 없으면 면접 질문이나 개념. 본 공부와 겹치지 않게 고른다 */
 function getRecallStep(source: TaskSource, mainKind: TaskKind | null): StudyStep {
   if (source.needsReview) return { label: "면접 답변 보고 다듬기", minutes: 10, path: "/interview" };
-  if (source.jsStage === "done") return getWarmupStep(10);
+  if (source.jsStage === "done") return getWarmupStep(source, 10);
   if (source.csDueCount > 0 && mainKind !== "cs") return { label: "CS 오답 떠올리기", minutes: 10, path: "/theory/review" };
   const talk = getTask("explain", source);
   if (talk.target && mainKind !== "explain") return { label: `말로 답해 보기: ${talk.detail}`, minutes: 10, path: talk.path };
@@ -424,7 +426,7 @@ export function getTaskBlock(kind: TaskKind, source: TaskSource): StudyBlock {
     detail,
     target,
     steps: [
-      ...(hasBoth ? [getWarmupStep(5)] : []),
+      ...(hasBoth ? [getWarmupStep(source, 5)] : []),
       getRecallStep(source, kind),
       ...(kind === "explain" ? getInterviewSteps(source, 1, 40) : main),
       { label: "막힌 점 한 줄 메모하기", minutes: hasBoth ? 5 : 10, path: null },

@@ -1,8 +1,8 @@
 /** 답을 쓰는 방식 — 식 하나 / 문장 / 함수 안쪽 / 출력하기 / 출력 결과 읽기 */
 export type JsMode = "expression" | "statement" | "body" | "print" | "read";
 
-/** 같은 문법을 묻는 두 문제 중 하나 */
-export type JsVariant = "a" | "b";
+/** 같은 문법을 묻는 문제 중 하나. 진단은 정해진 a와 b, 나머지는 "모양:씨앗"으로 그때그때 만든다 */
+export type JsVariant = "a" | "b" | `${number}:${number}`;
 
 export interface JsQuestion {
   mode: JsMode;
@@ -65,6 +65,22 @@ export interface JsStat {
   streak: number;
   seenOn: string;
   variant: JsVariant;
+  /** 다 외우기 전까지 틀린 횟수. 이어서 두 번 맞히면 0이 된다 */
+  misses?: number;
+  /** 집중 훈련을 마치고 다음 날 확인할 차례인지 */
+  isChecking?: boolean;
+}
+
+/** 외울 줄 따라 쓰기 → 안 보고 쓰기 → 바뀌는 문제를 이어서 맞히기 */
+export type JsFocusPhase = "copy" | "recall" | "solve";
+
+/** 하고 있는 집중 훈련 */
+export interface JsFocus {
+  id: string;
+  phase: JsFocusPhase;
+  /** solve에서 이어서 맞힌 횟수 */
+  streak: number;
+  variant: JsVariant;
 }
 
 /** JS 문법 점검의 모든 기록. 계정마다 하나 */
@@ -78,6 +94,9 @@ export interface JsTest {
   /** 이번 점검의 재시험까지 마쳤는지 */
   isCompleted: boolean;
   warmup: (JsRun & { dateKey: string }) | null;
+  focus?: JsFocus | null;
+  /** 집중 훈련을 마친 날과 개수 */
+  focusDone?: { dateKey: string; count: number };
   stats: Record<string, JsStat>;
   history: JsHistory[];
 }

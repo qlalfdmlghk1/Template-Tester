@@ -16,7 +16,7 @@ import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
 import { PLANNED_PROBLEMS, getCodingState, getSolvedUrls } from "@/features/study-diary/model/codingPlan";
 import type { DayChoice } from "@/features/study-diary/ui/DayChoicePicker";
 import { CodingProgress } from "@/features/study-diary/ui/CodingProgress";
-import { getJsStage, getStagesLeft } from "@/entities/js-test/model/jsTest";
+import { getFocusIds, getJsStage, getStagesLeft } from "@/entities/js-test/model/jsTest";
 import { useJsTest } from "@/entities/js-test/model/useJsTest";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
@@ -140,6 +140,7 @@ export default function Today() {
   const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: filledDates, todayKey, now, stages: jsStage ? getStagesLeft(jsStage) : [] });
   const taskSource = {
     jsStage,
+    needsJsFocus: Boolean(jsTest.state?.focus) || (jsTest.state ? getFocusIds(jsTest.state).length > 0 : false),
     plan,
     done: doneKinds,
     csDueCount: dueCount,
