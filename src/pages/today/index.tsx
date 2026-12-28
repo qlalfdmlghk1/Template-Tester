@@ -16,6 +16,8 @@ import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
 import { PLANNED_PROBLEMS, getCodingState, getSolvedUrls } from "@/features/study-diary/model/codingPlan";
 import type { DayChoice } from "@/features/study-diary/ui/DayChoicePicker";
 import { CodingProgress } from "@/features/study-diary/ui/CodingProgress";
+import { getJsStage, getStagesLeft } from "@/entities/js-test/model/jsTest";
+import { useJsTest } from "@/entities/js-test/model/useJsTest";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
@@ -30,6 +32,7 @@ import {
   getFill,
   getFillBlock,
   getHomeAt,
+  getJsBlock,
   getLightBlock,
   getMinutesAfterHome,
   getPlansBlock,
@@ -42,6 +45,7 @@ import {
   getCheckedPaths,
   getCodingLead,
   scheduleCoding,
+  scheduleJsTest,
   getWeekPlan,
   getWeekStatus,
   getWeekToCheck,
@@ -93,12 +97,13 @@ export default function Today() {
   const { companies } = useCompanies();
   const { answers } = useInterviewAnswers();
   const codetreeSolves = useCodetreeSolves();
+  const jsTest = useJsTest();
 
   const selected = picked ?? todayKey;
   const isToday = selected === todayKey;
   const { month, day } = parseDateKey(selected);
   const diary = daysByDate.get(selected);
-  const isReady = !isLogsLoading && !isExamLoading && !isDiaryLoading && !hasError;
+  const isReady = !isLogsLoading && !isExamLoading && !isDiaryLoading && !jsTest.isLoading && !hasError;
 
   const isStarted = (daysByDate.get(todayKey)?.sessions.length ?? 0) > 0;
   const solvedUrls = codetreeSolves ? getSolvedUrls(codetreeSolves.map(({ title }) => title)) : undefined;
@@ -130,7 +135,11 @@ export default function Today() {
   const getCommute = (week: string[]) => getCommuteQuestions({ week, days: daysByDate, todayKey, answers, weekly: getWeeklyAnswers(answers, todayKey) });
   const todayCommute = getCommute(thisWeek).get(todayKey);
   const needsReview = todayCommute?.some((item) => !item.isDone) ?? false;
+  // 기록을 못 읽었으면 점검을 권하지 않고 코테 계획대로 간다
+  const jsStage = jsTest.hasError ? undefined : getJsStage(jsTest.state);
+  const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: filledDates, todayKey, now, stages: jsStage ? getStagesLeft(jsStage) : [] });
   const taskSource = {
+    jsStage,
     plan,
     done: doneKinds,
     csDueCount: dueCount,
@@ -153,8 +162,10 @@ export default function Today() {
     const home = getHomeAt(dateKey, daysByDate);
     return { availability: home === null ? getAvailability(dateKey, daysByDate) : "plans", homeAt: home, isHoliday: daysByDate.get(dateKey)?.isHoliday ?? false };
   };
-  const fixedBlock = availability === "plans" && (isFree || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource, isFree) : availability === "light" ? getLightBlock(todayKey, taskSource, isFree) : isFree ? getWeekendBlock(todayKey, taskSource) : null;
-  const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line } });
+  const todayJs = jsDays.get(todayKey);
+  const jsBlock = todayJs ? getJsBlock(todayJs, availability === "light" ? 30 : Math.min(60, freeMinutes)) : null;
+  const fixedBlock = jsBlock && availability !== "ok" ? jsBlock : availability === "plans" && (isFree || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource, isFree) : availability === "light" ? getLightBlock(todayKey, taskSource, isFree) : isFree ? getWeekendBlock(todayKey, taskSource) : null;
+  const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line }, jsDays });
   const schedule = getSchedule();
   const optional = coding.line.filter(({ isOptional }) => isOptional);
   const getPlans = (week: string[]) =>
@@ -167,6 +178,7 @@ export default function Today() {
       remaining: week[0] === thisWeek[0] ? remaining : getPlan(week[0], days),
       taskSource,
       codingByDate: schedule.byDate,
+      jsDays,
     });
   const done = [
     ...(diary?.sessions ?? [])
@@ -322,8 +334,9 @@ export default function Today() {
                             homeAt={homeAt}
                             fixedBlock={fixedBlock}
                             // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
-                            taskBlocks={(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const))
-                              .map((kind) => getTaskBlock(kind, taskSource))
+                            // JS 문법을 점검하는 날에는 점검을 먼저 권한다
+                            taskBlocks={[...(jsBlock ? [jsBlock] : []), ...(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const))
+                              .map((kind) => getTaskBlock(kind, taskSource))]
                               // 오답이 없으면 오답 푸는 날에도 다음 문제가 나와 새 코테와 같아진다
                               .filter((block, index, blocks) => blocks.findIndex(({ title }) => title === block.title) === index)}
                             fill={fill && { ...getFillBlock(fill, taskSource), makeupFor: fill.makeupFor }}
