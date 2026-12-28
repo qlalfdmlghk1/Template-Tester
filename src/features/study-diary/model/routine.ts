@@ -2,7 +2,7 @@ import { WEEKDAY_LABELS, addDaysToDateKey, getWeekday } from "@/shared/lib/date"
 import { CODETREE_URL, PLANNED_PROBLEMS, WEEKDAY_MAX_MINUTES, pickProblems } from "./codingPlan";
 import type { CodingProblem, CodingState, PlannedProblem } from "./codingPlan";
 import { getHolidayName } from "@/shared/lib/holidays";
-import type { JsStage, JsStudyStage } from "@/entities/js-test/model/jsTest";
+import type { JsStage, JsStudyStage, JsStudyStep } from "@/entities/js-test/model/jsTest";
 import { ANSWER_GUIDE, INTERVIEW_BANK, INTERVIEW_GUIDE } from "./interviewBank";
 import type { PracticeQuestion } from "@/entities/company/model/interview";
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
@@ -278,6 +278,8 @@ export interface TaskSource {
   coding?: CodingState;
   /** JS 문법 점검에서 할 차례. 점검을 마쳤으면 코테 전에 몸풀기를 한다 */
   jsStage?: JsStage;
+  /** 그날 할 JS 문법 점검. 주말과 휴일에는 코테 자리에 넣는다 */
+  jsStep?: JsStudyStep;
   /** 두 번 이상 틀려 집중 훈련을 할 JS 문법이 있는지 */
   needsJsFocus?: boolean;
 }
@@ -452,16 +454,16 @@ function isAicePeriod(dateKey: string): boolean {
   return dateKey >= AICE_FOCUS_FROM && dateKey <= AICE_EXAM;
 }
 
-const JS_LABELS: Record<JsStudyStage, { title: string; step: string; guide: string[] }> = {
-  test: { title: "JS 문법 진단하기", step: "56문제 풀기", guide: ["암기장은 보지 않기", "3분 넘게 막히면 모르겠어요를 누르기", "다 못 풀면 내일 이어서 풀기"] },
-  note: { title: "틀린 JS 문법 외우기", step: "약점 노트 보고 다시 쓰기", guide: ["외울 줄을 소리 내어 읽기", "가리고 안 보고 다시 쓰기"] },
-  retest: { title: "JS 문법 재시험 보기", step: "틀린 문법을 다른 문제로 풀기", guide: ["아무것도 보지 않고 풀기"] },
+const JS_LABELS: Record<JsStudyStage, { title: string; short: string; step: string; guide: string[] }> = {
+  test: { title: "JS 문법 진단하기", short: "JS 문법 진단", step: "56문제 풀기", guide: ["암기장은 보지 않기", "3분 넘게 막히면 모르겠어요를 누르기", "다 못 풀면 내일 이어서 풀기"] },
+  note: { title: "틀린 JS 문법 외우기", short: "JS 문법 외우기", step: "약점 노트 보고 다시 쓰기", guide: ["외울 줄을 소리 내어 읽기", "가리고 안 보고 다시 쓰기"] },
+  retest: { title: "JS 문법 재시험 보기", short: "JS 문법 재시험", step: "틀린 문법을 다른 문제로 풀기", guide: ["아무것도 보지 않고 풀기"] },
 };
 
 /** JS 문법 점검을 하는 날. 이번 주 공부 구성에서는 세지 않는다 */
-export function getJsBlock(stage: JsStudyStage, minutes: number): StudyBlock {
+export function getJsBlock({ stage, detail }: JsStudyStep, minutes: number): StudyBlock {
   const { title, step, guide } = JS_LABELS[stage];
-  return { kind: "light", title, detail: null, target: null, steps: [{ label: step, minutes, path: "/js-test", guide }] };
+  return { kind: "light", title, detail: detail ?? null, target: null, steps: [{ label: step, minutes, path: "/js-test", guide }] };
 }
 
 interface JsDaysSource {
@@ -470,18 +472,19 @@ interface JsDaysSource {
   todayKey: string;
   now: number;
   /** 남은 점검 순서 */
-  stages: JsStudyStage[];
+  steps: JsStudyStep[];
 }
 
-/** 남은 JS 문법 점검을 앞으로의 평일에 하루 하나씩 놓는다. 못 하면 다음 평일로 밀린다 */
-export function scheduleJsTest({ days, finishedDates, todayKey, now, stages }: JsDaysSource): Map<string, JsStudyStage> {
-  const byDate = new Map<string, JsStudyStage>();
-  const queue = [...stages];
+/** 남은 JS 문법 점검을 하루 하나씩 놓는다. 못 하면 다음 날로 밀리고, CS와 면접을 하는 일요일은 비운다 */
+export function scheduleJsTest({ days, finishedDates, todayKey, now, steps }: JsDaysSource): Map<string, JsStudyStep> {
+  const byDate = new Map<string, JsStudyStep>();
+  const queue = [...steps];
   for (let offset = 0; offset < 60 && queue.length > 0; offset++) {
     const dateKey = addDaysToDateKey(todayKey, offset);
     const homeAt = getHomeAt(dateKey, days);
     const isShort = homeAt !== null && getMinutesAfterHome(homeAt) < MIN_PROBLEM_MINUTES;
-    if (isFreeDay(dateKey, days.get(dateKey)) || finishedDates.has(dateKey) || getAvailability(dateKey, days) === "off" || isShort || isBedtime(dateKey, now)) continue;
+    const isBusyFree = getWeekday(dateKey) === 0 || (isFreeDay(dateKey, days.get(dateKey)) && isAicePeriod(dateKey));
+    if (isBusyFree || finishedDates.has(dateKey) || getAvailability(dateKey, days) === "off" || isShort || isBedtime(dateKey, now)) continue;
     byDate.set(dateKey, queue.shift()!);
   }
   return byDate;
@@ -528,6 +531,12 @@ export function getWeekendBlock(dateKey: string, source: TaskSource, codingMinut
   const hasAnswers = Boolean(source.answers?.length);
   const practice = hasAnswers ? getInterviewSteps(source, WEEKEND_ANSWERS, ANSWER_MINUTES) : [];
   if (getWeekday(dateKey) !== 0) {
+    if (source.jsStep) {
+      const { stage, detail } = source.jsStep;
+      const { title, short, guide } = JS_LABELS[stage];
+      const step: StudyStep = { label: detail ? `${short}: ${detail}` : short, minutes: Math.min(60, codingMinutes), path: "/js-test", guide };
+      return { ...block(hasAnswers ? "JS 문법과 면접 연습하기" : title, aice), steps: [step, ...practice, ...block("", aice).steps] };
+    }
     const saturday = block(hasAnswers ? "코테와 면접 연습하기" : "시간 재고 코테 풀기", [["코테 2문제 풀기", hasAice ? 90 : 120], ...aice]);
     const problems = pickSaturdayProblems(source.coding?.line ?? [], codingMinutes).map(({ title, minutes, url }): StudyStep => ({ label: `${CODING_TEST}${title}`, minutes, path: url }));
     if (problems[0]) problems[0].guide = ["힌트를 보지 않고 시간을 재며 풀기"];
@@ -664,7 +673,7 @@ interface CodingScheduleSource {
   remaining: TaskKind[];
   coding: CodingState;
   /** JS 문법을 점검하느라 코테를 쉬는 날 */
-  jsDays?: ReadonlyMap<string, JsStudyStage>;
+  jsDays?: ReadonlyMap<string, JsStudyStep>;
 }
 
 /** 남은 문제를 앞으로의 날짜에 차례로 놓는다. 많이 풀면 당겨지고 못 하면 밀린다 */
@@ -700,7 +709,7 @@ export function scheduleCoding({ days, finishedDates, todayKey, now, remaining, 
 }
 
 /** 문법 점검을 마치고 코드트리를 시작하는 날 */
-const CODING_START = "2026-12-31";
+const CODING_START = "2027-01-04";
 
 /** 처음 세운 계획에서 문제마다 푸는 날. 한 주에 하루는 오답을 푸는 것으로 본다 */
 export const ORIGINAL_SCHEDULE = scheduleCoding({
@@ -731,12 +740,12 @@ interface WeekPlanSource {
   taskSource: TaskSource;
   /** 날마다 풀 코드트리 문제 */
   codingByDate?: ReadonlyMap<string, PlannedProblem[]>;
-  jsDays?: ReadonlyMap<string, JsStudyStage>;
+  jsDays?: ReadonlyMap<string, JsStudyStep>;
 }
 
 /** 주말 순서의 분야. 코테·CS·면접이 아니면 AICE 준비다 */
 function getWeekendArea(label: string): StudyArea {
-  if (label.startsWith("코테")) return "coding";
+  if (label.startsWith("코테") || label.startsWith("JS")) return "coding";
   if (label.startsWith("CS")) return "cs";
   return label.startsWith("면접") ? "interview" : "aice";
 }
@@ -749,7 +758,8 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
   const { canFill } = getWeekStatus(week, days, filledDates, todayKey);
 
   return week.map((dateKey): DayPlan => {
-    const daySource = { ...taskSource, ...(taskSource.coding && { coding: { ...taskSource.coding, line: codingByDate?.get(dateKey) ?? [] } }) };
+    const jsStep = jsDays?.get(dateKey);
+    const daySource = { ...taskSource, jsStep, ...(taskSource.coding && { coding: { ...taskSource.coding, line: codingByDate?.get(dateKey) ?? [] } }) };
     const availability = getAvailability(dateKey, days);
     const isLight = availability === "light";
     const isHoliday = Boolean(days.get(dateKey)?.isHoliday);
@@ -774,10 +784,10 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
       return { dateKey, isLight, isHoliday, status: "planned", tasks: steps.map(({ label, minutes }) => ({ area: null, tag: "약속", label, minutes })), time };
     }
     const fillTask: DayPlanTask[] = canFill && isFriday(dateKey) ? [{ area: null, tag: "채우기", label: "못 한 날 채우기", minutes: 60 }] : [];
-    const jsStage = jsDays?.get(dateKey);
-    if (jsStage) {
-      const { title, step } = JS_LABELS[jsStage];
-      return { dateKey, isLight, isHoliday, status: "planned", tasks: [{ area: "coding", label: title, detail: step, minutes: isLight ? 30 : Math.min(60, free) }, ...fillTask], time };
+    // 온전히 쉬는 날에는 면접 연습과 같이 한다
+    if (jsStep && !(isFree && availability === "ok")) {
+      const { title, step } = JS_LABELS[jsStep.stage];
+      return { dateKey, isLight, isHoliday, status: "planned", tasks: [{ area: "coding", label: title, detail: jsStep.detail ?? step, minutes: isLight ? 30 : Math.min(60, free) }, ...fillTask], time };
     }
     if (isLight) {
       const task: DayPlanTask = isFree && isAicePeriod(dateKey) ? { area: "aice", label: "모델링 연습하기", minutes: 30 } : { area: null, tag: "가볍게", label: "가볍게 복습하기", detail: `${taskSource.answers?.length ? "면접 답변" : "CS 오답"} 10분, 풀었던 코테 20분`, minutes: 30 };
@@ -791,8 +801,9 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
         if (label === RETRY_LABEL) return { area: "coding", label, minutes, detail: UNSOLVED_TEXT, problems: taskSource.coding?.wrong.slice(-RETRY_COUNT) };
         const [name, detail] = label.split(": ");
         // 다음 주 질문은 그 주가 되어야 정해진다
-        const question = week[0] === taskSource.monday ? detail : "질문에 소리 내어 답하기";
-        return { area: getWeekendArea(label), label: name, minutes, ...(detail && { detail: question }) };
+        const area = getWeekendArea(label);
+        const question = area !== "interview" || week[0] === taskSource.monday ? detail : "질문에 소리 내어 답하기";
+        return { area, label: name, minutes, ...(detail && { detail: question }) };
       });
       return { dateKey, isLight, isHoliday, status: "planned", tasks: [...coding, ...others], time };
     }

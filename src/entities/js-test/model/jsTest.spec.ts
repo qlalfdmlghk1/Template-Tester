@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, finishJsRun, getJsStage, getStagesLeft, getVariant, getWeakIds, openWarmup, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
+import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
+import { JS_IDS, JS_ITEMS } from "./items";
+import { getTopicOf } from "./topics";
 import type { JsRunKind } from "./jsTest";
 import type { JsTest } from "./js-test.type";
 
@@ -11,7 +13,7 @@ const answer = (state: JsTest, kind: JsRunKind, wrongIds: string[], dateKey = DA
 describe("JS 문법 점검", () => {
   it("진단, 약점 노트, 재시험, 끝 순서로 나아간다", () => {
     expect(getJsStage(null)).toBe("test");
-    expect(getStagesLeft("note")).toEqual(["note", "retest"]);
+    expect(getStudySteps(null).map(({ stage }) => stage)).toEqual(["test", "note", "retest"]);
     const tested = answer({ ...createJsTest(IDS), flags: ["c"] }, "test", ["a"]);
     expect(getWeakIds(tested)).toEqual(["a", "c"]);
     expect(getJsStage(tested)).toBe("note");
@@ -101,5 +103,27 @@ describe("집중 훈련", () => {
     expect(openWarmup(wrongTwice, IDS, "2026-12-29")).toBe(wrongTwice);
     const both = { ...pass(wrongTwice), stats: { ...pass(wrongTwice).stats, b: { streak: 0, seenOn: DAY, variant: "a" as const, misses: 3 } } };
     expect(openWarmup(both, IDS, "2026-12-29").warmup!.ids).toEqual(["a"]);
+  });
+});
+
+describe("외울 것 나누기", () => {
+  const start = createJsTest(JS_IDS);
+  const right = ["lo3", "ar1", "ar2", "ar3", "ar5", "ar6", "me2", "so1", "st9"];
+  const tested = answer(start, "test", JS_IDS.filter((id) => !right.includes(id)));
+  const details = (state: JsTest) => getStudySteps(state).map(({ detail }) => detail);
+
+  it("약점 47개를 주제 순서대로 나흘에 나누고, 다음 날 재시험을 본다", () => {
+    expect(getNoteDays(tested).map((ids) => ids.length)).toEqual([17, 12, 8, 10]);
+    expect(details(tested)).toEqual(["입력, 출력·숫자, 조건·반복 17개", "배열 기본, 배열 메서드, 정렬 12개", "문자열 8개", "2차원·객체 10개", "47문제"]);
+  });
+  it("외운 만큼 줄고, 조금 남으면 다음 날 것과 합친다", () => {
+    const [first] = getNoteDays(tested);
+    expect(details({ ...tested, passedNotes: first.slice(0, 6) })[0]).toBe("출력·숫자, 조건·반복 11개");
+    expect(details({ ...tested, passedNotes: first.slice(0, 15) })[0]).toBe("조건·반복, 배열 기본, 배열 메서드, 정렬 14개");
+    expect(getNoteDays({ ...tested, passedNotes: first })).toEqual(getNoteDays(tested));
+    expect(getStudySteps({ ...tested, passedNotes: getWeakIds(tested) })).toEqual([{ stage: "retest", detail: "47문제" }]);
+  });
+  it("번호만으로 안 주제가 문제에 적힌 주제와 같다", () => {
+    JS_ITEMS.forEach(({ id, topic }) => expect(getTopicOf(id)).toBe(topic));
   });
 });

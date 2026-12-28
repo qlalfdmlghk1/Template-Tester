@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { cn } from "@/shared/lib/cn";
-import { JS_TOPICS } from "@/entities/js-test/model/items";
+import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import { FOCUS_STREAK } from "@/entities/js-test/model/jsTest";
 import { getJsQuestion } from "@/entities/js-test/model/questions";
 import type { JsFocus, JsFocusPhase, JsItem, JsResult } from "@/entities/js-test/model/js-test.type";

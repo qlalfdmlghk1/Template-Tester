@@ -18,7 +18,9 @@ import {
   getCorrectCount,
   getFocusDoneCount,
   getFocusIds,
+  getAnsweredCount,
   getJsStage,
+  getNoteDays,
   getVariant,
   getWeakIds,
   openWarmup,
@@ -29,10 +31,13 @@ import {
 import type { JsRunKind } from "@/entities/js-test/model/jsTest";
 import type { JsResult, JsRun, JsTest as JsTestState } from "@/entities/js-test/model/js-test.type";
 import { getJsQuestion } from "@/entities/js-test/model/questions";
+import { importSheetResult } from "@/entities/js-test/model/importResult";
 import { useJsTest } from "@/entities/js-test/model/useJsTest";
 import { FocusRunner } from "@/features/js-test/ui/FocusRunner";
+import { ImportResultDialog } from "@/features/js-test/ui/ImportResultDialog";
 import { KeyBook } from "@/features/js-test/ui/KeyBook";
 import { NoteCard } from "@/features/js-test/ui/NoteCard";
+import { NoteDay } from "@/features/js-test/ui/NoteDay";
 import { QuestionRunner } from "@/features/js-test/ui/QuestionRunner";
 import { TestResult } from "@/features/js-test/ui/TestResult";
 
@@ -51,7 +56,7 @@ function Notice({ title, detail, children }: { title: string; detail: string; ch
     <section className="p-6 sm:p-8 text-center bg-surface rounded-lg shadow-card">
       <h2 className="text-lg font-bold text-text">{title}</h2>
       <p className="mt-1 text-base text-textSecondary">{detail}</p>
-      {children && <div className="flex justify-center mt-5">{children}</div>}
+      {children && <div className="flex flex-wrap justify-center gap-2 mt-5">{children}</div>}
     </section>
   );
 }
@@ -61,6 +66,7 @@ export default function JsTest() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { state, isLoading, hasError, update } = useJsTest();
   const [isRestarting, setIsRestarting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
 
   const stage = getJsStage(state);
   const picked = TABS.find(({ value }) => value === searchParams.get("tab"))?.value;
@@ -106,15 +112,29 @@ export default function JsTest() {
     </Notice>
   );
 
+  const importButton = (
+    <AppButton variant="ghost" color="gray" onClick={() => setIsImporting(true)}>
+      시험지 결과 가져오기
+    </AppButton>
+  );
+
   const renderTest = () => {
     if (!state) {
       return (
         <Notice title={`기본 문법 ${JS_IDS.length}문제`} detail="쓴 코드를 실제로 실행해서 채점해요. 모범 답안과 달라도 결과가 맞으면 정답이에요. 3분 넘게 막히면 모르겠어요를 누르고, 중간에 나가도 이어서 풀 수 있어요.">
           <AppButton onClick={() => save((prev) => prev)}>진단 시작</AppButton>
+          {importButton}
         </Notice>
       );
     }
-    if (!state.test.isFinished) return renderRunner("test", "JS 문법 진단", state.test);
+    if (!state.test.isFinished) {
+      return (
+        <>
+          {renderRunner("test", "JS 문법 진단", state.test)}
+          <div className="flex justify-center mt-4">{importButton}</div>
+        </>
+      );
+    }
     return <TestResult state={state} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
   };
 
@@ -122,25 +142,32 @@ export default function JsTest() {
     if (!state?.test.isFinished) return needsTest;
     const weak = getWeakIds(state).flatMap((id) => getJsItem(id) ?? []);
     if (weak.length === 0) return <Notice title="외울 게 없어요" detail="틀린 문제도, 헷갈린 문제도 없었어요." />;
-    const passed = weak.filter(({ id }) => state.passedNotes.includes(id)).length;
+    const isPassed = (id: string) => state.passedNotes.includes(id);
+    const passed = weak.filter(({ id }) => isPassed(id)).length;
+    const days = getNoteDays(state);
+    const currentDay = days.findIndex((ids) => !ids.every(isPassed));
     return (
       <>
         <p className="mb-3 text-base text-text">
           약점 {weak.length}개 중 <span className="font-bold text-primary">{passed}개</span> 외웠어요
         </p>
-        <ul className="flex flex-col gap-3 sm:gap-4 list-none">
-          {weak.map((item) => (
-            <NoteCard
-              key={item.id}
-              item={item}
-              question={getJsQuestion(item.id, getVariant(state.test, item.id))}
-              myAnswer={state.test.answers[item.id] ?? ""}
-              isPassed={state.passedNotes.includes(item.id)}
-              onPass={() => save((prev) => (prev.passedNotes.includes(item.id) ? prev : { ...prev, passedNotes: [...prev.passedNotes, item.id] }))}
-              onFocus={() => focusOn(item.id)}
-            />
+        <div className="flex flex-col gap-3">
+          {days.map((ids, index) => (
+            <NoteDay key={ids.join()} day={index + 1} ids={ids} passedCount={ids.filter(isPassed).length} isFirst={index === currentDay}>
+              {ids.flatMap((id) => getJsItem(id) ?? []).map((item) => (
+                <NoteCard
+                  key={item.id}
+                  item={item}
+                  question={getJsQuestion(item.id, getVariant(state.test, item.id))}
+                  myAnswer={state.test.results[item.id]?.isCorrect ? null : (state.test.answers[item.id] ?? "")}
+                  isPassed={state.passedNotes.includes(item.id)}
+                  onPass={() => save((prev) => (prev.passedNotes.includes(item.id) ? prev : { ...prev, passedNotes: [...prev.passedNotes, item.id] }))}
+                  onFocus={() => focusOn(item.id)}
+                />
+              ))}
+            </NoteDay>
           ))}
-        </ul>
+        </div>
         <AppButton className="mt-5" onClick={() => setTab("retest")}>
           재시험 보러 가기
         </AppButton>
@@ -252,6 +279,17 @@ export default function JsTest() {
         )}
       </div>
 
+      {isImporting && (
+        <ImportResultDialog
+          answeredCount={state ? getAnsweredCount(state.test) : 0}
+          onImport={(result) => {
+            save((prev) => importSheetResult(prev, result, today()));
+            setIsImporting(false);
+            setTab("test");
+          }}
+          onClose={() => setIsImporting(false)}
+        />
+      )}
       <AppConfirmDialog
         open={isRestarting}
         title="새로 진단할까요?"

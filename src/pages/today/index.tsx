@@ -16,7 +16,7 @@ import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
 import { PLANNED_PROBLEMS, getCodingState, getSolvedUrls } from "@/features/study-diary/model/codingPlan";
 import type { DayChoice } from "@/features/study-diary/ui/DayChoicePicker";
 import { CodingProgress } from "@/features/study-diary/ui/CodingProgress";
-import { getFocusIds, getJsStage, getStagesLeft } from "@/entities/js-test/model/jsTest";
+import { getFocusIds, getJsStage, getStudySteps } from "@/entities/js-test/model/jsTest";
 import { useJsTest } from "@/entities/js-test/model/useJsTest";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
@@ -137,9 +137,11 @@ export default function Today() {
   const needsReview = todayCommute?.some((item) => !item.isDone) ?? false;
   // 기록을 못 읽었으면 점검을 권하지 않고 코테 계획대로 간다
   const jsStage = jsTest.hasError ? undefined : getJsStage(jsTest.state);
-  const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: filledDates, todayKey, now, stages: jsStage ? getStagesLeft(jsStage) : [] });
+  const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: filledDates, todayKey, now, steps: jsTest.hasError ? [] : getStudySteps(jsTest.state) });
+  const todayJs = jsDays.get(todayKey);
   const taskSource = {
     jsStage,
+    jsStep: todayJs,
     needsJsFocus: Boolean(jsTest.state?.focus) || (jsTest.state ? getFocusIds(jsTest.state).length > 0 : false),
     plan,
     done: doneKinds,
@@ -163,7 +165,6 @@ export default function Today() {
     const home = getHomeAt(dateKey, daysByDate);
     return { availability: home === null ? getAvailability(dateKey, daysByDate) : "plans", homeAt: home, isHoliday: daysByDate.get(dateKey)?.isHoliday ?? false };
   };
-  const todayJs = jsDays.get(todayKey);
   const jsBlock = todayJs ? getJsBlock(todayJs, availability === "light" ? 30 : Math.min(60, freeMinutes)) : null;
   const fixedBlock = jsBlock && availability !== "ok" ? jsBlock : availability === "plans" && (isFree || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource, isFree) : availability === "light" ? getLightBlock(todayKey, taskSource, isFree) : isFree ? getWeekendBlock(todayKey, taskSource) : null;
   const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line }, jsDays });

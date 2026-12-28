@@ -1,4 +1,5 @@
-import { JS_ITEMS, JS_TOPICS } from "@/entities/js-test/model/items";
+import { JS_ITEMS } from "@/entities/js-test/model/items";
+import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { PlainText } from "./PlainText";
 

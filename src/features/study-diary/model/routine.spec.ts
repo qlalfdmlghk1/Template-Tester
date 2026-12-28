@@ -422,15 +422,18 @@ describe("코드트리 계획", () => {
     expect(schedule(state(), monday, DEFAULT_PLAN, off).finishOn! > base).toBe(true);
     expect(schedule({ line: [], wrong: [] }).finishOn).toBeNull();
   });
-  it("처음 계획은 지원 전에 끝나고, 그보다 몇 문제 앞섰는지 센다", () => {
-    expect(ORIGINAL_SCHEDULE.finishOn! <= CODING_END).toBe(true);
+  it("처음 계획은 지원을 시작할 무렵 끝나고, 그보다 몇 문제 앞섰는지 센다", () => {
+    // JS 문법을 외우느라 나흘 늦게 시작해, 일주일 안으로 넘기는 것은 괜찮다
+    expect(ORIGINAL_SCHEDULE.finishOn! <= addDaysToDateKey(CODING_END, 7)).toBe(true);
     expect([...ORIGINAL_SCHEDULE.byDate.values()].flat()).toHaveLength(PLANNED_PROBLEMS.length);
-    expect(getCodingLead(state(), new Set(), monday)).toBe(0);
-    expect(getCodingLead(state(), new Set(), week[4])).toBe(-2);
-    expect(getCodingLead(state(["방향에 맞춰 이동"], ["되돌아오기 2", "되돌아오기"]), new Set(), week[4])).toBe(1);
+    const first = getWeek("2027-01-04");
+    expect(getCodingLead(state(), new Set(), first[0])).toBe(0);
+    expect(getCodingLead(state(), new Set(), first[1])).toBe(-2);
+    expect(getCodingLead(state(["방향에 맞춰 이동"], ["되돌아오기 2", "되돌아오기"]), new Set(), first[1])).toBe(1);
   });
   it("오래 걸리는 문제는 평일에 건너뛰어 토요일이나 휴일에 푼다", () => {
-    [...ORIGINAL_SCHEDULE.byDate].forEach(([dateKey, problems]) => problems.forEach(({ minutes }) => minutes > 45 && expect(isDayOff(dateKey)).toBe(true)));
+    // AICE만 하는 주말이 시작되면 남은 문제는 평일에 푼다
+    [...ORIGINAL_SCHEDULE.byDate].filter(([dateKey]) => dateKey <= CODING_END).forEach(([dateKey, problems]) => problems.forEach(({ minutes }) => minutes > 45 && expect(isDayOff(dateKey)).toBe(true)));
   });
   it("예전 기본 구성으로 저장한 주는 새 기본 구성으로 본다", () => {
     const old: TaskKind[] = ["retry", "new", "retry", "new"];
@@ -449,11 +452,23 @@ describe("JS 문법 점검", () => {
   const now = at(`${week[0]}T12:00:00`);
   const coding = getCodingState({ solvedUrls: new Set(), isKnown: true, checkedUrls: [], skippedUrls: new Set() });
   const place = (days: Map<string, StudyDay> = new Map(), finishedDates = new Set<string>(), todayKey = week[0]) =>
-    scheduleJsTest({ days, finishedDates, todayKey, now: at(`${todayKey}T12:00:00`), stages: ["test", "note", "retest"] });
+    scheduleJsTest({ days, finishedDates, todayKey, now: at(`${todayKey}T12:00:00`), steps: [{ stage: "test" }, { stage: "note" }, { stage: "retest" }] });
 
-  it("남은 점검을 평일에 하루 하나씩 놓고, 휴일과 쉬는 날은 건너뛴다", () => {
-    expect([...place()]).toEqual([[week[0], "test"], [week[1], "note"], [week[2], "retest"]]);
-    expect([...place(toMap([day(week[1], { isHoliday: true }), day(week[2], { availability: "off" })]), new Set([week[0]])).keys()]).toEqual([week[3], week[4], getWeek("2027-01-18")[0]]);
+  it("남은 점검을 하루 하나씩 놓고, 쉬는 날은 건너뛴다", () => {
+    expect([...place()]).toEqual([[week[0], { stage: "test" }], [week[1], { stage: "note" }], [week[2], { stage: "retest" }]]);
+    expect([...place(toMap([day(week[1], { isHoliday: true }), day(week[2], { availability: "off" })]), new Set([week[0]])).keys()]).toEqual([week[1], week[3], week[4]]);
+    // 토요일에는 하고, CS와 면접을 하는 일요일은 비운다
+    expect([...place(new Map(), new Set(), week[4]).keys()]).toEqual([week[4], week[5], getWeek("2027-01-18")[0]]);
+  });
+  it("토요일과 휴일에는 코테 자리에 넣고 면접 연습은 그대로 한다", () => {
+    const source = { plan: DEFAULT_PLAN, done: [], retryNotes: [], csDueCount: 0, questions: [], answers: [{ id: "a", question: "질문" }], topics: [], days: [], monday: week[0], coding };
+    const { title, steps } = getWeekendBlock(week[5], { ...source, jsStep: { stage: "note", detail: "문자열 8개" } });
+    expect(title).toBe("JS 문법과 면접 연습하기");
+    expect(steps[0]).toMatchObject({ label: "JS 문법 외우기: 문자열 8개", minutes: 60, path: "/js-test" });
+    expect(steps.some(({ label }) => label.startsWith("코테"))).toBe(false);
+    const plans = getWeekPlan(week, { days: new Map(), studied: new Set(), filledDates: new Set(), todayKey: week[0], now, remaining: DEFAULT_PLAN, taskSource: source, jsDays: new Map([[week[5], { stage: "note" as const, detail: "문자열 8개" }]]) });
+    expect(plans[5].tasks[0]).toMatchObject({ area: "coding", label: "JS 문법 외우기", detail: "문자열 8개" });
+    expect(plans[5].tasks.some(({ area }) => area === "interview")).toBe(true);
   });
   it("점검하는 날에는 코테를 쉬고, 이어지는 날에 첫 문제부터 푼다", () => {
     const jsDays = place();

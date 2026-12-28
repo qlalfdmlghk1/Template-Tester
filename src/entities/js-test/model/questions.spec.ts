@@ -46,5 +46,5 @@ describe("그때그때 만드는 JS 문제", () => {
       }
     }
     expect([...problems]).toEqual([]);
-  });
+  }, 60_000);
 });

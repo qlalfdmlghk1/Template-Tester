@@ -1,7 +1,8 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { cn } from "@/shared/lib/cn";
 import { parseDateKey } from "@/shared/lib/date";
-import { JS_TOPICS, getJsItem } from "@/entities/js-test/model/items";
+import { getJsItem } from "@/entities/js-test/model/items";
+import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import { getCorrectCount, getWeakIds } from "@/entities/js-test/model/jsTest";
 import type { JsTest } from "@/entities/js-test/model/js-test.type";
 

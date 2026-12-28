@@ -10,8 +10,8 @@ import { QuestionText } from "./QuestionText";
 interface NoteCardProps {
   item: JsItem;
   question: JsQuestion;
-  /** 진단 때 쓴 답 */
-  myAnswer: string;
+  /** 진단 때 쓴 답. 맞혔지만 헷갈린 문제면 null */
+  myAnswer: string | null;
   isPassed: boolean;
   onPass: () => void;
   onFocus: () => void;
@@ -47,7 +47,8 @@ export function NoteCard({ item, question, myAnswer, isPassed, onPass, onFocus }
             Python: <code className="font-mono">{item.python}</code>
           </p>
           <p className="mt-1 text-sm text-textSecondary break-words">
-            진단 때 쓴 답: {myAnswer.trim() ? <code className="font-mono whitespace-pre-wrap">{myAnswer}</code> : "비워 둠"}
+            {myAnswer === null ? "맞혔지만 헷갈린 문제예요." : "진단 때 쓴 답: "}
+            {myAnswer === null ? null : myAnswer.trim() ? <code className="font-mono whitespace-pre-wrap">{myAnswer}</code> : "비워 둠"}
           </p>
         </div>
       )}

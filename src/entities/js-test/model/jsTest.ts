@@ -1,5 +1,6 @@
 import { addDaysToDateKey } from "@/shared/lib/date";
 import { SHAPE_COUNT } from "./drillKit";
+import { JS_TOPICS, getTopicOf } from "./topics";
 import type { JsFocus, JsResult, JsRun, JsTest, JsVariant } from "./js-test.type";
 
 export const WARMUP_COUNT = 5;
@@ -55,10 +56,49 @@ export function getJsStage(state: JsTest | null): JsStage {
   return state.retest || weak.every((id) => state.passedNotes.includes(id)) ? "retest" : "note";
 }
 
-/** 앞으로 남은 점검 순서 */
-export function getStagesLeft(stage: JsStage): JsStudyStage[] {
-  return stage === "done" ? [] : STAGES.slice(STAGES.indexOf(stage));
+/** 하루에 외울 문법 수 */
+const NOTES_PER_DAY = 17;
+/** 이만큼만 남았으면 다음 날 것과 같이 외운다 */
+const MAX_LEFTOVER = 3;
+
+/** 약점을 주제 순서대로 묶어 하루씩 나눈다. 외운 것도 그대로 두어 묶음이 바뀌지 않는다 */
+export function getNoteDays(state: JsTest): string[][] {
+  const byTopic = JS_TOPICS.map((_, topic) => getWeakIds(state).filter((id) => getTopicOf(id) === topic)).filter((ids) => ids.length > 0);
+  return byTopic.reduce<string[][]>((groups, ids) => {
+    const last = groups[groups.length - 1];
+    return last && last.length + ids.length <= NOTES_PER_DAY ? [...groups.slice(0, -1), [...last, ...ids]] : [...groups, ids];
+  }, []);
 }
+
+/** 하루에 할 점검 하나 */
+export interface JsStudyStep {
+  stage: JsStudyStage;
+  /** 외울 주제나 풀 문제 수 */
+  detail?: string;
+}
+
+/** 앞으로 하루에 하나씩 할 점검. 외울 것이 많으면 여러 날로 나눈다 */
+export function getStudySteps(state: JsTest | null): JsStudyStep[] {
+  const stage = getJsStage(state);
+  if (stage === "done") return [];
+  if (!state || stage === "test") return STAGES.map((each) => ({ stage: each }));
+  const weak = getWeakIds(state);
+  const count = state.retest && !state.retest.isFinished ? state.retest.ids.length - getAnsweredCount(state.retest) : weak.length;
+  const retest: JsStudyStep = { stage: "retest", detail: `${count}문제` };
+  if (stage === "retest") return [retest];
+
+  const left = getNoteDays(state)
+    .map((ids) => ids.filter((id) => !state.passedNotes.includes(id)))
+    .filter((ids) => ids.length > 0)
+    .reduce<string[][]>((days, ids) => {
+      const last = days[days.length - 1];
+      return last && last.length <= MAX_LEFTOVER ? [...days.slice(0, -1), [...last, ...ids]] : [...days, ids];
+    }, []);
+  const notes = left.map((ids): JsStudyStep => ({ stage: "note", detail: `${getTopicNames(ids).join(", ")} ${ids.length}개` }));
+  return [...notes, retest];
+}
+
+export const getTopicNames = (ids: string[]) => [...new Set(ids.map(getTopicOf))].map((topic) => JS_TOPICS[topic]);
 
 export type JsRunKind = "test" | "retest" | "warmup";
 
