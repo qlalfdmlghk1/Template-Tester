@@ -24,7 +24,7 @@ export default function AppProgressRing({ value, total, target = 0, className, c
       <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 -rotate-90">
         <circle {...circle} className="text-gray-200" />
         {target > value && <circle {...circle} opacity={0.35} strokeDasharray={getDash(target)} />}
-        {value > 0 && <circle {...circle} strokeLinecap="round" strokeDasharray={getDash(value)} />}
+        {value > 0 && <circle {...circle} data-ring="value" strokeLinecap="round" strokeDasharray={getDash(value)} />}
       </svg>
       {children}
     </span>
