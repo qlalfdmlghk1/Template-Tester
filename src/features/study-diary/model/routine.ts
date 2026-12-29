@@ -16,8 +16,8 @@ const MIN_SESSION_MINUTES = 30;
 const END_GRACE_MS = 10 * MINUTE_MS;
 
 /** 이날부터 시험까지 주말은 AICE만 한다 */
-const AICE_FOCUS_FROM = "2027-02-20";
-const AICE_EXAM = "2027-03-27";
+export const AICE_FOCUS_FROM = "2027-02-20";
+export const AICE_EXAM = "2027-03-27";
 
 /** 이틀 배우고, 막힌 것을 다시 풀고, 이어서 배운다 */
 export const DEFAULT_PLAN: TaskKind[] = ["new", "new", "retry", "new"];

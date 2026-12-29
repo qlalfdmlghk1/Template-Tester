@@ -25,11 +25,14 @@ export interface DayGain {
 export interface DailyProgress {
   /** 전체에서 지금까지 한 만큼 (%) */
   percent: number;
+  /** 계획대로라면 오늘까지 해 둘 만큼 (%) */
+  targetPercent: number;
   week: DayGain[];
 }
 
 interface DailyProgressSource {
   week: string[];
+  todayKey: string;
   jsTest: JsTest | null;
   /** 코드트리 문제마다 처음 푼 날 */
   solved: { url: string; dateKey: string }[];
@@ -62,7 +65,7 @@ function getJsGains(jsTest: JsTest | null): Gain[] {
 const sum = (gains: { minutes: number }[]) => gains.reduce((total, { minutes }) => total + minutes, 0);
 
 /** 전체 진도와 이번 주에 날마다 늘어난 만큼. 걸리는 시간으로 견줘, 오래 걸리는 문제를 풀면 더 많이 는다 */
-export function getDailyProgress({ week, jsTest, solved, problems }: DailyProgressSource): DailyProgress {
+export function getDailyProgress({ week, todayKey, jsTest, solved, problems }: DailyProgressSource): DailyProgress {
   const minutesByUrl = new Map(problems.map(({ url, minutes }) => [url, minutes]));
   const gains = [...getJsGains(jsTest), ...solved.map(({ url, dateKey }) => ({ dateKey, minutes: minutesByUrl.get(url) ?? 0 }))];
   const total = JS_TOTAL + sum(problems);
@@ -80,6 +83,7 @@ export function getDailyProgress({ week, jsTest, solved, problems }: DailyProgre
   const getTarget = (dateKey: string) => getJsTarget(dateKey) + sum(ORIGINAL_SCHEDULE.byDate.get(dateKey) ?? []);
   return {
     percent: Math.min(100, toPercent(sum(gains))),
+    targetPercent: Math.min(100, toPercent([...new Set([...JS_PLAN.keys(), ...ORIGINAL_SCHEDULE.byDate.keys()])].filter((dateKey) => dateKey <= todayKey).reduce((total, dateKey) => total + getTarget(dateKey), 0))),
     week: week.map((dateKey) => ({ dateKey, gain: toPercent(sum(gains.filter((gain) => gain.dateKey === dateKey))), target: toPercent(getTarget(dateKey)) })),
   };
 }

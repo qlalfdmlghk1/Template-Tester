@@ -9,7 +9,7 @@ import { formatPercent, getDailyProgress } from "./dailyProgress";
 const week = getWeek("2026-12-29");
 const problems = [{ url: "a", minutes: 40 }, { url: "b", minutes: 100 }];
 // 전체 500분
-const get = (jsTest: JsTest | null, patch: Partial<Parameters<typeof getDailyProgress>[0]> = {}) => getDailyProgress({ week, jsTest, solved: [], problems, ...patch });
+const get = (jsTest: JsTest | null, patch: Partial<Parameters<typeof getDailyProgress>[0]> = {}) => getDailyProgress({ week, todayKey: "2026-12-29", jsTest, solved: [], problems, ...patch });
 const gains = (progress: ReturnType<typeof get>) => progress.week.map(({ gain }) => Math.round(gain * 10) / 10);
 const submit = (state: JsTest, kind: JsRunKind, wrongCount: number, dateKey: string, count = state[kind]!.ids.length) =>
   state[kind]!.ids.slice(0, count).reduce((prev, id, index) => submitJsAnswer(prev, kind, id, "답", { isCorrect: index >= wrongCount, message: "" }, dateKey), state);
@@ -21,6 +21,7 @@ describe("날마다 늘어난 진도", () => {
     const progress = get(null);
     expect(progress.percent).toBe(0);
     expect(progress.week[1].target).toBeCloseTo(12);
+    expect(progress.targetPercent).toBeCloseTo(24);
   });
   it("진단을 마치면 그날 외울 개수만큼 계획한다", () => {
     const [first] = getNoteDays(tested);

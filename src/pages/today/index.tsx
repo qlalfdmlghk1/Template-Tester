@@ -10,6 +10,8 @@ import { WEEKDAY_LABELS, addDaysToDateKey, getStudyDateKey, getTodayKey, getWeek
 import { cn } from "@/shared/lib/cn";
 import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
+import type { Goal } from "@/entities/goal/model/goal.type";
+import { useGoal } from "@/entities/goal/model/useGoal";
 import { getPracticeQuestions, getUpcomingInterview } from "@/entities/company/model/interview";
 import { useCompanies } from "@/entities/company/model/useCompanies";
 import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
@@ -26,6 +28,7 @@ import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/feature
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
 import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
+import { getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
@@ -68,6 +71,7 @@ import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
 import { DayPlanCard } from "@/features/study-diary/ui/DayPlanCard";
 import { MemoField } from "@/features/study-diary/ui/MemoField";
+import { GoalPlan } from "@/features/study-diary/ui/GoalPlan";
 import { PaceCard } from "@/features/study-diary/ui/PaceCard";
 import { PaceChart } from "@/features/study-diary/ui/PaceChart";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
@@ -100,7 +104,7 @@ export default function Today() {
   const calendarKey = getTodayKey(new Date(now));
   // null이면 오늘을 본다 — 켜 둔 채 날이 바뀌어도 따라간다
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<"today" | "week" | "record">("today");
+  const [tab, setTab] = useState<"today" | "week" | "goal" | "record">("today");
   const [editingWeek, setEditingWeek] = useState<string[] | null>(null);
   const [snoozed, setSnoozed] = useState(snoozedWeek);
   const [planDate, setPlanDate] = useState<string | null>(null);
@@ -109,6 +113,7 @@ export default function Today() {
   const { days, daysByDate, isLoading: isDiaryLoading, hasError, updateDay } = useStudyDays();
   const wrongNotes = useWrongNotes();
   const { companies } = useCompanies();
+  const { goal, hasError: hasGoalError, changeGoal } = useGoal();
   const { answers } = useInterviewAnswers();
   const codetreeSolves = useCodetreeSolves();
   const jsTest = useJsTest();
@@ -204,6 +209,7 @@ export default function Today() {
   const solvedOrChecked = new Set(codingProgress.map(({ url }) => url));
   const dailyProgress = getDailyProgress({
     week: thisWeek,
+    todayKey,
     jsTest: jsTest.state,
     solved: codingProgress,
     problems: PLANNED_PROBLEMS.filter(({ url }) => solvedOrChecked.has(url) || !skippedUrls.has(url)),
@@ -265,7 +271,19 @@ export default function Today() {
     week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(choices[dateKey].availability !== "light" && { isLightened: false }), ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
-  const weekItems = getWeekProgress({ week: thisWeek, todayKey, jsTest: jsTest.state, progressDates, answers, review: interviewReview });
+  const getWeekItems = (dateKey: string) => getWeekProgress({ week: thisWeek, todayKey: dateKey, jsTest: jsTest.state, progressDates, answers, review: interviewReview });
+  const weekItems = getWeekItems(todayKey);
+  const horizons = getHorizons({ todayKey, weekItems, yesterdayItems: getWeekItems(addDaysToDateKey(todayKey, -1)), pace, progress: dailyProgress, answers, doneIds: goal?.doneIds ?? [] });
+  const midItems = getMidItems({ todayKey, ...getJsCount(jsTest.state, todayKey), coding: getCodingCount(codingProgress, skippedUrls, todayKey), answers });
+
+  const handleGoalChange = async (patch: Partial<Goal>) => {
+    try {
+      await changeGoal(patch);
+    } catch (error) {
+      showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+      throw error;
+    }
+  };
 
   const showRecord = () => {
     setTab("record");
@@ -303,6 +321,7 @@ export default function Today() {
           items={[
             { value: "today", label: "오늘" },
             { value: "week", label: "주간 계획" },
+            { value: "goal", label: "전체 계획" },
             { value: "record", label: "기록" },
           ]}
           value={tab}
@@ -337,6 +356,19 @@ export default function Today() {
                 }
               />
             )}
+          </div>
+        )}
+
+        {tab === "goal" && (
+          <div className="mt-4">
+            <h1 className="sr-only">전체 계획</h1>
+            {(hasError || hasGoalError) && (
+              <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
+                계획을 불러오지 못했어요. 새로고침해 주세요.
+              </p>
+            )}
+            {(!isReady || !goal) && !hasError && !hasGoalError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
+            {isReady && goal && <GoalPlan todayKey={todayKey} goal={goal} horizons={horizons} weekItems={weekItems} midItems={midItems} onChangeGoal={handleGoalChange} />}
           </div>
         )}
 
