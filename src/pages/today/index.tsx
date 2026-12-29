@@ -345,7 +345,7 @@ export default function Today() {
                 todayKey={todayKey}
                 solvedUrls={solvedUrls}
                 commuteQuestions={getCommute(planWeek)}
-                weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} className="mt-6 pt-6 border-t border-border lg:pr-[25%]" />}
+                weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} className="mt-6" />}
                 codingProgress={
                   solvedUrls && (
                     <CodingProgress
@@ -443,7 +443,7 @@ export default function Today() {
                     holidays={new Set(days.filter((day) => day.isHoliday).map((day) => day.dateKey))}
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
                   >
-                    {thisWeek.includes(selected) && <WeekProgress items={weekItems} className="mt-5 pt-5 border-t border-border" />}
+                    {thisWeek.includes(selected) && <WeekProgress items={weekItems} className="mt-4" />}
                   </WeekStrip>
                 )}
 
