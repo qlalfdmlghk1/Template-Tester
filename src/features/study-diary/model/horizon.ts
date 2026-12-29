@@ -18,14 +18,52 @@ export const MILESTONES = [
 
 const GOAL_END = MILESTONES[MILESTONES.length - 1].dateKey;
 
-/** 단계 사이를 같은 너비로 그릴 때 오늘의 자리 (0~100) */
-export function getTrackPosition(todayKey: string): number {
-  const stops = [PLAN_START, ...MILESTONES.map(({ dateKey }) => dateKey)];
-  if (todayKey <= stops[0]) return 0;
-  const next = stops.findIndex((dateKey) => dateKey >= todayKey);
-  if (next < 0) return 100;
-  const from = stops[next - 1];
-  return ((next - 1 + getDaysBetween(from, todayKey) / getDaysBetween(from, stops[next])) / (stops.length - 1)) * 100;
+export type Milestone = (typeof MILESTONES)[number];
+
+export interface Climb {
+  /** 지금 오르는 단계. 다 끝냈으면 마지막 단계 */
+  index: number;
+  milestone: Milestone;
+  isAllDone: boolean;
+  /** 이 단계에서 실제로 해낸 만큼 (%) */
+  percent: number;
+  /** 계획대로라면 오늘까지 해 둘 만큼 (%) */
+  target: number;
+  /** 오늘 늘어난 만큼 (%) */
+  todayGain: number;
+  daysLeft: number;
+}
+
+interface ClimbSource {
+  todayKey: string;
+  progress: DailyProgress;
+  doneIds: string[];
+  /** 공부한 날 */
+  studied: ReadonlySet<string>;
+}
+
+/**
+ * 지금 오르는 단계와 얼마나 올라왔는지. 날짜가 지났다고 올라가지 않고 한 만큼만 오른다.
+ * 지원 준비는 전체 진도로, 그 뒤에는 따로 재는 진도가 없어 공부한 날로 센다
+ */
+export function getClimb({ todayKey, progress, doneIds, studied }: ClimbSource): Climb {
+  const found = MILESTONES.findIndex(({ id }) => !doneIds.includes(id));
+  const isAllDone = found < 0;
+  const index = isAllDone ? MILESTONES.length - 1 : found;
+  const milestone = MILESTONES[index];
+  const base = { index, milestone, isAllDone, daysLeft: getDaysBetween(todayKey, milestone.dateKey) };
+  if (isAllDone) return { ...base, percent: 100, target: 100, todayGain: 0 };
+  if (index === 0) return { ...base, percent: progress.percent, target: progress.targetPercent, todayGain: progress.week.find(({ dateKey }) => dateKey === todayKey)?.gain ?? 0 };
+
+  const from = MILESTONES[index - 1].dateKey;
+  const total = getDaysBetween(from, milestone.dateKey);
+  const toPercent = (days: number) => Math.min(100, (Math.max(0, days) / total) * 100);
+  return {
+    ...base,
+    percent: toPercent([...studied].filter((dateKey) => dateKey >= from && dateKey <= todayKey).length),
+    target: toPercent(getDaysBetween(from, todayKey) + 1),
+    todayGain: studied.has(todayKey) && todayKey >= from ? toPercent(1) : 0,
+  };
 }
 
 export type HorizonStatus = "onTrack" | "ahead" | "behind" | "done";

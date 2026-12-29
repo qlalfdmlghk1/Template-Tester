@@ -28,7 +28,7 @@ import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/feature
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
 import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
-import { getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
+import { getClimb, getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
@@ -368,7 +368,7 @@ export default function Today() {
               </p>
             )}
             {(!isReady || !goal) && !hasError && !hasGoalError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
-            {isReady && goal && <GoalPlan todayKey={todayKey} goal={goal} horizons={horizons} weekItems={weekItems} midItems={midItems} onChangeGoal={handleGoalChange} />}
+            {isReady && goal && <GoalPlan climb={getClimb({ todayKey, progress: dailyProgress, doneIds: goal.doneIds, studied })} goal={goal} horizons={horizons} weekItems={weekItems} midItems={midItems} onChangeGoal={handleGoalChange} />}
           </div>
         )}
 

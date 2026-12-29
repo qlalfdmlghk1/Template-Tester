@@ -1,20 +1,17 @@
-import { useEffect, useId, useState } from "react";
-import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
+import { useId, useState } from "react";
 import AppProgressRing from "@/shared/ui/atoms/AppProgressRing/AppProgressRing";
 import { cn } from "@/shared/lib/cn";
 import type { Goal } from "@/entities/goal/model/goal.type";
 import { formatPercent } from "../model/dailyProgress";
-import { MILESTONES, getTrackPosition } from "../model/horizon";
-import type { Horizon, HorizonStatus, MidItem } from "../model/horizon";
-import { formatDay, getDaysBetween } from "../model/pace";
+import type { Climb, Horizon, HorizonStatus, MidItem } from "../model/horizon";
 import type { WeekProgressItem } from "../model/weekProgress";
-import { Mascot } from "./Mascot";
+import { GoalScene } from "./GoalScene";
 import { ProgressTiles } from "./ProgressTiles";
 import { WeekProgress } from "./WeekProgress";
-import { useGoalMotion } from "./useGoalMotion";
+import { useRingMotion } from "./useRingMotion";
 
 interface GoalPlanProps {
-  todayKey: string;
+  climb: Climb;
   goal: Goal;
   horizons: Horizon[];
   weekItems: WeekProgressItem[];
@@ -37,7 +34,7 @@ function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Pr
     return (
       <div className="flex items-start justify-between gap-3">
         <h2 className="min-w-0 text-2xl sm:text-3xl font-bold leading-snug tracking-tight break-keep">{text}</h2>
-        <button type="button" onClick={() => setDraft(text)} className="shrink-0 min-h-[44px] px-4 text-sm font-semibold rounded-md bg-hero-soft">
+        <button type="button" onClick={() => setDraft(text)} className="shrink-0 min-h-[44px] px-4 text-sm font-semibold rounded-md bg-[#FFFFFF33]">
           고치기
         </button>
       </div>
@@ -77,79 +74,6 @@ function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Pr
   );
 }
 
-/** 지금부터 장기 목표까지의 길. 지우개가 오늘 자리에 서 있다 */
-function Track({ todayKey, doneIds, isBehind, onToggle }: { todayKey: string; doneIds: string[]; isBehind: boolean; onToggle: (id: string, target: HTMLElement) => void }) {
-  const [cheer, setCheer] = useState<{ count: number; text: string } | null>(null);
-  const position = getTrackPosition(todayKey);
-  const isAllDone = MILESTONES.every(({ id }) => doneIds.includes(id));
-  const next = MILESTONES.find(({ id }) => !doneIds.includes(id));
-  const daysLeft = next ? getDaysBetween(todayKey, next.dateKey) : 0;
-  const cheers = [...(next && daysLeft > 0 ? [`${next.label}까지 ${daysLeft}일!`] : []), "오늘도 한 칸씩!", "천천히 가도 괜찮아요"];
-
-  // 잠깐 웃고 원래 얼굴로 돌아간다
-  useEffect(() => {
-    if (!cheer) return;
-    const timer = setTimeout(() => setCheer(null), 2200);
-    return () => clearTimeout(timer);
-  }, [cheer]);
-
-  const [tapCount, setTapCount] = useState(0);
-  const handleTap = () => {
-    setCheer({ count: tapCount, text: cheers[tapCount % cheers.length] });
-    setTapCount(tapCount + 1);
-  };
-  const handleToggle = (id: string, target: HTMLElement) => {
-    const isLast = next?.id === id && MILESTONES.filter((each) => !doneIds.includes(each.id)).length === 1;
-    setCheer(doneIds.includes(id) ? null : { count: tapCount, text: isLast ? "해냈어요!" : "한 단계 끝!" });
-    onToggle(id, target);
-  };
-
-  return (
-    <div className="mt-11 px-7 sm:px-10">
-      <div className="relative pt-14">
-        {/* 바깥 칸은 자리, 가운데 칸은 걸어오는 움직임, 안쪽은 통통 튀는 몸이다 */}
-        <div className="absolute top-0 z-10 -ml-7" style={{ left: `${position}%` }}>
-          <div data-motion="walker">
-            <button type="button" onClick={handleTap} aria-label="지우개에게 응원받기" data-motion="body" className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-ink">
-              <Mascot key={cheer?.count} mood={isAllDone || cheer ? "done" : isBehind ? "focus" : "ready"} className="w-14 h-[52px]" />
-            </button>
-          </div>
-          <p
-            role="status"
-            className={cn("absolute bottom-full mb-1.5 whitespace-nowrap", position < 30 ? "left-0" : position > 70 ? "right-0" : "left-1/2 -translate-x-1/2")}
-          >
-            {cheer && <span className="block px-3 py-1.5 text-sm font-semibold rounded-md bg-surface text-text">{cheer.text}</span>}
-          </p>
-        </div>
-        <div aria-hidden="true" className="relative h-2.5 rounded-full bg-hero-soft">
-          <span data-motion="bar" className="absolute inset-y-0 left-0 rounded-full bg-hero-ink" style={{ width: `${position}%` }} />
-        </div>
-        <ol className="relative h-[84px] -mt-[23px] list-none">
-          {MILESTONES.map(({ id, label, dateKey }, index) => {
-            const isDone = doneIds.includes(id);
-            return (
-              <li key={id} className="absolute flex flex-col items-center w-24 -translate-x-1/2" style={{ left: `${((index + 1) / MILESTONES.length) * 100}%` }}>
-                <button
-                  type="button"
-                  data-motion="stop"
-                  aria-pressed={isDone}
-                  aria-label={`${label}, ${formatDay(dateKey)}, 끝냈으면 누르기`}
-                  onClick={(event) => handleToggle(id, event.currentTarget)}
-                  className={cn("relative flex items-center justify-center w-9 h-9 rounded-full border-[3px] border-hero-ink text-sm font-bold", isDone ? "bg-hero-ink text-hero" : "bg-hero text-hero-ink")}
-                >
-                  {isDone ? <AppIcon name="check" size={18} /> : index + 1}
-                </button>
-                <span className="mt-1.5 text-sm font-bold whitespace-nowrap">{label}</span>
-                <span className="text-sm whitespace-nowrap">{formatDay(dateKey)}</span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </div>
-  );
-}
-
 function HorizonCard({ horizon }: { horizon: Horizon }) {
   const { label, title, period, percent, target, status, note } = horizon;
   const badge = BADGES[status];
@@ -182,27 +106,25 @@ const getHeadline = (horizons: Horizon[]) => {
 };
 
 /** 단기, 중기, 장기 목표를 향해 잘 가고 있는지 한 화면에서 본다 */
-export function GoalPlan({ todayKey, goal, horizons, weekItems, midItems, onChangeGoal }: GoalPlanProps) {
+export function GoalPlan({ climb, goal, horizons, weekItems, midItems, onChangeGoal }: GoalPlanProps) {
   const isBehind = horizons.some(({ status }) => status === "behind");
-  const { rootRef, isWaiting, finish, celebrate } = useGoalMotion(todayKey);
+  const { rootRef, isWaiting, finish } = useRingMotion();
 
-  const toggle = (id: string, target: HTMLElement) => {
+  const toggle = (id: string) => {
     const isDone = goal.doneIds.includes(id);
     finish();
-    if (!isDone) celebrate(target);
     onChangeGoal({ doneIds: isDone ? goal.doneIds.filter((each) => each !== id) : [...goal.doneIds, id] }).catch(() => undefined);
   };
 
   return (
     <div
       ref={rootRef}
-      className={cn("flex flex-col gap-3 sm:gap-4", isWaiting && "[&_[data-ring=value]]:opacity-0 [&_[data-motion=count]]:opacity-0 [&_[data-motion=walker]]:opacity-0 [&_[data-motion=stop]]:opacity-0")}
+      className={cn("flex flex-col gap-3 sm:gap-4", isWaiting && "[&_[data-ring=value]]:opacity-0 [&_[data-motion=count]]:opacity-0")}
     >
-      <section aria-label="장기 목표" className="overflow-hidden p-5 sm:p-7 rounded-lg shadow-card bg-hero text-hero-ink">
+      <GoalScene climb={climb} doneIds={goal.doneIds} isBehind={isBehind} onToggle={toggle}>
         <p className="mb-1 text-sm font-semibold">장기 목표</p>
         <GoalText text={goal.text} onSave={(text) => onChangeGoal({ text })} />
-        <Track todayKey={todayKey} doneIds={goal.doneIds} isBehind={isBehind} onToggle={toggle} />
-      </section>
+      </GoalScene>
 
       <section aria-label="단기, 중기, 장기">
         <h2 className="mt-3 mb-3 text-xl font-bold tracking-tight text-text">{getHeadline(horizons)}</h2>

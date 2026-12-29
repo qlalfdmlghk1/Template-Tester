@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCoreProgress, getHorizons, getMidItems, getTrackPosition } from "./horizon";
+import { getCoreProgress, getHorizons, getClimb, getMidItems } from "./horizon";
 import type { WeekProgressItem } from "./weekProgress";
 
 const item = (done: number, target: number): WeekProgressItem => ({ label: "JS 문법", area: "coding", unit: "개", done, total: 40, target });
@@ -37,11 +37,20 @@ describe("getHorizons", () => {
   });
 });
 
-describe("getTrackPosition", () => {
-  it("시작 전은 0, 단계마다 같은 너비, 끝난 뒤는 100", () => {
-    expect(getTrackPosition("2026-12-01")).toBe(0);
-    expect(getTrackPosition("2027-02-20")).toBeCloseTo(100 / 3);
-    expect(getTrackPosition("2027-12-01")).toBe(100);
+describe("getClimb", () => {
+  const progress = { percent: 7, targetPercent: 8, week: [{ dateKey: "2026-12-29", gain: 2, target: 3 }] };
+  it("지원 준비는 전체 진도만큼 오른다", () => {
+    expect(getClimb({ todayKey: "2026-12-29", progress, doneIds: [], studied: new Set() })).toMatchObject({ index: 0, percent: 7, target: 8, todayGain: 2, daysLeft: 53 });
+  });
+  it("다음 단계는 날짜가 지난 만큼이 아니라 공부한 날만큼 오른다", () => {
+    const climb = getClimb({ todayKey: "2027-02-26", progress, doneIds: ["apply"], studied: new Set(["2027-02-19", "2027-02-20", "2027-02-26"]) });
+    expect(climb).toMatchObject({ index: 1, daysLeft: 29 });
+    expect(climb.percent).toBeCloseTo((2 / 35) * 100);
+    expect(climb.target).toBeCloseTo((7 / 35) * 100);
+    expect(climb.todayGain).toBeCloseTo((1 / 35) * 100);
+  });
+  it("모두 끝내면 꼭대기에 있다", () => {
+    expect(getClimb({ todayKey: "2027-06-01", progress, doneIds: ["apply", "aice", "offer"], studied: new Set() })).toMatchObject({ isAllDone: true, index: 2, percent: 100 });
   });
 });
 
