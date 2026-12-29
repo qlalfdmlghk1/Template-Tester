@@ -54,5 +54,6 @@ export function importSheetResult(previous: JsTest | null, { variant, wrong, fla
     ...(previous && previous.history.length > 0 && { stats: previous.stats, history: previous.history }),
   };
   const done = JS_IDS.reduce((state, id) => submitJsAnswer(state, "test", id, wrong.get(id) ?? "", { isCorrect: !wrong.has(id), message: "" }, dateKey), start);
-  return finishJsRun(done, "test", dateKey);
+  // 푼 날을 모르므로 오늘 공부한 것으로 치지 않는다
+  return { ...finishJsRun(done, "test", dateKey), log: previous?.log ?? [] };
 }

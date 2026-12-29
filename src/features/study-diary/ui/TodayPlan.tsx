@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { DEFAULT_HOME_AT, checkSolvedSteps, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isFreeDay, isSessionDone, isWrapUpTime, toggleStep } from "../model/routine";
+import { DEFAULT_HOME_AT, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isFreeDay, isSessionDone, isWrapUpTime, refreshJsStep, toggleStep } from "../model/routine";
+import type { JsStudyStep } from "@/entities/js-test/model/jsTest";
+import { checkSteps } from "../model/activity";
+import type { DayActivity } from "../model/activity";
 import type { StudyBlock } from "../model/routine";
 import { Hero } from "./Hero";
 import { HomeTimePicker } from "./HomeTimePicker";
@@ -26,8 +29,10 @@ interface TodayPlanProps {
   /** 시작을 누르지 않았어도 오늘 공부한 흔적이 있는지 */
   isStudied: boolean;
   weekMessage: string;
-  /** 코드트리에서 혼자 풀어 제출한 문제 */
-  solvedUrls: ReadonlySet<string>;
+  /** 앱에 남은 기록으로 아는 오늘 한 공부 */
+  activity: DayActivity;
+  /** 오늘 할 JS 문법 점검 */
+  jsStep?: JsStudyStep;
   onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested" | "availability" | "homeAt" | "isLightened">>) => void;
 }
 
@@ -35,14 +40,24 @@ const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold round
 const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
-export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, solvedUrls, onChange }: TodayPlanProps) {
+export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, activity, jsStep, onChange }: TodayPlanProps) {
   const [pickedKind, setPickedKind] = useState<StudyBlock["kind"] | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [wantsMore, setWantsMore] = useState(false);
   const [skipsFill, setSkipsFill] = useState(false);
 
-  const sessions = (day?.sessions ?? []).map((session) => ({ ...session, steps: checkSolvedSteps(session.steps, solvedUrls) }));
+  const sessions = (day?.sessions ?? []).map((session) => {
+    const fresh = isSessionDone(session, now) ? session : refreshJsStep(session, jsStep);
+    return { ...fresh, steps: checkSteps(fresh.steps, activity) };
+  });
   const running = sessions.find((session) => !isSessionDone(session, now));
+  // 다른 화면에서 남은 순서까지 다 하고 돌아오면 마치기를 누르지 않아도 끝난 것으로 적는다
+  const finishedId = running && running.steps.length > 0 && running.steps.every((step) => step.isDone) ? running.id : null;
+  useEffect(() => {
+    if (finishedId) onChange({ sessions: sessions.map((session) => (session.id === finishedId ? { ...session, endedAt: now } : session)) });
+    // 끝난 공부가 바뀔 때 한 번만 적는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishedId]);
 
   const replaceSession = (id: string, next: StudySession[]) => onChange({ sessions: sessions.flatMap((item) => (item.id === id ? next : [item])) });
 
@@ -132,7 +147,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
   const options = fixedBlock && !isStudied ? [fixedBlock] : taskBlocks;
   const block = isFilling ? nextFill : (options.find((option) => option.kind === pickedKind) ?? options[0]);
   const endsAt = getSessionEnd(todayKey, availability, getTotalMinutes(block.steps), now, isFree);
-  const steps = checkSolvedSteps(fitSteps(block.steps, Math.round((endsAt - now) / MINUTE_MS)), solvedUrls);
+  const steps = checkSteps(fitSteps(block.steps, Math.round((endsAt - now) / MINUTE_MS)), activity);
   // 순서 목록에 이미 나온 내용은 제목 아래에 다시 적지 않는다
   const detail = steps.some((step) => block.detail && step.label.includes(block.detail)) ? null : block.detail;
   const canPick = !isFilling && options.length > 1;

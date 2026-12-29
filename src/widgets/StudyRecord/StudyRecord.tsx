@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import type { Company } from "@/entities/company/model/company.type";
@@ -21,6 +22,10 @@ interface StudyRecordProps {
   daysByDate: ReadonlyMap<string, StudyDay>;
   studied: ReadonlySet<string>;
   companies: Company[];
+  /** 시작을 누르지 않고 JS 문법이나 면접을 공부한 날 */
+  activityDates: string[];
+  /** 맨 위에 보일 계획과 비교 */
+  pace: ReactNode;
 }
 
 interface SummaryRow {
@@ -37,11 +42,11 @@ function getExamNote(change: number | null): string | undefined {
 }
 
 /** 모든 공부를 합쳐 본 기록. 자세한 내용은 각 메뉴에서 본다 */
-export function StudyRecord({ todayKey, now, logs, records, days, daysByDate, studied, companies }: StudyRecordProps) {
+export function StudyRecord({ todayKey, now, logs, records, days, daysByDate, studied, companies, activityDates, pace }: StudyRecordProps) {
   const navigate = useNavigate();
 
   // now는 자주 바뀌지만 차트까지 다시 그릴 필요는 없어, 오늘 한 개수가 바뀔 때만 새로 만든다
-  const counts = getDailyCounts(logs.map(getSolveStudyDate), records, days, now);
+  const counts = getDailyCounts([...logs.map(getSolveStudyDate), ...activityDates], records, days, now);
   const countsKey = JSON.stringify([...counts]);
   const stableCounts = useMemo(() => new Map<string, number>(JSON.parse(countsKey)), [countsKey]);
   const weeklyKey = JSON.stringify(getWeeklyResults(daysByDate, new Set([...studied, ...getMadeUpDates(days, now)]), todayKey));
@@ -66,6 +71,7 @@ export function StudyRecord({ todayKey, now, logs, records, days, daysByDate, st
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
+      {pace}
       <StudyHeatmap counts={stableCounts} todayKey={todayKey} />
 
       <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">

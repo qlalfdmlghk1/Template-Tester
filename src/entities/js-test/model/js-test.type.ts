@@ -83,6 +83,13 @@ export interface JsFocus {
   variant: JsVariant;
 }
 
+/** 하루치 점검을 마친 기록. 시작을 누르지 않아도 공부한 날로 남긴다 */
+export interface JsLog {
+  dateKey: string;
+  stage: "test" | "note" | "retest";
+  detail?: string;
+}
+
 /** JS 문법 점검의 모든 기록. 계정마다 하나 */
 export interface JsTest {
   test: JsRun;
@@ -90,6 +97,9 @@ export interface JsTest {
   flags: string[];
   /** 약점 노트에서 안 보고 다시 쓴 문제 */
   passedNotes: string[];
+  /** 외운 날. 예전 기록에는 없다 */
+  passedOn?: Record<string, string>;
+  log?: JsLog[];
   retest: JsRun | null;
   /** 이번 점검의 재시험까지 마쳤는지 */
   isCompleted: boolean;

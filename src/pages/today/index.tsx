@@ -23,16 +23,22 @@ import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-d
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/features/interview/model/practice";
+import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
+import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getCommuteQuestions } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
+  TASK_LABELS,
   canLighten,
+  createPastSession,
+  isPastSession,
   getAvailability,
   getDoneKinds,
   getFill,
   getFillBlock,
   getHomeAt,
   getJsBlock,
+  getJsTitle,
   getLightBlock,
   getMinutesAfterHome,
   getPlansBlock,
@@ -43,6 +49,7 @@ import {
   getTaskBlock,
   getWeekMessage,
   getCheckedPaths,
+  getProgressDates,
   getCodingLead,
   scheduleCoding,
   scheduleJsTest,
@@ -59,6 +66,8 @@ import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
 import { DayPlanCard } from "@/features/study-diary/ui/DayPlanCard";
 import { MemoField } from "@/features/study-diary/ui/MemoField";
+import { PaceCard } from "@/features/study-diary/ui/PaceCard";
+import { PaceChart } from "@/features/study-diary/ui/PaceChart";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
 import { WeekCheck } from "@/features/study-diary/ui/WeekCheck";
@@ -74,6 +83,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** 주말에 연습하기로 한 면접 답변 수 */
+const WEEKEND_ANSWERS = 2;
 const NO_SOLVES: ReadonlySet<string> = new Set();
 /** 나중에를 누른 주. 앱을 다시 열기 전까지는 다른 화면에 다녀와도 묻지 않는다 */
 let snoozedWeek: string | null = null;
@@ -112,7 +123,13 @@ export default function Today() {
   // 오늘은 한 문제만 풀어도 끝난 것으로 보이지 않게, 지난 날에만 친다
   const codetreeDates = (codetreeSolves ?? []).map(({ solvedAt }) => getStudyDateKey(new Date(solvedAt))).filter((dateKey) => dateKey < todayKey);
   const solveDates = new Set([...logs.map(getSolveStudyDate), ...codetreeDates]);
-  const studied = getStudiedDates(solveDates, records, days, now);
+  const jsLog = jsTest.state?.log ?? [];
+  const practicedDates = answers.flatMap(({ practicedOn }) => (practicedOn ? [practicedOn] : []));
+  const todayJsLog = jsLog.filter(({ dateKey }) => dateKey === todayKey).at(-1);
+  // 쉬는 날에는 JS 문법에 이어 면접 연습까지 해야 오늘 할 일을 마친 것이다
+  const needsPractice = isFreeDay(todayKey, daysByDate.get(todayKey)) && practicedDates.filter((dateKey) => dateKey === todayKey).length < Math.min(WEEKEND_ANSWERS, answers.length);
+  const activityDates = [...jsLog.map(({ dateKey }) => dateKey), ...practicedDates].filter((dateKey) => dateKey < todayKey || (todayJsLog !== undefined && !needsPractice));
+  const studied = getStudiedDates([...solveDates, ...activityDates], records, days, now);
   const filledDates = new Set([...studied, ...getMadeUpDates(days, now)]);
   const thisWeek = getWeek(todayKey);
   const skippedUrls = new Set(days.flatMap(({ skippedProblems }) => skippedProblems));
@@ -137,7 +154,9 @@ export default function Today() {
   const needsReview = todayCommute?.some((item) => !item.isDone) ?? false;
   // 기록을 못 읽었으면 점검을 권하지 않고 코테 계획대로 간다
   const jsStage = jsTest.hasError ? undefined : getJsStage(jsTest.state);
-  const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: filledDates, todayKey, now, steps: jsTest.hasError ? [] : getStudySteps(jsTest.state) });
+  const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: todayJsLog ? new Set([...filledDates, todayKey]) : filledDates, todayKey, now, steps: jsTest.hasError ? [] : getStudySteps(jsTest.state) });
+  // 오늘 것을 다 했으면 내일 것으로 넘어가지 않고 오늘 한 것을 체크된 채로 둔다
+  if (todayJsLog) jsDays.set(todayKey, todayJsLog);
   const todayJs = jsDays.get(todayKey);
   const taskSource = {
     jsStage,
@@ -167,9 +186,33 @@ export default function Today() {
   };
   const jsBlock = todayJs ? getJsBlock(todayJs, availability === "light" ? 30 : Math.min(60, freeMinutes)) : null;
   const fixedBlock = jsBlock && availability !== "ok" ? jsBlock : availability === "plans" && (isFree || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource, isFree) : availability === "light" ? getLightBlock(todayKey, taskSource, isFree) : isFree ? getWeekendBlock(todayKey, taskSource) : null;
-  const getSchedule = (line = coding.line) => scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { ...coding, line }, jsDays });
-  const schedule = getSchedule();
+  const schedule = scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding, jsDays });
+  // 오답을 다시 풀 날까지 넣어 처음 계획과 같은 방법으로 셈한다
+  const getForecast = (line = coding.line) =>
+    scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding: { line, wrong: coding.wrong.length > 0 ? coding.wrong : PLANNED_PROBLEMS.slice(0, 1) }, jsDays });
+  const forecast = getForecast();
   const optional = coding.line.filter(({ isOptional }) => isOptional);
+  const trim = { count: optional.length, finishOn: optional.length > 0 ? getForecast(coding.line.filter(({ isOptional }) => !isOptional)).finishOn : null };
+  const trimProblems = () => save(todayKey, { skippedProblems: [...(daysByDate.get(todayKey)?.skippedProblems ?? []), ...optional.map(({ url }) => url)] });
+  const codingLead = getCodingLead(coding, skippedUrls, filledDates.has(todayKey) ? addDaysToDateKey(todayKey, 1) : todayKey);
+  const progressDates = getProgressDates(codetreeSolves ?? [], days);
+  const jsDates = jsLog.map(({ dateKey }) => dateKey).sort();
+  const pace = getPace({
+    todayKey,
+    js: { isDone: jsStage === "done", startedOn: jsDates[0], lastOn: jsDates.at(-1), expectedEnd: [...jsDays.keys()].sort().at(-1) },
+    coding: { startOn: progressDates[0] ?? [...forecast.byDate.keys()][0], finishOn: forecast.finishOn, lastOn: progressDates.at(-1), lead: codingLead },
+    attendance: getAttendance(daysByDate, filledDates, todayKey),
+  });
+  const activity = getDayActivity({ dateKey: todayKey, solvedUrls: solvedUrls ?? NO_SOLVES, jsTest: jsTest.state, answers, day: daysByDate.get(todayKey), csDueCount: dueCount });
+  const doneTasks = getDoneTasks({ jsLog, solves: codetreeSolves ?? [], answers, days });
+  const getPlannedFor = (dateKey: string) => {
+    if (isFreeDay(dateKey, daysByDate.get(dateKey))) return getPlannedStudy(dateKey, { kind: "weekend", label: getWeekendBlock(dateKey, { ...taskSource, jsStep: undefined }).title });
+    const week = getWeek(dateKey);
+    const kind = getRemainingKinds(getPlan(week[0], days), getDoneKinds(week, daysByDate, solveDates, now))[0] ?? "new";
+    // JS 문법이 밀려 있으면 그날도 JS 문법을 할 차례였다
+    const isJsLeft = jsStage !== undefined && jsStage !== "done";
+    return getPlannedStudy(dateKey, isJsLeft ? { kind: "light", label: getJsTitle(jsStage) } : { kind, label: TASK_LABELS[kind] });
+  };
   const getPlans = (week: string[]) =>
     getWeekPlan(week, {
       days: daysByDate,
@@ -181,11 +224,13 @@ export default function Today() {
       taskSource,
       codingByDate: schedule.byDate,
       jsDays,
+      doneTasks,
     });
   const done = [
     ...(diary?.sessions ?? [])
       .filter((session) => isSessionDone(session, now))
       .map((session) => ({ key: session.id, label: session.label, kind: "루틴" })),
+    ...(doneTasks.get(selected) ?? []).map(({ area, tag, label, detail }, index) => ({ key: `auto-${index}`, label: detail ? `${label} (${detail})` : label, kind: area === "interview" ? "면접" : (tag ?? "코테") })),
     ...logs.filter((log) => getSolveStudyDate(log) === selected).map((log) => ({ key: log.id, label: log.title, kind: "코테" })),
     ...records
       .filter((record) => getStudyDateKey(new Date(record.takenAt)) === selected)
@@ -207,6 +252,12 @@ export default function Today() {
     showToast("저장했어요. 주간 계획에서 바꿀 수 있어요.", "success");
     week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(choices[dateKey].availability !== "light" && { isLightened: false }), ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
+
+  const showRecord = () => {
+    setTab("record");
+    window.scrollTo({ top: 0 });
+  };
+  const paceCard = <PaceCard pace={pace} todayKey={todayKey} trim={trim} onTrim={trimProblems} onDetail={showRecord} />;
 
   const weekCheck = checkWeek && (
     <WeekCheck
@@ -263,6 +314,13 @@ export default function Today() {
                 daysByDate={daysByDate}
                 studied={studied}
                 companies={companies}
+                activityDates={activityDates}
+                pace={
+                  <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">
+                    <PaceCard pace={pace} todayKey={todayKey} trim={trim} onTrim={trimProblems} />
+                    <PaceChart points={getPacePoints({ todayKey, progressDates, byDate: forecast.byDate })} />
+                  </div>
+                }
               />
             )}
           </div>
@@ -288,12 +346,12 @@ export default function Today() {
                     <CodingProgress
                       solvedCount={solvedUrls.size}
                       totalCount={PLANNED_PROBLEMS.filter(({ url }) => solvedUrls.has(url) || !skippedUrls.has(url)).length}
-                      lead={getCodingLead(coding, skippedUrls, filledDates.has(todayKey) ? addDaysToDateKey(todayKey, 1) : todayKey)}
-                      finishOn={schedule.finishOn}
+                      lead={codingLead}
+                      finishOn={forecast.finishOn}
                       wrong={coding.wrong}
-                      trim={{ count: optional.length, finishOn: getSchedule(coding.line.filter(({ isOptional }) => !isOptional)).finishOn }}
+                      trim={trim}
                       skippedCount={skippedUrls.size}
-                      onTrim={() => save(todayKey, { skippedProblems: [...skippedUrls, ...optional.map(({ url }) => url)] })}
+                      onTrim={trimProblems}
                       onRestore={() => days.filter(({ skippedProblems }) => skippedProblems.length > 0).forEach(({ dateKey }) => save(dateKey, { skippedProblems: [] }))}
                     />
                   )
@@ -345,7 +403,8 @@ export default function Today() {
                             canLighten={canLighten(thisWeek, daysByDate, todayKey)}
                             isStudied={studied.has(todayKey)}
                             weekMessage={thisWeekMessage}
-                            solvedUrls={solvedUrls ?? NO_SOLVES}
+                            activity={activity}
+                            jsStep={todayJs}
                             onChange={(patch) => save(todayKey, patch)}
                           />
                         ) : (
@@ -353,6 +412,13 @@ export default function Today() {
                             plan={plan}
                             solvedUrls={solvedUrls}
                             onBackToToday={() => setPicked(null)}
+                            planned={plan.status === "missed" ? getPlannedFor(plan.dateKey) : undefined}
+                            onRecord={(study) => save(plan.dateKey, { sessions: [...(daysByDate.get(plan.dateKey)?.sessions ?? []), createPastSession(plan.dateKey, study)] })}
+                            onUndoRecord={
+                              daysByDate.get(plan.dateKey)?.sessions.some(isPastSession)
+                                ? () => save(plan.dateKey, { sessions: (daysByDate.get(plan.dateKey)?.sessions ?? []).filter((session) => !isPastSession(session)) })
+                                : undefined
+                            }
                           />
                         )}
                       </div>
@@ -373,6 +439,9 @@ export default function Today() {
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
                   />
                 )}
+
+                {/* 넓은 화면에서는 비어 있는 오른쪽에 둔다 */}
+                {isReady && isToday && <div className="lg:hidden">{paceCard}</div>}
 
                 {isToday && dueCount > 0 && (
                   <section aria-label="다시 풀 CS 오답" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">
@@ -407,6 +476,7 @@ export default function Today() {
               </div>
 
               <div className="flex flex-col min-w-0 gap-3 sm:gap-4">
+                {isReady && isToday && <div className="hidden lg:block">{paceCard}</div>}
                 <Card title="공부한 것">
                   {isLogsLoading || isExamLoading ? (
                     <p className="py-2 text-sm text-textSecondary">불러오는 중...</p>

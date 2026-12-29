@@ -40,6 +40,7 @@ describe("시험지 결과 가져오기", () => {
     expect(getWeakIds(state)).toEqual(["in5", "ou1", "ou3", "ou6", "me6"]);
     expect(state.history).toEqual([{ dateKey: DAY, kind: "test", correct: 53, total: 56 }]);
     expect(getFocusIds(state)).toEqual([]);
+    expect(state.log).toEqual([]);
   });
   it("다른 글이거나 잘린 글이면 까닭을 알려준다", () => {
     expect(parseSheetResult("안녕")).toEqual({ error: "시험지에서 복사한 결과가 아니에요." });

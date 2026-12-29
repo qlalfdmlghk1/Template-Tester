@@ -6,8 +6,9 @@ import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/mode
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
   DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding,
-  scheduleJsTest, canLighten, checkSolvedSteps, fitSteps, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isDayOff, isFillOver, toggleStep,
+  scheduleJsTest, canLighten, createPastSession, fitSteps, getProgressDates, isPastSession, refreshJsStep, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isDayOff, isFillOver, toggleStep,
 } from "./routine";
+import { checkSteps } from "./activity";
 import { CODING_END, PLANNED_PROBLEMS, getCodingState, getSolvedUrls, pickProblems } from "./codingPlan";
 import type { CodingState } from "./codingPlan";
 
@@ -443,7 +444,7 @@ describe("코드트리 계획", () => {
   });
   it("제출한 문제는 체크된 것으로 본다", () => {
     const { steps } = getTaskBlock("new", source);
-    expect(checkSolvedSteps(steps, getSolvedUrls(["되돌아오기 2"])).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
+    expect(checkSteps(steps, { solvedUrls: getSolvedUrls(["되돌아오기 2"]), didJsWarmup: false, practiced: 0, didReview: false, didCs: false }).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
   });
 });
 
@@ -486,5 +487,29 @@ describe("JS 문법 점검", () => {
     expect(both.slice(0, 2).map(({ label, minutes }) => [label, minutes])).toEqual([["JS 문법 5문제로 몸풀기", 5], ["면접 답변 보고 다듬기", 10]]);
     expect(getTotalMinutes(both)).toBe(getTotalMinutes(first));
     expect(getTaskBlock("new", { ...source, needsJsFocus: true }).steps[0]).toMatchObject({ label: "JS 문법 집중 훈련", minutes: 10 });
+  });
+});
+
+describe("했는데 적지 못한 공부", () => {
+  it("지난 날에 적으면 마친 공부가 되고, 나중에 적은 것인지 안다", () => {
+    const session = createPastSession("2026-12-28", { kind: "light", label: "JS 문법 진단하기" });
+    expect(session).toMatchObject({ startedAt: at("2026-12-28T23:00:00"), endedAt: at("2026-12-29T00:00:00"), steps: [] });
+    expect(isPastSession(session)).toBe(true);
+    expect(isPastSession({ id: "1798000000000-0" })).toBe(false);
+  });
+  it("공부하는 사이 JS 문법 차례가 바뀌면 하던 공부도 바뀐다", () => {
+    const session = { ...createPastSession("2026-12-29", { kind: "light", label: "JS 문법 진단하기" }), id: "1", endedAt: null, steps: [{ label: "56문제 풀기", minutes: 60, path: "/js-test" }] };
+    const next = refreshJsStep(session, { stage: "note", detail: "입력 6개" });
+    expect(next.label).toBe("틀린 JS 문법 외우기");
+    expect(next.steps[0]).toMatchObject({ label: "약점 노트 보고 다시 쓰기", minutes: 60 });
+    expect(refreshJsStep(next, { stage: "note", detail: "입력 5개" })).toBe(next);
+    expect(refreshJsStep(session, undefined)).toBe(session);
+    const weekend = { ...session, label: "JS 문법과 면접 연습하기", steps: [{ label: "JS 문법 외우기: 문자열 8개", minutes: 60, path: "/js-test" }] };
+    expect(refreshJsStep(weekend, { stage: "retest", detail: "47문제" })).toMatchObject({ label: "JS 문법과 면접 연습하기", steps: [{ label: "JS 문법 재시험: 47문제" }] });
+  });
+  it("계획한 문제는 처음 풀거나 정답을 본 날만 센다", () => {
+    const solves = [{ title: "되돌아오기 2", solvedAt: at("2027-01-05T23:30:00") }, { title: "되돌아오기 2", solvedAt: at("2027-01-07T23:30:00") }, { title: "계획에 없는 문제", solvedAt: at("2027-01-05T23:30:00") }];
+    const checked = day("2027-01-04", { sessions: [{ ...createPastSession("2027-01-04", { kind: "new", label: "" }), steps: [{ label: "a", minutes: 10, path: PLANNED_PROBLEMS[0].url, isDone: true }] }] });
+    expect(getProgressDates(solves, [checked])).toEqual(["2027-01-04", "2027-01-05"]);
   });
 });

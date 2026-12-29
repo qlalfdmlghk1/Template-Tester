@@ -24,6 +24,7 @@ import {
   getVariant,
   getWeakIds,
   openWarmup,
+  passNote,
   startFocus,
   startRetest,
   submitJsAnswer,
@@ -161,7 +162,7 @@ export default function JsTest() {
                   question={getJsQuestion(item.id, getVariant(state.test, item.id))}
                   myAnswer={state.test.results[item.id]?.isCorrect ? null : (state.test.answers[item.id] ?? "")}
                   isPassed={state.passedNotes.includes(item.id)}
-                  onPass={() => save((prev) => (prev.passedNotes.includes(item.id) ? prev : { ...prev, passedNotes: [...prev.passedNotes, item.id] }))}
+                  onPass={() => save((prev) => passNote(prev, item.id, today()))}
                   onFocus={() => focusOn(item.id)}
                 />
               ))}

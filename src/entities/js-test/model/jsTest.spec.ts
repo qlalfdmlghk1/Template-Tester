@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
+import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
 import { JS_IDS, JS_ITEMS } from "./items";
 import { getTopicOf } from "./topics";
 import type { JsRunKind } from "./jsTest";
@@ -125,5 +125,29 @@ describe("외울 것 나누기", () => {
   });
   it("번호만으로 안 주제가 문제에 적힌 주제와 같다", () => {
     JS_ITEMS.forEach(({ id, topic }) => expect(getTopicOf(id)).toBe(topic));
+  });
+});
+
+describe("하루치 기록", () => {
+  const weak = JS_IDS.filter((id) => ["in", "ou", "lo", "st"].includes(id.slice(0, 2)));
+  const tested = answer(createJsTest(JS_IDS), "test", weak);
+  const [first, second] = getNoteDays(tested);
+  const passAll = (state: JsTest, ids: string[], dateKey: string) => ids.reduce((prev, id) => passNote(prev, id, dateKey), state);
+  const notes = (state: JsTest) => state.log!.filter(({ stage }) => stage === "note");
+
+  it("진단과 재시험을 마친 날을 남긴다", () => {
+    expect(tested.log).toEqual([{ dateKey: DAY, stage: "test", detail: "56문제" }]);
+    expect(answer(startRetest(tested), "retest", []).log!.at(-1)).toEqual({ dateKey: DAY, stage: "retest", detail: `${weak.length}문제` });
+  });
+  it("하루에 외울 묶음을 다 외워야 남기고, 예전 기록에 log가 없어도 된다", () => {
+    const almost = passAll({ ...tested, log: undefined }, first.slice(1), "2026-12-29");
+    expect(almost.log).toBeUndefined();
+    expect(passNote(almost, first[0], "2026-12-29").log).toEqual([{ dateKey: "2026-12-29", stage: "note", detail: `${getStudySteps(tested)[0].detail}` }]);
+  });
+  it("전날 남긴 몇 개만 외운 날은 아직 다 한 게 아니다", () => {
+    const left = passAll(tested, first.slice(2), "2026-12-29");
+    const caught = passAll(left, first.slice(0, 2), "2026-12-30");
+    expect(notes(caught)).toEqual([]);
+    expect(notes(passAll(caught, second, "2026-12-30"))).toHaveLength(1);
   });
 });

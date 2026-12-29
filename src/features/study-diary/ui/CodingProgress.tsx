@@ -1,5 +1,5 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import { addDaysToDateKey, parseDateKey } from "@/shared/lib/date";
+import { parseDateKey } from "@/shared/lib/date";
 import { CODING_END } from "../model/codingPlan";
 import type { CodingProblem } from "../model/codingPlan";
 import { ProblemList } from "./ProblemList";
@@ -19,9 +19,6 @@ interface CodingProgressProps {
   onRestore: () => void;
 }
 
-/** 조금 밀린 것은 따라잡을 수 있어, 이만큼 넘길 때만 문제를 빼자고 권한다 */
-const GRACE_DAYS = 7;
-
 const formatDay = (dateKey: string) => {
   const { month, day } = parseDateKey(dateKey);
   return `${month}월 ${day}일`;
@@ -31,7 +28,7 @@ const getLeadText = (lead: number) => (lead > 0 ? `${lead}문제 앞서 있어�
 
 /** 코드트리 문제를 얼마나 풀었고, 이 속도면 언제 끝나는지 */
 export function CodingProgress({ solvedCount, totalCount, lead, finishOn, wrong, trim, skippedCount, onTrim, onRestore }: CodingProgressProps) {
-  const isLate = finishOn !== null && finishOn > addDaysToDateKey(CODING_END, GRACE_DAYS);
+  const isLate = finishOn !== null && finishOn > CODING_END;
   return (
     <section aria-label="코드트리 진행" className="mt-5 pt-5 border-t border-border">
       <p className="text-base font-semibold text-text">

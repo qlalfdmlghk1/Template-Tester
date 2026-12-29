@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { createStudyDay } from "@/entities/study-day/model/study-day.type";
+import type { StudyStep } from "@/entities/study-day/model/study-day.type";
+import { checkSteps, getDayActivity, getDoneTasks } from "./activity";
+import { createPastSession } from "./routine";
+
+const DAY = "2027-01-02";
+const base = { dateKey: DAY, solvedUrls: new Set<string>(), jsTest: null, answers: [], day: undefined, csDueCount: 0 };
+const steps: StudyStep[] = [
+  { label: "JS 문법 재시험: 47문제", minutes: 60, path: "/js-test" },
+  { label: "면접 대비: 내 답변 2개 연습하기", minutes: 40, path: "/interview" },
+  { label: "면접 답변 보고 다듬기", minutes: 10, path: "/interview" },
+  { label: "CS 필기 공부하기", minutes: 60, path: "/theory/review" },
+  { label: "AICE 모델링 연습하기", minutes: 30, path: null },
+];
+const getChecked = (activity: ReturnType<typeof getDayActivity>) => checkSteps(steps, activity).map(({ isDone }) => Boolean(isDone));
+
+describe("앱에 남은 기록으로 아는 공부", () => {
+  it("아무것도 안 했으면 체크하지 않는다", () => {
+    expect(getChecked(getDayActivity(base))).toEqual([false, false, false, false, false]);
+  });
+  it("면접은 정한 수만큼 연습해야 체크하고, 읽은 것은 따로 본다", () => {
+    const answer = { practicedOn: DAY, reviewedOn: null };
+    expect(getChecked(getDayActivity({ ...base, answers: [answer] }))[1]).toBe(false);
+    expect(getChecked(getDayActivity({ ...base, answers: [answer, answer] })).slice(1, 3)).toEqual([true, false]);
+    expect(getChecked(getDayActivity({ ...base, answers: [{ practicedOn: null, reviewedOn: DAY }] })).slice(1, 3)).toEqual([false, true]);
+  });
+  it("CS 오답은 남은 것이 없을 때 체크한다", () => {
+    const day = { csReviewed: 3 };
+    expect(getChecked(getDayActivity({ ...base, day, csDueCount: 2 }))[3]).toBe(false);
+    expect(getChecked(getDayActivity({ ...base, day }))[3]).toBe(true);
+  });
+  it("시작을 누르지 않은 공부를 날마다 모으고, 직접 시작한 JS 문법은 두 번 적지 않는다", () => {
+    const days = [
+      { ...createStudyDay("2026-12-28"), todos: [{ id: "1", text: "복습", done: true }, { id: "2", text: "안 한 것", done: false }] },
+      { ...createStudyDay("2026-12-30"), sessions: [createPastSession("2026-12-30", { kind: "light", label: "틀린 JS 문법 외우기" })] },
+    ];
+    const jsLog = [{ dateKey: "2026-12-29", stage: "note" as const, detail: "입력 6개" }, { dateKey: "2026-12-30", stage: "note" as const }];
+    const tasks = getDoneTasks({ jsLog, solves: [], answers: [{ practicedOn: DAY }, { practicedOn: DAY }], days });
+    expect(tasks.get("2026-12-28")).toEqual([{ area: null, tag: "할 일", label: "복습", minutes: null }]);
+    expect(tasks.get("2026-12-29")![0]).toMatchObject({ label: "틀린 JS 문법 외우기", detail: "입력 6개" });
+    expect(tasks.has("2026-12-30")).toBe(false);
+    expect(tasks.get(DAY)![0].label).toBe("면접 답변 2개 연습");
+  });
+});

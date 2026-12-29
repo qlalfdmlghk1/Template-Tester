@@ -37,7 +37,7 @@ export const getVariant = (run: JsRun, id: string): JsVariant => run.variants[id
 /** 새로 시작하는 점검. 지난번에 본 문제가 있으면 다른 문제로 낸다 */
 export function createJsTest(ids: string[], previous?: JsTest): JsTest {
   const variants = Object.fromEntries(ids.map((id) => [id, previous ? otherVariant(getVariant(previous.test, id)) : "a"] as const));
-  return { test: createRun(ids, variants), flags: [], passedNotes: [], retest: null, isCompleted: false, warmup: null, stats: previous?.stats ?? {}, history: previous?.history ?? [] };
+  return { test: createRun(ids, variants), flags: [], passedNotes: [], retest: null, isCompleted: false, warmup: null, stats: previous?.stats ?? {}, history: previous?.history ?? [], log: previous?.log ?? [] };
 }
 
 export const getAnsweredCount = (run: JsRun) => run.ids.filter((id) => run.results[id]).length;
@@ -120,10 +120,26 @@ export function finishJsRun(state: JsTest, kind: JsRunKind, dateKey: string): Js
   const next: JsTest = { ...state, [kind]: { ...run, isFinished: true } };
   if (kind === "warmup") return next;
   const history = [...state.history, { dateKey, kind, correct: getCorrectCount(run), total: run.ids.length }].slice(-MAX_HISTORY);
-  if (kind === "retest") return { ...next, history, isCompleted: true };
+  const log = [...(state.log ?? []), { dateKey, stage: kind, detail: `${run.ids.length}문제` }];
+  if (kind === "retest") return { ...next, history, log, isCompleted: true };
   // 맞혔어도 헷갈렸으면 틀린 것처럼 자주 다시 본다
   const stats = Object.fromEntries(Object.entries(state.stats).map(([id, stat]) => [id, state.flags.includes(id) ? { ...stat, streak: 0 } : stat]));
-  return { ...next, history, stats };
+  return { ...next, history, log, stats };
+}
+
+/** 약점 하나를 외웠다고 적는다. 하루에 외울 묶음을 다 외우면 그날 공부를 마친 것으로 남긴다 */
+export function passNote(state: JsTest, id: string, dateKey: string): JsTest {
+  if (state.passedNotes.includes(id)) return state;
+  const passedOn = { ...state.passedOn, [id]: dateKey };
+  const next: JsTest = { ...state, passedNotes: [...state.passedNotes, id], passedOn };
+  const isPassed = (each: string) => next.passedNotes.includes(each);
+  const isGroupDone = getNoteDays(next).find((ids) => ids.includes(id))?.every(isPassed) ?? false;
+  const todays = getWeakIds(next).filter((each) => passedOn[each] === dateKey);
+  // 전날 남긴 몇 개만 마저 외운 것은 그날 할 것을 다 한 게 아니다
+  const isEnough = todays.length > MAX_LEFTOVER || getWeakIds(next).every(isPassed);
+  if (!isGroupDone || !isEnough) return next;
+  const rest = (state.log ?? []).filter((entry) => entry.dateKey !== dateKey || entry.stage !== "note");
+  return { ...next, log: [...rest, { dateKey, stage: "note", detail: `${getTopicNames(todays).join(", ")} ${todays.length}개` }] };
 }
 
 /** 약점을 다른 문제로 다시 본다. 재시험을 마쳤으면 그중 틀린 것만 */

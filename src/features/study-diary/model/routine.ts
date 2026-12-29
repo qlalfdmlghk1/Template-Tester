@@ -1,5 +1,5 @@
-import { WEEKDAY_LABELS, addDaysToDateKey, getWeekday } from "@/shared/lib/date";
-import { CODETREE_URL, PLANNED_PROBLEMS, WEEKDAY_MAX_MINUTES, pickProblems } from "./codingPlan";
+import { WEEKDAY_LABELS, addDaysToDateKey, getStudyDateKey, getWeekday } from "@/shared/lib/date";
+import { CODETREE_URL, PLANNED_PROBLEMS, WEEKDAY_MAX_MINUTES, getSolvedUrls, pickProblems } from "./codingPlan";
 import type { CodingProblem, CodingState, PlannedProblem } from "./codingPlan";
 import { getHolidayName } from "@/shared/lib/holidays";
 import type { JsStage, JsStudyStage, JsStudyStep } from "@/entities/js-test/model/jsTest";
@@ -113,6 +113,16 @@ export function formatClock(time: number): string {
   const period = hour === 0 || hour >= 21 ? "밤" : hour < 6 ? "새벽" : hour < 12 ? "오전" : hour < 18 ? "오후" : "저녁";
   return `${period} ${hour % 12 || 12}시${minute ? ` ${minute}분` : ""}`;
 }
+
+const PAST_PREFIX = "past-";
+
+/** 지난 날에 했는데 적지 못한 공부. 밤 11시부터 한 시간 한 것으로 둔다 */
+export function createPastSession(dateKey: string, { kind, label }: Pick<StudySession, "kind" | "label">): StudySession {
+  const [startedAt, endsAt] = [toTime(dateKey, 23 * 60), toTime(dateKey, 24 * 60)];
+  return { id: `${PAST_PREFIX}${dateKey}`, kind, label, target: null, startedAt, endsAt, endedAt: endsAt, steps: [], isFill: false, makeupFor: null };
+}
+
+export const isPastSession = ({ id }: Pick<StudySession, "id">) => id.startsWith(PAST_PREFIX);
 
 /** 금요일에 대신 채운 날 */
 export function getMadeUpDates(days: StudyDay[], now: number): string[] {
@@ -376,7 +386,7 @@ export interface StudyBlock {
   steps: StudyStep[];
 }
 
-const getWarmupStep = ({ needsJsFocus }: TaskSource, minutes: number): StudyStep => ({ label: needsJsFocus ? "JS 문법 집중 훈련" : "JS 문법 5문제로 몸풀기", minutes, path: "/js-test?tab=warmup" });
+const getWarmupStep = ({ needsJsFocus }: TaskSource, minutes: number): StudyStep => ({ label: needsJsFocus ? "JS 문법 집중 훈련" : "JS 문법 5문제로 몸풀기", minutes, path: JS_WARMUP_PATH });
 
 /** 처음 10분에 떠올릴 것 — 이동할 때 못 본 면접 답변, CS 오답, 없으면 면접 질문이나 개념. 본 공부와 겹치지 않게 고른다 */
 function getRecallStep(source: TaskSource, mainKind: TaskKind | null): StudyStep {
@@ -403,16 +413,21 @@ function getCodingSteps({ path, problems = [], isUnsolved }: Task, minutes: numb
   return left >= 10 ? [...steps, { label: "같은 단원에서 이어서 풀기", minutes: left, path }] : steps;
 }
 
-/** 제출한 문제는 누르지 않아도 체크된 것으로 보인다 */
-export function checkSolvedSteps(steps: StudyStep[], solvedUrls: ReadonlySet<string>): StudyStep[] {
-  return steps.map((step) => (step.path && solvedUrls.has(step.path) ? { ...step, isDone: true } : step));
-}
-
 /** 지금까지 체크한 순서의 주소를 체크한 날 순서로 */
 export function getCheckedPaths(days: StudyDay[]): string[] {
   return [...days]
     .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
     .flatMap((day) => day.sessions.flatMap(({ steps }) => steps.flatMap(({ isDone, path }) => (isDone && path ? [path] : []))));
+}
+
+/** 계획한 코드트리 문제마다 처음 풀거나 정답을 본 날. 이른 순서 */
+export function getProgressDates(solves: { title: string; solvedAt: string | number | Date }[], days: StudyDay[]): string[] {
+  const first = new Map<string, string>();
+  const add = (url: string, dateKey: string) => first.set(url, [first.get(url) ?? dateKey, dateKey].sort()[0]);
+  solves.forEach(({ title, solvedAt }) => getSolvedUrls([title]).forEach((url) => add(url, getStudyDateKey(new Date(solvedAt)))));
+  const planned = new Set(PLANNED_PROBLEMS.map(({ url }) => url));
+  days.forEach((day) => getCheckedPaths([day]).filter((path) => planned.has(path)).forEach((url) => add(url, day.dateKey)));
+  return [...first.values()].sort();
 }
 
 /** 보통 날 1시간 — 떠올리기 10분, 본 공부 40분, 남기기 10분 */
@@ -460,10 +475,25 @@ const JS_LABELS: Record<JsStudyStage, { title: string; short: string; step: stri
   retest: { title: "JS 문법 재시험 보기", short: "JS 문법 재시험", step: "틀린 문법을 다른 문제로 풀기", guide: ["아무것도 보지 않고 풀기"] },
 };
 
+/** 공부하는 사이 진단을 마쳤거나 결과를 가져와 차례가 바뀌었으면, 하던 공부도 지금 할 것으로 바꾼다 */
+export function refreshJsStep(session: StudySession, jsStep: JsStudyStep | undefined): StudySession {
+  if (!jsStep) return session;
+  const { title, short, step: name, guide } = JS_LABELS[jsStep.stage];
+  const isStale = (step: StudyStep) => step.path === JS_PATH && !step.isDone && step.label !== name && !step.label.startsWith(short);
+  if (!session.steps.some(isStale)) return session;
+  const isJsOnly = Object.values(JS_LABELS).some((each) => each.title === session.label);
+  const label = isJsOnly ? name : jsStep.detail ? `${short}: ${jsStep.detail}` : short;
+  return { ...session, label: isJsOnly ? title : session.label, steps: session.steps.map((step) => (isStale(step) ? { ...step, label, guide } : step)) };
+}
+
+export const JS_PATH = "/js-test";
+export const JS_WARMUP_PATH = "/js-test?tab=warmup";
+export const getJsTitle = (stage: JsStudyStage) => JS_LABELS[stage].title;
+
 /** JS 문법 점검을 하는 날. 이번 주 공부 구성에서는 세지 않는다 */
 export function getJsBlock({ stage, detail }: JsStudyStep, minutes: number): StudyBlock {
   const { title, step, guide } = JS_LABELS[stage];
-  return { kind: "light", title, detail: detail ?? null, target: null, steps: [{ label: step, minutes, path: "/js-test", guide }] };
+  return { kind: "light", title, detail: detail ?? null, target: null, steps: [{ label: step, minutes, path: JS_PATH, guide }] };
 }
 
 interface JsDaysSource {
@@ -534,7 +564,7 @@ export function getWeekendBlock(dateKey: string, source: TaskSource, codingMinut
     if (source.jsStep) {
       const { stage, detail } = source.jsStep;
       const { title, short, guide } = JS_LABELS[stage];
-      const step: StudyStep = { label: detail ? `${short}: ${detail}` : short, minutes: Math.min(60, codingMinutes), path: "/js-test", guide };
+      const step: StudyStep = { label: detail ? `${short}: ${detail}` : short, minutes: Math.min(60, codingMinutes), path: JS_PATH, guide };
       return { ...block(hasAnswers ? "JS 문법과 면접 연습하기" : title, aice), steps: [step, ...practice, ...block("", aice).steps] };
     }
     const saturday = block(hasAnswers ? "코테와 면접 연습하기" : "시간 재고 코테 풀기", [["코테 2문제 풀기", hasAice ? 90 : 120], ...aice]);
@@ -709,7 +739,7 @@ export function scheduleCoding({ days, finishedDates, todayKey, now, remaining, 
 }
 
 /** 문법 점검을 마치고 코드트리를 시작하는 날 */
-const CODING_START = "2027-01-04";
+export const CODING_START = "2027-01-04";
 
 /** 처음 세운 계획에서 문제마다 푸는 날. 한 주에 하루는 오답을 푸는 것으로 본다 */
 export const ORIGINAL_SCHEDULE = scheduleCoding({
@@ -741,6 +771,8 @@ interface WeekPlanSource {
   /** 날마다 풀 코드트리 문제 */
   codingByDate?: ReadonlyMap<string, PlannedProblem[]>;
   jsDays?: ReadonlyMap<string, JsStudyStep>;
+  /** 시작을 누르지 않고 한 공부 */
+  doneTasks?: ReadonlyMap<string, DayPlanTask[]>;
 }
 
 /** 주말 순서의 분야. 코테·CS·면접이 아니면 AICE 준비다 */
@@ -753,7 +785,7 @@ function getWeekendArea(label: string): StudyArea {
 const UNSOLVED_TEXT = "아직 혼자 못 푼 문제";
 
 /** 한 주를 요일별로 — 지난 날은 한 공부를, 앞으로는 할 공부를 적는다 */
-export function getWeekPlan(week: string[], { days, studied, filledDates, todayKey, now, remaining, taskSource, codingByDate, jsDays }: WeekPlanSource): DayPlan[] {
+export function getWeekPlan(week: string[], { days, studied, filledDates, todayKey, now, remaining, taskSource, codingByDate, jsDays, doneTasks }: WeekPlanSource): DayPlan[] {
   const queue = [...remaining];
   const { canFill } = getWeekStatus(week, days, filledDates, todayKey);
 
@@ -769,7 +801,7 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
     if (studied.has(dateKey)) {
       const sessions = days.get(dateKey)?.sessions ?? [];
       const tasks = sessions.map(({ kind, label }) => ({ area: kind === "weekend" || kind === "light" ? null : TASK_AREAS[kind], label, minutes: null }));
-      return { ...past, status: "done", tasks };
+      return { ...past, status: "done", tasks: [...tasks, ...(doneTasks?.get(dateKey) ?? [])] };
     }
     if (filledDates.has(dateKey)) return { ...past, status: "madeUp", tasks: [] };
     if (availability === "off") return { ...past, status: "off", tasks: [] };

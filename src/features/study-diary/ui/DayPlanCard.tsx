@@ -1,6 +1,8 @@
+import { useState } from "react";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
+import type { StudySession } from "@/entities/study-day/model/study-day.type";
 import { formatMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
 import { Hero } from "./Hero";
@@ -13,7 +15,24 @@ interface DayPlanCardProps {
   plan: DayPlan;
   solvedUrls?: ReadonlySet<string>;
   onBackToToday: () => void;
+  /** 못 한 날에 하기로 했던 공부 */
+  planned?: PastStudy;
+  /** 했는데 적지 못한 공부를 적는다 */
+  onRecord?: (study: PastStudy) => void;
+  /** 나중에 적은 기록을 지운다 */
+  onUndoRecord?: () => void;
 }
+
+type PastStudy = Pick<StudySession, "kind" | "label">;
+
+/** 계획과 다른 공부를 했을 때 고를 것 */
+const OTHER_STUDIES: PastStudy[] = [
+  { kind: "new", label: "새 코테 풀기" },
+  { kind: "retry", label: "코테 오답 풀기" },
+  { kind: "light", label: "JS 문법 공부하기" },
+  { kind: "cs", label: "CS 공부하기" },
+  { kind: "explain", label: "면접 대비하기" },
+];
 
 interface DayView {
   mood: MascotMood;
@@ -26,7 +45,7 @@ interface DayView {
 const PAST_VIEWS: Record<Exclude<DayPlan["status"], "planned">, DayView> = {
   done: { mood: "done", tone: "solid", eyebrow: "공부한 날", title: "해냈어요!" },
   madeUp: { mood: "done", tone: "solid", eyebrow: "채운 날", title: "금요일에 채웠어요!" },
-  missed: { mood: "rest", tone: "muted", eyebrow: "공부하지 않은 날", title: "쉬어 갔어요", detail: "괜찮아요, 다시 이어서 하면 돼요" },
+  missed: { mood: "rest", tone: "muted", eyebrow: "공부하지 않은 날", title: "쉬어 갔어요", detail: "했는데 못 적었으면 지금 적어도 돼요" },
   off: { mood: "rest", tone: "muted", eyebrow: "쉬는 날", title: "푹 쉬는 날이에요" },
 };
 
@@ -43,9 +62,12 @@ function getView({ dateKey, status, isLight, tasks, time }: DayPlan): DayView {
 }
 
 /** 오늘이 아닌 날의 카드. 했는지, 쉬었는지, 앞으로 할 날인지를 색과 표정으로 구분한다 */
-export function DayPlanCard({ plan, solvedUrls, onBackToToday }: DayPlanCardProps) {
+export function DayPlanCard({ plan, solvedUrls, onBackToToday, planned, onRecord, onUndoRecord }: DayPlanCardProps) {
+  const [isPicking, setIsPicking] = useState(false);
   const view = getView(plan);
   const isDone = plan.status === "done";
+  const canRecord = plan.status === "missed" && planned && onRecord;
+  const subButton = cn("min-h-[52px] px-4 text-base font-semibold rounded-md", view.tone === "solid" ? "bg-hero-soft text-hero-ink" : "bg-surface text-text");
 
   return (
     <Hero
@@ -73,6 +95,10 @@ export function DayPlanCard({ plan, solvedUrls, onBackToToday }: DayPlanCardProp
               </li>
             ))}
           </ul>
+        ) : canRecord ? (
+          <p className="mt-4 p-4 rounded-md bg-surface text-base">
+            하기로 한 것: <span className="font-semibold">{planned.label}</span>
+          </p>
         ) : (
           <div className={cn("w-24 h-24 m-auto rounded-full", view.tone === "solid" ? "bg-hero-soft" : "bg-surface text-gray-400")}>
             {view.tone === "solid" ? <SmileStamp /> : <RestStamp />}
@@ -80,6 +106,11 @@ export function DayPlanCard({ plan, solvedUrls, onBackToToday }: DayPlanCardProp
         )
       }
     >
+      {canRecord && (
+        <button type="button" onClick={() => onRecord(planned)} className="w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md bg-primary text-surface">
+          이거 했어요
+        </button>
+      )}
       <button
         type="button"
         onClick={onBackToToday}
@@ -87,6 +118,27 @@ export function DayPlanCard({ plan, solvedUrls, onBackToToday }: DayPlanCardProp
       >
         오늘 보기
       </button>
+      {onUndoRecord && (
+        <button type="button" onClick={onUndoRecord} className={subButton}>
+          기록 지우기
+        </button>
+      )}
+      {canRecord && (
+        <button type="button" aria-expanded={isPicking} onClick={() => setIsPicking((prev) => !prev)} className={subButton}>
+          다른 것 했어요
+        </button>
+      )}
+      {canRecord && isPicking && (
+        <ul className="basis-full mt-1 px-4 py-1 rounded-md bg-surface list-none">
+          {OTHER_STUDIES.filter(({ label }) => label !== planned.label).map((study) => (
+            <li key={study.label}>
+              <button type="button" onClick={() => onRecord(study)} className="w-full min-h-[48px] py-2 text-left text-base">
+                {study.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Hero>
   );
 }
