@@ -54,6 +54,12 @@ export function upsertInterview(reviews: InterviewReview[], review: InterviewRev
   return [...reviews.filter((item) => item.id !== review.id), review].sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 }
 
+/** 가장 가까운 면접. 오늘 면접까지 넣고, 지난 것은 뺀다 */
+export function getUpcomingInterview(companies: Pick<Company, "name" | "nextInterviewOn">[], todayKey: string): { companyName: string; dateKey: string } | null {
+  const upcoming = companies.flatMap(({ name, nextInterviewOn }) => (nextInterviewOn && nextInterviewOn >= todayKey ? [{ companyName: name, dateKey: nextInterviewOn }] : []));
+  return upcoming.sort((a, b) => a.dateKey.localeCompare(b.dateKey))[0] ?? null;
+}
+
 /** 모든 기업에서 다시 연습할 질문을 최근 면접부터 모은다 */
 export function getPracticeQuestions(companies: Pick<Company, "id" | "name" | "interviews">[]): PracticeQuestion[] {
   return companies

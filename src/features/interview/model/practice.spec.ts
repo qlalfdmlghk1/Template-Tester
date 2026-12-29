@@ -33,6 +33,34 @@ describe("면접 연습 순서", () => {
     expect(ids(getWeeklyAnswers(saturday, "2027-01-03"))).toEqual(["a", "b", "c", "d"]);
     expect(ids(getPracticeQueue(saturday, "2027-01-03")).slice(0, 2)).toEqual(["c", "d"]);
   });
+  describe("회사마다 달라지는 답변", () => {
+    const core = (category: InterviewAnswer["category"], names: string[], start: number) => names.map((id, index) => item(id, { category, isCore: true, order: start + index }));
+    const answers = [
+      item("자기소개", { isCore: true, isPerCompany: true, answer: "### 가온 · 개발\n\n답", order: 0 }),
+      item("마지막 말", { isCore: true, isPerCompany: true, order: 1 }),
+      ...core("인성", ["인1", "인2"], 2),
+      ...core("경험", ["경1", "경2"], 10),
+      ...core("직무", ["직1", "직2"], 20),
+      ...core("기술", ["기1", "기2"], 30),
+    ];
+    const practice = (names: string[], practicedOn: string) => answers.map((answer) => (names.includes(answer.id) ? { ...answer, practicedOn, result: "good" as const } : answer));
+
+    it("면접이 없으면 빼고, 분야마다 하나씩 낸다. 토요일에 연습해도 그대로다", () => {
+      expect(ids(getWeeklyAnswers(answers, MON))).toEqual(["인1", "경1", "직1", "기1"]);
+      expect(ids(getPracticeQueue(practice(["인1", "경1"], SAT), "2027-01-03"))).toEqual(["직1", "기1", "인2", "경2", "직2", "기2"]);
+      expect(ids(getWeeklyAnswers(practice(["인1", "경1", "직1", "기1"], SAT), "2027-01-04"))).toEqual(["인2", "경2", "직2", "기2"]);
+    });
+    it("면접이 잡히면 맨 앞에 나온다", () => {
+      expect(ids(getWeeklyAnswers(answers, MON, true))).toEqual(["자기소개", "마지막 말", "인1", "경1"]);
+      // 전에 연습했어도 다른 회사 면접이면 다시 본다
+      expect(ids(getPracticeQueue(practice(["자기소개"], "2026-12-20"), MON, true)).slice(0, 3)).toEqual(["마지막 말", "자기소개", "인1"]);
+    });
+    it("지원할 때가 되면 회사별로 적어 둔 답변을 한 번만 연습한다", () => {
+      expect(ids(getWeeklyAnswers(answers, "2027-02-14"))[0]).toBe("인1");
+      expect(ids(getWeeklyAnswers(answers, "2027-02-15")).slice(0, 2)).toEqual(["자기소개", "인1"]);
+      expect(ids(getWeeklyAnswers(practice(["자기소개"], "2027-02-20"), "2027-02-22"))[0]).toBe("인1");
+    });
+  });
   it("이번 주에 본 질문만 센다", () => {
     const answers = ["a", "b", "c", "d"].map((id, order) => item(id, { order, reviewedOn: id === "a" ? MON : "2026-12-24" }));
     expect(getReviewProgress(answers, MON)).toEqual({ reviewed: 1, total: 4 });

@@ -218,7 +218,7 @@ export function CompanyResearchDetail({ companyId }: CompanyResearchDetailProps)
           <div className="flex flex-col gap-4">
             <DetailHeader company={detail.company} applications={detail.applications} onEdit={detail.goToEdit} />
 
-            <InterviewSection company={detail.company} onSave={detail.saveInterviews} />
+            <InterviewSection company={detail.company} onSave={detail.saveInterviews} onSchedule={detail.saveNextInterview} />
 
             {/* 편집 화면과 같은 배치 — 오갈 때 시선이 같은 자리에 머문다 */}
             <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 items-start">

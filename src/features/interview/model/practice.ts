@@ -1,4 +1,5 @@
 import { getWeek } from "@/shared/lib/date";
+import { ANSWER_CATEGORIES } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerCategory, InterviewAnswer, InterviewAnswerPatch } from "@/entities/interview-answer/model/interview-answer.type";
 
 /** 한 주에 연습할 질문 수. 토요일과 일요일에 두 개씩 */
@@ -12,22 +13,58 @@ const LETTERS_PER_MINUTE = 330;
 
 const getMonday = (dateKey: string) => getWeek(dateKey)[0];
 
-/** 연습할 순서. 지난주까지 고친 것 둘 → 핵심 질문 → 답변이 있는 것 → 없는 것 → 연습한 지 오래된 것. 주중에는 바뀌지 않는다 */
-export function getPracticeQueue(answers: InterviewAnswer[], todayKey: string): InterviewAnswer[] {
+/** 이 주부터는 면접이 없어도 회사별로 적어 둔 답변을 한 번 연습한다. 지원하자마자 잡히는 면접에 대비한다 */
+const APPLY_PREP_FROM = "2027-02-15";
+
+/** 면접이 잡혀야 연습할 답변인지 */
+export function isOnHold({ isPerCompany, answer, practicedOn }: InterviewAnswer, todayKey: string, hasInterview: boolean): boolean {
+  if (!isPerCompany || hasInterview) return false;
+  const isDue = todayKey >= APPLY_PREP_FROM && answer.startsWith("### ") && (practicedOn === null || practicedOn >= getMonday(todayKey));
+  return !isDue;
+}
+
+/** 분야마다 몇 번째 질문인지. 연습해도 바뀌지 않아 주중에 순서가 그대로다 */
+function getTurns(answers: InterviewAnswer[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  const turns = new Map<string, number>();
+  [...answers].sort((a, b) => a.order - b.order).forEach(({ id, category, isCore, isPerCompany }) => {
+    const group = `${category}-${isCore}-${Boolean(isPerCompany)}`;
+    turns.set(id, counts.get(group) ?? 0);
+    counts.set(group, (counts.get(group) ?? 0) + 1);
+  });
+  return turns;
+}
+
+/**
+ * 연습할 순서. 면접이 잡혔으면 회사별 답변 → 지난주까지 고친 것 둘 → 핵심 질문 → 답변이 있는 것 → 없는 것 → 연습한 지 오래된 것.
+ * 같은 순서끼리는 분야를 돌아가며 하나씩 낸다. 주중에는 바뀌지 않는다
+ */
+export function getPracticeQueue(answers: InterviewAnswer[], todayKey: string, hasInterview = false): InterviewAnswer[] {
   const monday = getMonday(todayKey);
+  const turns = getTurns(answers);
   const rank = ({ practicedOn, isCore, answer }: InterviewAnswer) => (practicedOn !== null ? 3 : isCore ? 0 : answer ? 1 : 2);
   const waiting = answers
-    .filter((item) => item.practicedOn === null || item.practicedOn < monday)
-    .sort((a, b) => rank(a) - rank(b) || (a.practicedOn ?? "").localeCompare(b.practicedOn ?? "") || a.order - b.order);
-  const fixes = waiting.filter((item) => item.result === "fix").slice(0, WEEKLY_FIXES);
-  return [...fixes, ...waiting.filter((item) => !fixes.includes(item))];
+    .filter((item) => (item.practicedOn === null || item.practicedOn < monday) && !isOnHold(item, todayKey, hasInterview))
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.practicedOn ?? "").localeCompare(b.practicedOn ?? "") ||
+        turns.get(a.id)! - turns.get(b.id)! ||
+        ANSWER_CATEGORIES.indexOf(a.category) - ANSWER_CATEGORIES.indexOf(b.category) ||
+        a.order - b.order,
+    );
+  // 면접이 잡혔거나 지원할 때가 되면 회사별 답변이 맨 앞이다. 연습했어도 회사가 바뀌면 다시 본다
+  const perCompany = waiting.filter((item) => item.isPerCompany);
+  const rest = waiting.filter((item) => !item.isPerCompany);
+  const fixes = rest.filter((item) => item.result === "fix").slice(0, WEEKLY_FIXES);
+  return [...perCompany, ...fixes, ...rest.filter((item) => !fixes.includes(item))];
 }
 
 /** 이번 주 질문. 주말에 이미 연습한 것도 남겨 둔다 */
-export function getWeeklyAnswers(answers: InterviewAnswer[], todayKey: string): InterviewAnswer[] {
+export function getWeeklyAnswers(answers: InterviewAnswer[], todayKey: string, hasInterview = false): InterviewAnswer[] {
   const monday = getMonday(todayKey);
   const practiced = answers.filter((item) => item.practicedOn !== null && item.practicedOn >= monday);
-  return [...practiced, ...getPracticeQueue(answers, todayKey)].slice(0, Math.max(WEEKLY_COUNT, practiced.length));
+  return [...practiced, ...getPracticeQueue(answers, todayKey, hasInterview)].slice(0, Math.max(WEEKLY_COUNT, practiced.length));
 }
 
 export function isReviewed({ reviewedOn }: InterviewAnswer, todayKey: string): boolean {
@@ -35,8 +72,8 @@ export function isReviewed({ reviewedOn }: InterviewAnswer, todayKey: string): b
 }
 
 /** 이번 주에 읽은 수와 읽을 수 */
-export function getReviewProgress(answers: InterviewAnswer[], todayKey: string) {
-  const weekly = getWeeklyAnswers(answers, todayKey);
+export function getReviewProgress(answers: InterviewAnswer[], todayKey: string, hasInterview = false) {
+  const weekly = getWeeklyAnswers(answers, todayKey, hasInterview);
   const reviewed = weekly.filter((item) => isReviewed(item, todayKey)).length;
   return { reviewed, total: weekly.length };
 }

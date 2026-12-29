@@ -72,6 +72,9 @@ export interface Company {
   /** AI 자동 조사를 마지막으로 실행한 시각 — 내용이 언제 기준인지 판단용 */
   researchedAt?: Date;
 
+  /** 잡힌 면접 날짜. YYYY-MM-DD. 이날까지 회사별 답변을 먼저 연습한다 */
+  nextInterviewOn?: string;
+
   /** 면접 후기 — 최근 면접부터 */
   interviews?: InterviewReview[];
 
@@ -150,6 +153,7 @@ export type CompanyInput = Pick<Company, "name"> &
       | "researchSources"
       | "researchedAt"
       | "interviews"
+      | "nextInterviewOn"
     >
   >;
 

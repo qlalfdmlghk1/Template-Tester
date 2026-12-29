@@ -8,6 +8,8 @@ import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import { useToast } from "@/shared/ui/molecules/AppToast";
 import { getStudyDateKey, getWeekday } from "@/shared/lib/date";
+import { getUpcomingInterview } from "@/entities/company/model/interview";
+import { useCompanies } from "@/entities/company/model/useCompanies";
 import type { AnswerResult, InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerRepo } from "@/entities/interview-answer/api/answerRepo.api";
 import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
@@ -20,6 +22,7 @@ import { AddVersionDialog } from "@/features/interview/ui/AddVersionDialog";
 import { AnswerRepoDialog } from "@/features/interview/ui/AnswerRepoDialog";
 import { AnswerList } from "@/features/interview/ui/AnswerList";
 import { AnswerRow } from "@/features/interview/ui/AnswerRow";
+import { CompanyAnswers } from "@/features/interview/ui/CompanyAnswers";
 import { PracticeCard } from "@/features/interview/ui/PracticeCard";
 import { TargetSelect } from "@/features/interview/ui/TargetSelect";
 import { WeekPanel } from "@/features/interview/ui/WeekPanel";
@@ -30,6 +33,7 @@ export default function InterviewPractice() {
   const { answers, isLoading, hasError, reload, updateAnswer, applyChanges } = useInterviewAnswers();
   const { repo, isRepoLoading, isSyncing, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
   const { targets, target, changeTarget, pickVersion, toView } = useAnswerViews(answers);
+  const { companies } = useCompanies();
   const [addingItem, setAddingItem] = useState<AnswerView | null>(null);
   const todayKey = getStudyDateKey(new Date());
   const isWeekend = [0, 6].includes(getWeekday(todayKey));
@@ -44,8 +48,10 @@ export default function InterviewPractice() {
   const [isRecording, setIsRecording] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const queue = getPracticeQueue(answers, todayKey);
-  const weekly = getWeeklyAnswers(answers, todayKey);
+  const interview = getUpcomingInterview(companies, todayKey);
+  const queue = getPracticeQueue(answers, todayKey, interview !== null);
+  const weekly = getWeeklyAnswers(answers, todayKey, interview !== null);
+  const companyAnswers = <CompanyAnswers items={answers.filter((item) => item.isPerCompany)} interview={interview} />;
   const firstUnreadId = weekly.find((item) => !isReviewed(item, todayKey))?.id;
   const waiting = queue.filter((item) => !skippedIds.includes(item.id));
   const current = queue.find((item) => item.id === currentId) ?? waiting[0] ?? queue[0];
@@ -194,7 +200,10 @@ export default function InterviewPractice() {
                     />
                   ))}
                 </ul>
-                <WeekPanel items={weekly} doneLabel="봤어요" isDone={(item) => isReviewed(item, todayKey)} guide="하루에 하나씩 읽고 어색한 곳을 고쳐 두면, 주말에 소리 내어 연습해요." />
+                <div className="contents lg:flex lg:flex-col lg:gap-4">
+                  <WeekPanel items={weekly} doneLabel="봤어요" isDone={(item) => isReviewed(item, todayKey)} guide="하루에 하나씩 읽고 어색한 곳을 고쳐 두면, 주말에 소리 내어 연습해요." />
+                  {companyAnswers}
+                </div>
               </div>
             )}
 
@@ -205,14 +214,17 @@ export default function InterviewPractice() {
                 ) : (
                   <p className="py-12 text-center text-textSecondary">이번 주에 모든 질문을 연습했어요!</p>
                 )}
-                <WeekPanel
-                  items={weekly}
-                  doneLabel="연습했어요"
-                  isDone={(item) => !queueIds.has(item.id)}
-                  currentId={current?.id}
-                  guide="토요일과 일요일에 두 개씩, 하나에 20분이면 돼요."
-                  onSelect={isSaving ? () => undefined : (item) => setCurrentId(item.id)}
-                />
+                <div className="flex flex-col gap-4">
+                  <WeekPanel
+                    items={weekly}
+                    doneLabel="연습했어요"
+                    isDone={(item) => !queueIds.has(item.id)}
+                    currentId={current?.id}
+                    guide="토요일과 일요일에 두 개씩, 하나에 20분이면 돼요."
+                    onSelect={isSaving ? () => undefined : (item) => setCurrentId(item.id)}
+                  />
+                  {companyAnswers}
+                </div>
               </div>
             )}
 

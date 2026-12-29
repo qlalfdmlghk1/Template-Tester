@@ -43,11 +43,19 @@ export function useCompanyDetail(companyId?: string) {
     [companyId, editCompany],
   );
 
+  const saveNextInterview = useCallback(
+    async (nextInterviewOn: string | undefined) => {
+      if (companyId) await editCompany(companyId, { nextInterviewOn });
+    },
+    [companyId, editCompany],
+  );
+
   return {
     company,
     /** 이 기업에 지원한 건. 못 불러와도 보조 정보라 화면을 막지 않는다 */
     applications: applications.filter((application) => application.companyId === companyId),
     saveInterviews,
+    saveNextInterview,
     // 저장 뒤 다시 읽는 동안에는 보던 화면을 그대로 둔다
     isLoading: isLoading && !company,
     error,

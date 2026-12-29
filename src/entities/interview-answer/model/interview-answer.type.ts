@@ -18,6 +18,8 @@ export interface InterviewAnswerInput {
   isMissed: boolean;
   /** 먼저 연습할 질문 */
   isCore: boolean;
+  /** 회사마다 달라지는 답변. 면접이 잡히면 연습한다 */
+  isPerCompany?: boolean;
 }
 
 export interface InterviewAnswer extends InterviewAnswerInput {

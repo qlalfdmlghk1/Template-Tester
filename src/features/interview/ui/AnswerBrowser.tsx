@@ -32,7 +32,7 @@ export function AnswerBrowser({ items, versionActions, onSave }: AnswerBrowserPr
               >
                 <span className={cn("block text-base leading-snug text-text", isSelected && "font-semibold")}>{item.question}</span>
                 <span className={cn("block mt-1 text-sm", isSelected ? "text-brand-ink" : "text-textSecondary")}>
-                  {[item.category, item.isMissed ? "막힌 질문" : item.isCore && "핵심", isEditing ? "고치는 중" : !item.answer && "답변 없음"].filter(Boolean).join(" · ")}
+                  {[item.category, item.isMissed ? "막힌 질문" : item.isCore && "핵심", item.isPerCompany && "회사별", isEditing ? "고치는 중" : !item.answer && "답변 없음"].filter(Boolean).join(" · ")}
                 </span>
               </button>
             </li>

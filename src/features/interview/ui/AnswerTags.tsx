@@ -16,6 +16,7 @@ export function AnswerTags({ item, children }: { item: InterviewAnswer; children
       <span className="px-2 py-0.5 font-semibold rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
       {item.isCore && <span className="px-2 py-0.5 font-semibold rounded-sm bg-yellow-100 text-yellow-800">핵심</span>}
       {item.isMissed && <span className="px-2 py-0.5 font-semibold rounded-sm bg-brand-soft text-brand-ink">막힌 질문</span>}
+      {item.isPerCompany && <span className="px-2 py-0.5 font-semibold rounded-sm bg-gray-100 text-textSecondary">회사별</span>}
       {children ?? getStatus(item)}
     </span>
   );

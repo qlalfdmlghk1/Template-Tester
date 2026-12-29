@@ -10,7 +10,7 @@ import { WEEKDAY_LABELS, addDaysToDateKey, getStudyDateKey, getTodayKey, getWeek
 import { cn } from "@/shared/lib/cn";
 import { useNow } from "@/shared/lib/useNow";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
-import { getPracticeQuestions } from "@/entities/company/model/interview";
+import { getPracticeQuestions, getUpcomingInterview } from "@/entities/company/model/interview";
 import { useCompanies } from "@/entities/company/model/useCompanies";
 import { useCodetreeSolves } from "@/entities/codetree/model/useCodetreeSolves";
 import { PLANNED_PROBLEMS, getCodingState, getSolvedUrls } from "@/features/study-diary/model/codingPlan";
@@ -150,8 +150,9 @@ export default function Today() {
   const weakTopics = getWeakTopics(notes);
   const plan = getPlan(thisWeek[0], days);
   const doneKinds = getDoneKinds(thisWeek, daysByDate, solveDates, now);
-  const interviewReview = getReviewProgress(answers, todayKey);
-  const getCommute = (week: string[]) => getCommuteQuestions({ week, days: daysByDate, todayKey, answers, weekly: getWeeklyAnswers(answers, todayKey) });
+  const hasInterview = getUpcomingInterview(companies, todayKey) !== null;
+  const interviewReview = getReviewProgress(answers, todayKey, hasInterview);
+  const getCommute = (week: string[]) => getCommuteQuestions({ week, days: daysByDate, todayKey, answers, weekly: getWeeklyAnswers(answers, todayKey, hasInterview) });
   const todayCommute = getCommute(thisWeek).get(todayKey);
   const needsReview = todayCommute?.some((item) => !item.isDone) ?? false;
   // 기록을 못 읽었으면 점검을 권하지 않고 코테 계획대로 간다
@@ -169,7 +170,7 @@ export default function Today() {
     csDueCount: dueCount,
     retryNotes: getRetryNotes(wrongNotes, days, thisWeek[0]),
     questions: getPracticeQuestions(companies),
-    answers: getPracticeQueue(answers, todayKey),
+    answers: getPracticeQueue(answers, todayKey, hasInterview),
     needsReview,
     topics: weakTopics.map((topic) => topic.name),
     days,

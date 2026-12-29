@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanInterviewReview, getPracticeQuestions, upsertInterview } from "./interview";
+import { getUpcomingInterview, cleanInterviewReview, getPracticeQuestions, upsertInterview } from "./interview";
 import type { InterviewReview } from "./interview";
 
 const review = (id: string, dateKey: string, patch: Partial<InterviewReview> = {}): InterviewReview => ({
@@ -24,5 +24,14 @@ describe("면접 후기", () => {
       { id: "3", name: "다" },
     ]);
     expect(questions.map((item) => [item.companyName, item.question])).toEqual([["나", "b 질문"], ["가", "a 질문"]]);
+  });
+});
+
+describe("잡힌 면접", () => {
+  it("오늘부터 가장 가까운 면접을 고르고, 지난 면접은 뺀다", () => {
+    const companies = [{ name: "가온", nextInterviewOn: "2027-01-20" }, { name: "한빛", nextInterviewOn: "2027-01-10" }, { name: "지난 곳", nextInterviewOn: "2027-01-01" }, { name: "없음" }];
+    expect(getUpcomingInterview(companies, "2027-01-10")).toEqual({ companyName: "한빛", dateKey: "2027-01-10" });
+    expect(getUpcomingInterview(companies, "2027-01-11")?.companyName).toBe("가온");
+    expect(getUpcomingInterview(companies, "2027-02-01")).toBeNull();
   });
 });

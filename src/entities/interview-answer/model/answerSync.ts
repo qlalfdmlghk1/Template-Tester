@@ -21,7 +21,7 @@ export function getAnswerChanges(answers: InterviewAnswer[], inputs: InterviewAn
     const current = saved.get(remote.id);
     if (!current) return [{ input: remote, order, isNew: true }];
     const input = current.isUnsynced ? { ...remote, answer: current.answer } : remote;
-    return current.order !== order || CONTENT_KEYS.some((key) => current[key] !== input[key]) ? [{ input, order, isNew: false }] : [];
+    return current.order !== order || CONTENT_KEYS.some((key) => current[key] !== input[key]) || Boolean(current.isPerCompany) !== Boolean(input.isPerCompany) ? [{ input, order, isNew: false }] : [];
   });
   const remoteIds = new Set(inputs.map((item) => item.id));
   const missing = answers.filter((item) => !remoteIds.has(item.id) && !item.isUnsynced).map((item) => item.id);

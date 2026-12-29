@@ -26,8 +26,8 @@ const FILE = `# 인성 질문
 describe("면접 답변 파일", () => {
   it("질문, 조심할 점, 답변을 나눠 읽고 id가 없으면 건너뛴다", () => {
     expect(parseAnswerFile(FILE, "인성")).toEqual([
-      { id: "intro", category: "인성", question: "자기소개", note: "짧게\n결론부터", answer: "안녕하세요.\n\n> 인용문도 답변이다", isMissed: false, isCore: true },
-      { id: "missed", category: "인성", question: "막힌 질문", note: "", answer: "", isMissed: true, isCore: true },
+      { id: "intro", category: "인성", question: "자기소개", note: "짧게\n결론부터", answer: "안녕하세요.\n\n> 인용문도 답변이다", isMissed: false, isCore: true, isPerCompany: false },
+      { id: "missed", category: "인성", question: "막힌 질문", note: "", answer: "", isMissed: true, isCore: true, isPerCompany: false },
     ]);
   });
   it("한 답변만 바꾸고 나머지는 그대로 둔다", () => {
@@ -39,12 +39,20 @@ describe("면접 답변 파일", () => {
     expect(replaceAnswer(FILE, "없음", "답")).toBeNull();
   });
   it("레포에 없는 질문은 끝에 더하고, 더한 것을 그대로 읽는다", () => {
-    const added = { id: "new", category: "인성" as const, question: "새 질문", note: "첫 줄\n둘째 줄", answer: "답", isMissed: true, isCore: true };
+    const added = { id: "new", category: "인성" as const, question: "새 질문", note: "첫 줄\n둘째 줄", answer: "답", isMissed: true, isCore: true, isPerCompany: false };
     expect(parseAnswerFile(appendAnswer(FILE, added), "인성").at(-1)).toEqual(added);
-    const bare = { ...added, note: "", answer: "", isMissed: false, isCore: false };
+    const bare = { ...added, note: "", answer: "", isMissed: false, isCore: false, isPerCompany: false };
     expect(parseAnswerFile(appendAnswer(FILE, bare), "인성").at(-1)).toEqual(bare);
   });
   it("답변의 $ 같은 글자도 그대로 넣는다", () => {
     expect(replaceAnswer(FILE, "intro", "값 $1 $&")).toContain("\n값 $1 $&\n");
+  });
+});
+
+describe("회사별 표시", () => {
+  it("읽고, 새로 더할 때도 그대로 적는다", () => {
+    const [item] = parseAnswerFile("## 자기소개\n\n<!-- id: me | 핵심 | 회사별 -->\n\n답\n", "인성");
+    expect(item).toMatchObject({ id: "me", isCore: true, isMissed: false, isPerCompany: true });
+    expect(parseAnswerFile(appendAnswer("", item), "인성")).toEqual([item]);
   });
 });
