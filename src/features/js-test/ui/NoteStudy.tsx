@@ -18,6 +18,14 @@ interface NoteStudyProps {
   onRetest: () => void;
 }
 
+function Star({ isFilled }: { isFilled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn("w-5 h-5", isFilled && "text-yellow-400")} fill={isFilled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+      <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
+    </svg>
+  );
+}
+
 /** 약점을 날마다 나눠 하나씩 외운다. 날과 번호를 눌러 옮겨 다닌다 */
 export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: NoteStudyProps) {
   const days = getNoteDays(state).map((ids) => ids.filter((id) => getJsItem(id)));
@@ -94,12 +102,12 @@ export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: No
             hardView ? "border-primary text-primary" : "border-transparent text-text",
           )}
         >
-          <AppIcon name="star" size={18} />
-          {hardView ? "전체로 돌아가기" : `진짜 모르겠는 것 ${hardIds.length}개만 보기`}
+          <Star isFilled />
+          {hardView ? "전체로 돌아가기" : `모르겠는 것 ${hardIds.length}개만 보기`}
         </button>
       )}
 
-      <section aria-label={hardView ? "진짜 모르겠는 것 외우기" : `${day + 1}일차 외우기`} className="p-5 sm:p-8 bg-surface rounded-lg shadow-card">
+      <section aria-label={hardView ? "모르겠는 것 외우기" : `${day + 1}일차 외우기`} className="p-5 sm:p-8 bg-surface rounded-lg shadow-card">
         {isDone && hardView ? (
           <div className="py-6 text-center">
             <h2 className="text-xl font-bold text-text">모르겠는 것을 다 봤어요!</h2>
@@ -131,7 +139,7 @@ export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: No
                   <button
                     type="button"
                     aria-current={id === currentId}
-                    aria-label={`${order + 1}번${isPassed(id) ? ", 외움" : ""}${hardIds.includes(id) ? ", 진짜 모르겠음" : ""}`}
+                    aria-label={`${order + 1}번${isPassed(id) ? ", 외움" : ""}${hardIds.includes(id) ? ", 모르겠음" : ""}`}
                     onClick={() => setCurrentId(id)}
                     className={cn(
                       "relative flex items-center justify-center w-8 h-8 rounded-full text-sm tabular-nums",
@@ -146,17 +154,17 @@ export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: No
                 </li>
               ))}
             </ul>
-            <div className="flex flex-col items-center gap-3 mt-5 mb-2">
+            <div className="relative flex items-center min-[360px]:justify-center min-h-[44px] mt-4 mb-1">
+              <p className="text-sm font-semibold text-primary">{JS_TOPICS[item.topic]}</p>
               <button
                 type="button"
                 aria-pressed={isHard}
                 onClick={() => onToggleHard(currentId)}
-                className={cn("flex items-center gap-1.5 min-h-[40px] px-4 text-sm font-semibold rounded-full border", isHard ? "border-yellow-400 bg-yellow-100 text-yellow-800" : "border-gray-400 text-textSecondary")}
+                className={cn("absolute right-0 inset-y-0 flex items-center gap-1 text-sm", isHard ? "font-semibold text-text" : "text-textSecondary")}
               >
-                <AppIcon name="star" size={16} />
-                {isHard ? "진짜 모르겠음" : "진짜 모르겠어요"}
+                <Star isFilled={isHard} />
+                모르겠어요
               </button>
-              <p className="text-sm font-semibold text-primary">{JS_TOPICS[item.topic]}</p>
             </div>
             <NoteCard
               key={currentId}
