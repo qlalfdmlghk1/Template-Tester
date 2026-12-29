@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
+import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, toggleHard, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
 import { JS_IDS, JS_ITEMS } from "./items";
 import { getTopicOf } from "./topics";
 import type { JsRunKind } from "./jsTest";
@@ -149,5 +149,28 @@ describe("하루치 기록", () => {
     const caught = passAll(left, first.slice(0, 2), "2026-12-30");
     expect(notes(caught)).toEqual([]);
     expect(notes(passAll(caught, second, "2026-12-30"))).toHaveLength(1);
+  });
+});
+
+describe("진짜 모르겠다는 표시", () => {
+  const tested = answer(createJsTest(IDS), "test", ["a", "b"]);
+
+  it("켜고 끌 수 있고, 한 번만 틀렸어도 집중 훈련에 먼저 나온다", () => {
+    const marked = toggleHard(tested, "b");
+    expect(getFocusIds(marked)).toEqual(["b"]);
+    const twice = answer(startRetest(marked), "retest", ["a"]);
+    expect(getFocusIds(twice)).toEqual(["b", "a"]);
+    expect(toggleHard(marked, "b").hardIds).toEqual([]);
+  });
+  it("훈련한 날에는 빠지고, 다음 날 맞히면 표시가 꺼진다", () => {
+    const passed = [1, 2, 3, 4, 5].reduce((state) => answerFocus(state, true, DAY), startFocus(toggleHard(tested, "b"), "b"));
+    expect(getFocusIds(passed)).toEqual([]);
+    expect(passed.hardIds).toEqual(["b"]);
+    const opened = openWarmup(passed, IDS, "2026-12-29");
+    expect(answer(opened, "warmup", [], "2026-12-29").hardIds).toEqual([]);
+    expect(getFocusIds(answer(opened, "warmup", ["b"], "2026-12-29"))).toEqual(["b"]);
+  });
+  it("새로 진단해도 표시는 남는다", () => {
+    expect(createJsTest(IDS, toggleHard(tested, "b")).hardIds).toEqual(["b"]);
   });
 });

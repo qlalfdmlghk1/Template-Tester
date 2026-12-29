@@ -37,7 +37,7 @@ export const getVariant = (run: JsRun, id: string): JsVariant => run.variants[id
 /** 새로 시작하는 점검. 지난번에 본 문제가 있으면 다른 문제로 낸다 */
 export function createJsTest(ids: string[], previous?: JsTest): JsTest {
   const variants = Object.fromEntries(ids.map((id) => [id, previous ? otherVariant(getVariant(previous.test, id)) : "a"] as const));
-  return { test: createRun(ids, variants), flags: [], passedNotes: [], retest: null, isCompleted: false, warmup: null, stats: previous?.stats ?? {}, history: previous?.history ?? [], log: previous?.log ?? [] };
+  return { test: createRun(ids, variants), flags: [], passedNotes: [], retest: null, isCompleted: false, warmup: null, stats: previous?.stats ?? {}, history: previous?.history ?? [], log: previous?.log ?? [], hardIds: previous?.hardIds ?? [] };
 }
 
 export const getAnsweredCount = (run: JsRun) => run.ids.filter((id) => run.results[id]).length;
@@ -110,7 +110,9 @@ export function submitJsAnswer(state: JsTest, kind: JsRunKind, id: string, answe
   const last = state.stats[id];
   const streak = result.isCorrect ? (last?.streak ?? 0) + 1 : 0;
   const misses = result.isCorrect ? (streak >= 2 ? 0 : (last?.misses ?? 0)) : (last?.misses ?? 0) + 1;
-  return { ...state, [kind]: next, stats: { ...state.stats, [id]: { streak, seenOn: dateKey, variant: getVariant(run, id), misses } } };
+  // 집중 훈련을 하고 다음 날에도 맞혔으면 이제 아는 것이다
+  const hardIds = result.isCorrect && last?.isChecking ? state.hardIds?.filter((each) => each !== id) : state.hardIds;
+  return { ...state, [kind]: next, ...(hardIds && { hardIds }), stats: { ...state.stats, [id]: { streak, seenOn: dateKey, variant: getVariant(run, id), misses } } };
 }
 
 /** 모두 푼 시험을 끝낸다. 진단과 재시험은 점수를 남긴다 */
@@ -140,6 +142,12 @@ export function passNote(state: JsTest, id: string, dateKey: string): JsTest {
   if (!isGroupDone || !isEnough) return next;
   const rest = (state.log ?? []).filter((entry) => entry.dateKey !== dateKey || entry.stage !== "note");
   return { ...next, log: [...rest, { dateKey, stage: "note", detail: `${getTopicNames(todays).join(", ")} ${todays.length}개` }] };
+}
+
+/** 진짜 모르겠다는 표시를 켜고 끈다 */
+export function toggleHard(state: JsTest, id: string): JsTest {
+  const hardIds = state.hardIds ?? [];
+  return { ...state, hardIds: hardIds.includes(id) ? hardIds.filter((each) => each !== id) : [...hardIds, id] };
 }
 
 /** 약점을 다른 문제로 다시 본다. 재시험을 마쳤으면 그중 틀린 것만 */
@@ -177,11 +185,12 @@ export function openWarmup(state: JsTest, ids: string[], dateKey: string): JsTes
   return { ...state, warmup: { ...createRun(picked, variants), dateKey } };
 }
 
-/** 집중 훈련을 할 문법. 많이 틀린 것부터 */
-export function getFocusIds({ stats }: Pick<JsTest, "stats">): string[] {
+/** 집중 훈련을 할 문법. 진짜 모르겠다고 표시한 것, 많이 틀린 것 순서. 훈련하고 확인을 기다리는 것은 뺀다 */
+export function getFocusIds({ stats, hardIds = [] }: Pick<JsTest, "stats" | "hardIds">): string[] {
+  const isHard = (id: string) => hardIds.includes(id) && !stats[id].isChecking;
   return Object.keys(stats)
-    .filter((id) => (stats[id].misses ?? 0) >= FOCUS_MISSES)
-    .sort((a, b) => stats[b].misses! - stats[a].misses! || stats[a].seenOn.localeCompare(stats[b].seenOn));
+    .filter((id) => isHard(id) || (stats[id].misses ?? 0) >= FOCUS_MISSES)
+    .sort((a, b) => Number(isHard(b)) - Number(isHard(a)) || (stats[b].misses ?? 0) - (stats[a].misses ?? 0) || stats[a].seenOn.localeCompare(stats[b].seenOn));
 }
 
 export const getFocusDoneCount = ({ focusDone }: Pick<JsTest, "focusDone">, dateKey: string) => (focusDone?.dateKey === dateKey ? focusDone.count : 0);

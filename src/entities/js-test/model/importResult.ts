@@ -50,6 +50,7 @@ export function importSheetResult(previous: JsTest | null, { variant, wrong, fla
     ...base,
     test: { ...base.test, variants: Object.fromEntries(JS_IDS.map((id) => [id, variant] as const)) },
     flags,
+    hardIds: previous?.hardIds ?? [],
     // 처음 푸는 진단이면 풀다 만 기록이 두 번 틀린 것으로 세어지지 않게 비운다
     ...(previous && previous.history.length > 0 && { stats: previous.stats, history: previous.history }),
   };
