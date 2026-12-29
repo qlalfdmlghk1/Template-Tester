@@ -2,6 +2,7 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { addDaysToDateKey, getWeek, parseDateKey } from "@/shared/lib/date";
 import { getHolidayName } from "@/shared/lib/holidays";
+import type { ReactNode } from "react";
 import type { DayAvailability } from "@/entities/study-day/model/study-day.type";
 import type { WeekStatus } from "../model/routine";
 import { SmileStamp } from "./Mascot";
@@ -22,10 +23,12 @@ interface WeekStripProps {
   /** 연차처럼 직접 휴일로 고른 날 */
   holidays: ReadonlySet<string>;
   onSelect: (dateKey: string) => void;
+  /** 요일 아래에 보일 이번 주 진도 */
+  children?: ReactNode;
 }
 
 /** 한 주를 가로로 늘어놓고 공부한 날을 채워 보여준다. 누르면 그날 다이어리로 간다 */
-export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, holidays, onSelect }: WeekStripProps) {
+export function WeekStrip({ selected, todayKey, studied, status, message, filledDates, getAvailability, holidays, onSelect, children }: WeekStripProps) {
   const week = getWeek(selected);
   const [first, last] = [parseDateKey(week[0]), parseDateKey(week[6])];
   const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
@@ -105,6 +108,7 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
           );
         })}
       </div>
+      {children}
     </section>
   );
 }

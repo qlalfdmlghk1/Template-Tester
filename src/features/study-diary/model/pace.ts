@@ -8,7 +8,7 @@ import { CODING_START, ORIGINAL_SCHEDULE, getAvailability, getJsTitle } from "./
 export const PLAN_START = "2026-12-28";
 const JS_PLAN_END = "2027-01-02";
 /** 날마다 하기로 했던 JS 문법 점검 */
-const JS_PLAN: ReadonlyMap<string, JsStudyStage> = new Map([
+export const JS_PLAN: ReadonlyMap<string, JsStudyStage> = new Map([
   ["2026-12-28", "test"],
   ["2026-12-29", "note"],
   ["2026-12-30", "note"],

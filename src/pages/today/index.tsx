@@ -25,6 +25,7 @@ import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/features/interview/model/practice";
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
 import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
+import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
@@ -72,6 +73,7 @@ import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
 import { WeekCheck } from "@/features/study-diary/ui/WeekCheck";
 import { WeekPlan } from "@/features/study-diary/ui/WeekPlan";
+import { WeekProgress } from "@/features/study-diary/ui/WeekProgress";
 import { WeekStrip } from "@/features/study-diary/ui/WeekStrip";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -253,6 +255,8 @@ export default function Today() {
     week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(choices[dateKey].availability !== "light" && { isLightened: false }), ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
+  const weekItems = getWeekProgress({ week: thisWeek, todayKey, jsTest: jsTest.state, progressDates, answers, review: interviewReview });
+
   const showRecord = () => {
     setTab("record");
     window.scrollTo({ top: 0 });
@@ -341,6 +345,7 @@ export default function Today() {
                 todayKey={todayKey}
                 solvedUrls={solvedUrls}
                 commuteQuestions={getCommute(planWeek)}
+                weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} className="mt-6 lg:max-w-[560px]" />}
                 codingProgress={
                   solvedUrls && (
                     <CodingProgress
@@ -437,7 +442,9 @@ export default function Today() {
                     filledDates={filledDates}
                     holidays={new Set(days.filter((day) => day.isHoliday).map((day) => day.dateKey))}
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
-                  />
+                  >
+                    {thisWeek.includes(selected) && <WeekProgress items={weekItems} className="mt-5 pt-5 border-t border-border" />}
+                  </WeekStrip>
                 )}
 
                 {/* 넓은 화면에서는 비어 있는 오른쪽에 둔다 */}

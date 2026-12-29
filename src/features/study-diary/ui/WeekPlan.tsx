@@ -22,6 +22,8 @@ interface WeekPlanProps {
   commuteQuestions: ReadonlyMap<string, CommuteQuestion[]>;
   /** 코드트리를 얼마나 풀었는지 */
   codingProgress: ReactNode;
+  /** 이번 주에만 넘긴다 */
+  weekProgress?: ReactNode;
   /** 앞뒤 주로 옮긴다 (-1, 1) */
   onMove: (amount: number) => void;
   /** 지난 주는 바꿀 수 없어 넘기지 않는다 */
@@ -122,7 +124,7 @@ function DayCell({ plan, commute, isToday, solvedUrls }: { plan: DayPlan; commut
 }
 
 /** 한 주 동안 요일마다 무엇을 할지. 넓은 화면에서는 요일을 옆으로 늘어놓는다 */
-export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, codingProgress, onMove, onEdit }: WeekPlanProps) {
+export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, codingProgress, weekProgress, onMove, onEdit }: WeekPlanProps) {
   const [monday, sunday] = [plans[0].dateKey, plans[6].dateKey];
   const thisMonday = getWeek(todayKey)[0];
   const title = monday === thisMonday ? "이번 주" : monday === addDaysToDateKey(thisMonday, 7) ? "다음 주" : monday === addDaysToDateKey(thisMonday, -7) ? "지난주" : null;
@@ -157,6 +159,7 @@ export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, coding
       </div>
 
       <PlannedTime plans={plans} />
+      {weekProgress}
 
       <ol className="flex flex-col lg:grid mt-4 lg:mt-7 lg:-mx-2 lg:pb-2 list-none" style={{ gridTemplateColumns: columns }}>
         {plans.map((plan) => (
