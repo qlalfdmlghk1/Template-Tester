@@ -1,39 +1,51 @@
 import { cn } from "@/shared/lib/cn";
+import type { StudyArea } from "../model/routine";
 import type { WeekProgressItem } from "../model/weekProgress";
-import { getArea } from "./planStyle";
 
-function getNote({ done, total, target, unit }: WeekProgressItem): string {
-  if (done >= total) return "이번 주 것을 다 했어요";
-  if (target === 0) return "아직 할 날이 아니에요";
-  return done >= target ? "오늘 것까지 했어요" : `오늘까지 ${target}${unit}, ${target - done}${unit} 남았어요`;
+const RADIUS = 28;
+const LENGTH = 2 * Math.PI * RADIUS;
+
+const RING_COLORS: Partial<Record<StudyArea, string>> = { coding: "text-hero", interview: "text-purple-400" };
+
+/** 진한 색은 한 만큼, 연한 색은 오늘까지 할 만큼 */
+function Ring({ done, total, target, area }: WeekProgressItem) {
+  const getDash = (count: number) => `${Math.min(1, count / total) * LENGTH} ${LENGTH}`;
+  const circle = { cx: 32, cy: 32, r: RADIUS, fill: "none", strokeWidth: 7 };
+  return (
+    <span className="relative flex items-center justify-center shrink-0 w-[72px] h-[72px]">
+      <svg viewBox="0 0 64 64" aria-hidden="true" className={cn("absolute inset-0 -rotate-90", RING_COLORS[area])}>
+        <circle {...circle} className="text-gray-100" stroke="currentColor" />
+        {target > done && <circle {...circle} stroke="currentColor" opacity={0.35} strokeDasharray={getDash(target)} />}
+        {done > 0 && <circle {...circle} stroke="currentColor" strokeLinecap="round" strokeDasharray={getDash(done)} />}
+      </svg>
+      <span className="text-sm text-textSecondary tabular-nums">
+        <strong className="text-lg text-text">{done}</strong>/{total}
+      </span>
+    </span>
+  );
 }
 
-/** 이번 주에 하기로 한 것을 얼마나 했는지. 세로줄은 오늘까지 해 둘 자리다 */
+function getNote({ done, total, target, unit }: WeekProgressItem): string {
+  if (done >= total) return "다 했어요!";
+  if (target === 0) return "주말에 해요";
+  return done >= target ? "오늘 몫 끝" : `오늘 ${target - done}${unit} 더`;
+}
+
+/** 이번 주에 하기로 한 것을 얼마나 했는지 한 줄로 */
 export function WeekProgress({ items, className }: { items: WeekProgressItem[]; className?: string }) {
   if (items.length === 0) return null;
   return (
     <section aria-label="이번 주 진도" className={className}>
-      <h3 className="text-base font-bold text-text">이번 주 진도</h3>
-      <ul className="flex flex-col gap-4 mt-3 list-none">
+      <ul className="grid grid-cols-3 gap-2 list-none">
         {items.map((item) => {
-          const { label, area, unit, done, total, target } = item;
+          const isBehind = item.done < item.target;
           return (
-            <li key={label}>
-              <p className="flex justify-between gap-3 text-base text-text">
-                <span className="min-w-0">{label}</span>
-                <span className="shrink-0 tabular-nums">
-                  <strong>{done}</strong>
-                  <span className="text-textSecondary">
-                    /{total}
-                    {unit}
-                  </span>
-                </span>
+            <li key={item.label} className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 min-w-0 text-center sm:text-left">
+              <Ring {...item} />
+              <p className="min-w-0">
+                <span className="block text-sm text-textSecondary">{item.label}</span>
+                <span className={cn("block text-base font-bold whitespace-nowrap", isBehind ? "text-text" : item.target > 0 ? "text-primary" : "font-normal text-textSecondary")}>{getNote(item)}</span>
               </p>
-              <div aria-hidden="true" className="relative h-3 mt-1.5 rounded-full bg-gray-100">
-                <span className={cn("absolute inset-y-0 left-0 rounded-full", getArea(area).bar)} style={{ width: `${Math.min(100, (done / total) * 100)}%` }} />
-                {target > 0 && target < total && <span className="absolute -inset-y-1 w-0.5 bg-text" style={{ left: `${(target / total) * 100}%` }} />}
-              </div>
-              <p className="mt-1.5 text-sm text-textSecondary">{getNote(item)}</p>
             </li>
           );
         })}

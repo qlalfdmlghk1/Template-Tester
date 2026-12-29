@@ -17,15 +17,15 @@ const brief = (source: typeof base) => getWeekProgress(source).map(({ label, don
 
 describe("이번 주 진도", () => {
   it("오늘까지 외울 수를 날마다 나눈 묶음으로 안다", () => {
-    expect(brief(base)).toEqual([["틀린 JS 문법 외우기", 0, 47, 17], ["이동할 때 면접 질문 보기", 1, 4, 2], ["면접 답변 연습 (주말)", 0, 4, 0]]);
+    expect(brief(base)).toEqual([["JS 문법", 0, 47, 17], ["면접 읽기", 1, 4, 2], ["면접 연습", 0, 4, 0]]);
     const passed = getNoteDays(tested)[0].reduce((state, id) => passNote(state, id, "2026-12-29"), tested);
-    expect(brief({ ...base, jsTest: passed, todayKey: "2026-12-30" })[0]).toEqual(["틀린 JS 문법 외우기", 17, 47, 29]);
+    expect(brief({ ...base, jsTest: passed, todayKey: "2026-12-30" })[0]).toEqual(["JS 문법", 17, 47, 29]);
   });
   it("다 외우면 재시험을, 마치면 그 주까지만 다 한 것으로 보여준다", () => {
     const passed = getWeakIds(tested).reduce((state, id) => passNote(state, id, "2027-01-01"), tested);
-    expect(brief({ ...base, jsTest: passed, todayKey: "2027-01-02" })[0]).toEqual(["JS 문법 재시험", 0, 47, 47]);
+    expect(brief({ ...base, jsTest: passed, todayKey: "2027-01-02" })[0]).toEqual(["JS 재시험", 0, 47, 47]);
     const done = run(startRetest(passed), "retest", JS_IDS, "2027-01-02");
-    expect(brief({ ...base, jsTest: done, todayKey: "2027-01-03" })[0]).toEqual(["틀린 JS 문법", 47, 47, 47]);
+    expect(brief({ ...base, jsTest: done, todayKey: "2027-01-03" })[0]).toEqual(["JS 문법", 47, 47, 47]);
     const next = getWeek("2027-01-05");
     const items = brief({ ...base, week: next, todayKey: "2027-01-05", jsTest: done, progressDates: ["2027-01-02", "2027-01-04"] });
     expect(items[0][0]).toBe("코드트리");
@@ -34,7 +34,7 @@ describe("이번 주 진도", () => {
   });
   it("주말 연습은 토요일부터 할 것으로 친다", () => {
     const practiced = [{ practicedOn: "2027-01-02" }, ...answers];
-    expect(brief({ ...base, todayKey: "2027-01-02", answers: practiced }).at(-1)).toEqual(["면접 답변 연습 (주말)", 1, 4, 2]);
-    expect(brief({ ...base, todayKey: "2027-01-03", answers: practiced }).at(-1)).toEqual(["면접 답변 연습 (주말)", 1, 4, 4]);
+    expect(brief({ ...base, todayKey: "2027-01-02", answers: practiced }).at(-1)).toEqual(["면접 연습", 1, 4, 2]);
+    expect(brief({ ...base, todayKey: "2027-01-03", answers: practiced }).at(-1)).toEqual(["면접 연습", 1, 4, 4]);
   });
 });
