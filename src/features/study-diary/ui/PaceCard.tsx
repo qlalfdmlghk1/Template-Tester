@@ -1,4 +1,3 @@
-import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { CODING_END } from "../model/codingPlan";
@@ -11,9 +10,6 @@ interface PaceCardProps {
   pace: Pace;
   progress: DailyProgress;
   todayKey: string;
-  /** 덜 중요한 문제를 빼면 끝나는 날과 그 수 */
-  trim: { count: number; finishOn: string | null };
-  onTrim: () => void;
   /** 날마다 푼 문제를 그린 그래프로 간다 */
   onDetail?: () => void;
 }
@@ -28,7 +24,7 @@ const BADGES: Record<PaceStatus, { label: string; className: string }> = {
 const PHASE_STYLES: Record<PacePhase["id"], string> = { js: "bg-yellow-400", coding: "bg-hero" };
 
 /** 처음 계획과 지금 예상을 위아래 막대로 견주고, 이대로 가면 언제 끝나는지 알려준다 */
-export function PaceCard({ pace, progress, todayKey, trim, onTrim, onDetail }: PaceCardProps) {
+export function PaceCard({ pace, progress, todayKey, onDetail }: PaceCardProps) {
   const { status, title, phases, finishOn, lateDays, attendance, realisticOn } = pace;
   const badge = BADGES[status];
   const start = [PLAN_START, ...phases.map(({ expected }) => expected[0])].sort()[0];
@@ -106,16 +102,6 @@ export function PaceCard({ pace, progress, todayKey, trim, onTrim, onDetail }: P
         </div>
       </dl>
 
-      {finishOn && lateDays > 0 && trim.count > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-2 p-4 rounded-md bg-brand-soft">
-          <p className="flex-1 min-w-[11rem] text-base text-text">
-            덜 중요한 {trim.count}문제를 빼면 {trim.finishOn ? `${formatDay(trim.finishOn)}에 끝나요.` : "바로 끝나요."}
-          </p>
-          <AppButton size="sm" onClick={onTrim}>
-            {trim.count}문제 빼기
-          </AppButton>
-        </div>
-      )}
       {onDetail && (
         <button type="button" onClick={onDetail} className="flex items-center gap-1 min-h-[44px] -mb-2 text-base font-semibold text-primary">
           그래프로 보기

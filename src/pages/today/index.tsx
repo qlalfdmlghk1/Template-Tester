@@ -271,7 +271,7 @@ export default function Today() {
     setTab("record");
     window.scrollTo({ top: 0 });
   };
-  const paceCard = <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} trim={trim} onTrim={trimProblems} onDetail={showRecord} />;
+  const paceCard = <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} onDetail={showRecord} />;
 
   const weekCheck = checkWeek && (
     <WeekCheck
@@ -331,7 +331,7 @@ export default function Today() {
                 activityDates={activityDates}
                 pace={
                   <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">
-                    <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} trim={trim} onTrim={trimProblems} />
+                    <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} />
                     <PaceChart points={getPacePoints({ todayKey, progressDates, byDate: forecast.byDate })} />
                   </div>
                 }
