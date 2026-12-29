@@ -3,10 +3,13 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { CODING_END } from "../model/codingPlan";
 import { PLAN_START, formatDay, getDaysBetween } from "../model/pace";
+import type { DailyProgress } from "../model/dailyProgress";
+import { DailyGains } from "./DailyGains";
 import type { Pace, PacePhase, PaceStatus } from "../model/pace";
 
 interface PaceCardProps {
   pace: Pace;
+  progress: DailyProgress;
   todayKey: string;
   /** 덜 중요한 문제를 빼면 끝나는 날과 그 수 */
   trim: { count: number; finishOn: string | null };
@@ -25,7 +28,7 @@ const BADGES: Record<PaceStatus, { label: string; className: string }> = {
 const PHASE_STYLES: Record<PacePhase["id"], string> = { js: "bg-yellow-400", coding: "bg-hero" };
 
 /** 처음 계획과 지금 예상을 위아래 막대로 견주고, 이대로 가면 언제 끝나는지 알려준다 */
-export function PaceCard({ pace, todayKey, trim, onTrim, onDetail }: PaceCardProps) {
+export function PaceCard({ pace, progress, todayKey, trim, onTrim, onDetail }: PaceCardProps) {
   const { status, title, phases, finishOn, lateDays, attendance, realisticOn } = pace;
   const badge = BADGES[status];
   const start = [PLAN_START, ...phases.map(({ expected }) => expected[0])].sort()[0];
@@ -49,6 +52,10 @@ export function PaceCard({ pace, todayKey, trim, onTrim, onDetail }: PaceCardPro
       </div>
 
       <div className="mt-4">
+        <DailyGains progress={progress} todayKey={todayKey} />
+      </div>
+
+      <div className="mt-5 pt-5 border-t border-border">
         {rows.map(({ label, isPlan, end: rowEnd }) => (
           <div key={label} className="mt-3 first:mt-0">
             <p className="flex justify-between gap-3 text-sm text-textSecondary">

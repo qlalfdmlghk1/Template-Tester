@@ -25,6 +25,7 @@ import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/features/interview/model/practice";
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
 import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
+import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
@@ -50,7 +51,7 @@ import {
   getTaskBlock,
   getWeekMessage,
   getCheckedPaths,
-  getProgressDates,
+  getProgress,
   getCodingLead,
   scheduleCoding,
   scheduleJsTest,
@@ -198,7 +199,15 @@ export default function Today() {
   const trim = { count: optional.length, finishOn: optional.length > 0 ? getForecast(coding.line.filter(({ isOptional }) => !isOptional)).finishOn : null };
   const trimProblems = () => save(todayKey, { skippedProblems: [...(daysByDate.get(todayKey)?.skippedProblems ?? []), ...optional.map(({ url }) => url)] });
   const codingLead = getCodingLead(coding, skippedUrls, filledDates.has(todayKey) ? addDaysToDateKey(todayKey, 1) : todayKey);
-  const progressDates = getProgressDates(codetreeSolves ?? [], days);
+  const codingProgress = getProgress(codetreeSolves ?? [], days);
+  const progressDates = codingProgress.map(({ dateKey }) => dateKey);
+  const solvedOrChecked = new Set(codingProgress.map(({ url }) => url));
+  const dailyProgress = getDailyProgress({
+    week: thisWeek,
+    jsTest: jsTest.state,
+    solved: codingProgress,
+    problems: PLANNED_PROBLEMS.filter(({ url }) => solvedOrChecked.has(url) || !skippedUrls.has(url)),
+  });
   const jsDates = jsLog.map(({ dateKey }) => dateKey).sort();
   const pace = getPace({
     todayKey,
@@ -262,7 +271,7 @@ export default function Today() {
     setTab("record");
     window.scrollTo({ top: 0 });
   };
-  const paceCard = <PaceCard pace={pace} todayKey={todayKey} trim={trim} onTrim={trimProblems} onDetail={showRecord} />;
+  const paceCard = <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} trim={trim} onTrim={trimProblems} onDetail={showRecord} />;
 
   const weekCheck = checkWeek && (
     <WeekCheck
@@ -322,7 +331,7 @@ export default function Today() {
                 activityDates={activityDates}
                 pace={
                   <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">
-                    <PaceCard pace={pace} todayKey={todayKey} trim={trim} onTrim={trimProblems} />
+                    <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} trim={trim} onTrim={trimProblems} />
                     <PaceChart points={getPacePoints({ todayKey, progressDates, byDate: forecast.byDate })} />
                   </div>
                 }

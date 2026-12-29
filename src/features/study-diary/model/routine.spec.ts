@@ -6,7 +6,7 @@ import type { StudyDay, StudySession, TaskKind } from "@/entities/study-day/mode
 import type { WrongNote } from "@/entities/wrong-note/model/wrong-note.type";
 import {
   DEFAULT_PLAN, ORIGINAL_SCHEDULE, arrangePlan, getCodingLead, scheduleCoding,
-  scheduleJsTest, canLighten, createPastSession, fitSteps, getProgressDates, isPastSession, refreshJsStep, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isDayOff, isFillOver, toggleStep,
+  scheduleJsTest, canLighten, createPastSession, fitSteps, getProgress, isPastSession, refreshJsStep, formatClock, formatMinutes, getPlannedMinutes, getAvailability, getDoneKinds, getFill, getFillBlock, getLightBlock, getMadeUpDates, getMinutesAfterHome, getPlansBlock, getMonthReview, getPlan, getRemainingKinds, getRetryNotes, getSessionEnd, getStudyHours, getTask, getTaskBlock, getTotalMinutes, getWeekMessage, getWeekPlan, getWeekStatus, getWeekToCheck, getWeekendBlock, isBedtime, isDayOff, isFillOver, toggleStep,
 } from "./routine";
 import { checkSteps } from "./activity";
 import { CODING_END, PLANNED_PROBLEMS, getCodingState, getSolvedUrls, pickProblems } from "./codingPlan";
@@ -510,6 +510,6 @@ describe("했는데 적지 못한 공부", () => {
   it("계획한 문제는 처음 풀거나 정답을 본 날만 센다", () => {
     const solves = [{ title: "되돌아오기 2", solvedAt: at("2027-01-05T23:30:00") }, { title: "되돌아오기 2", solvedAt: at("2027-01-07T23:30:00") }, { title: "계획에 없는 문제", solvedAt: at("2027-01-05T23:30:00") }];
     const checked = day("2027-01-04", { sessions: [{ ...createPastSession("2027-01-04", { kind: "new", label: "" }), steps: [{ label: "a", minutes: 10, path: PLANNED_PROBLEMS[0].url, isDone: true }] }] });
-    expect(getProgressDates(solves, [checked])).toEqual(["2027-01-04", "2027-01-05"]);
+    expect(getProgress(solves, [checked]).map(({ dateKey }) => dateKey)).toEqual(["2027-01-04", "2027-01-05"]);
   });
 });

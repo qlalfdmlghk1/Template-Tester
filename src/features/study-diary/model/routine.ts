@@ -421,13 +421,13 @@ export function getCheckedPaths(days: StudyDay[]): string[] {
 }
 
 /** 계획한 코드트리 문제마다 처음 풀거나 정답을 본 날. 이른 순서 */
-export function getProgressDates(solves: { title: string; solvedAt: string | number | Date }[], days: StudyDay[]): string[] {
+export function getProgress(solves: { title: string; solvedAt: string | number | Date }[], days: StudyDay[]): { url: string; dateKey: string }[] {
   const first = new Map<string, string>();
   const add = (url: string, dateKey: string) => first.set(url, [first.get(url) ?? dateKey, dateKey].sort()[0]);
   solves.forEach(({ title, solvedAt }) => getSolvedUrls([title]).forEach((url) => add(url, getStudyDateKey(new Date(solvedAt)))));
   const planned = new Set(PLANNED_PROBLEMS.map(({ url }) => url));
   days.forEach((day) => getCheckedPaths([day]).filter((path) => planned.has(path)).forEach((url) => add(url, day.dateKey)));
-  return [...first.values()].sort();
+  return [...first].map(([url, dateKey]) => ({ url, dateKey })).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 }
 
 /** 보통 날 1시간 — 떠올리기 10분, 본 공부 40분, 남기기 10분 */
