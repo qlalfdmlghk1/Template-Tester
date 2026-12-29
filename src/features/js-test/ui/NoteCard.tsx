@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import { cn } from "@/shared/lib/cn";
+import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import type { JsItem, JsQuestion, JsResult } from "@/entities/js-test/model/js-test.type";
 import { gradeAnswer } from "../model/grade";
 import { CodeBox } from "./CodeBox";
@@ -13,69 +13,110 @@ interface NoteCardProps {
   /** 진단 때 쓴 답. 맞혔지만 헷갈린 문제면 null */
   myAnswer: string | null;
   isPassed: boolean;
+  /** 맞힌 뒤 누를 버튼 */
+  nextLabel: string;
   onPass: () => void;
+  onNext: () => void;
   onFocus: () => void;
 }
 
+function Compare({ label, code }: { label: string; code: string }) {
+  return (
+    <div className="min-w-0 p-3 rounded-md bg-gray-50">
+      <dt className="text-sm text-textSecondary">{label}</dt>
+      <dd className="mt-1 text-sm font-mono whitespace-pre-wrap break-words text-text">{code}</dd>
+    </div>
+  );
+}
+
 /** 약한 문법 하나. 외울 줄을 보고, 가린 뒤 다시 쓴다 */
-export function NoteCard({ item, question, myAnswer, isPassed, onPass, onFocus }: NoteCardProps) {
+export function NoteCard({ item, question, myAnswer, isPassed, nextLabel, onPass, onNext, onFocus }: NoteCardProps) {
   const [isHidden, setIsHidden] = useState(false);
   const [text, setText] = useState("");
   const [result, setResult] = useState<JsResult | null>(null);
+  const [isGrading, setIsGrading] = useState(false);
 
   const check = async () => {
+    if (isGrading || result?.isCorrect) return;
+    setIsGrading(true);
     const graded = await gradeAnswer(question, text);
+    setIsGrading(false);
     setResult(graded);
     if (graded.isCorrect) onPass();
   };
+  const toggle = () => {
+    setIsHidden((prev) => !prev);
+    setResult(null);
+  };
 
   return (
-    <li className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-base font-normal leading-normal text-text">
-          <QuestionText text={question.question} />
-        </h3>
-        {isPassed && <span className="shrink-0 px-2 py-0.5 text-sm font-semibold rounded-sm bg-brand-soft text-brand-ink">외웠어요</span>}
-      </div>
+    <div>
+      <h3 className="text-xl font-normal leading-normal text-center text-text">
+        <QuestionText text={question.question} />
+      </h3>
 
       {!isHidden && (
-        <div className="mt-3">
-          {question.code && <pre className="mb-3 p-3 rounded-md bg-gray-50 text-base font-mono whitespace-pre-wrap break-words text-text">{question.code}</pre>}
-          <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink">{item.key}</pre>
-          <p className="mt-2 text-base text-text"><PlainText text={item.tip} /></p>
-          <p className="mt-2 text-sm text-textSecondary break-words">
-            Python: <code className="font-mono">{item.python}</code>
-          </p>
-          <p className="mt-1 text-sm text-textSecondary break-words">
-            {myAnswer === null ? "맞혔지만 헷갈린 문제예요." : "진단 때 쓴 답: "}
-            {myAnswer === null ? null : myAnswer.trim() ? <code className="font-mono whitespace-pre-wrap">{myAnswer}</code> : "비워 둠"}
-          </p>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2 my-3">
-        <AppButton variant="outline" color="gray" onClick={() => setIsHidden((prev) => !prev)}>
-          {isHidden ? "외울 줄 보기" : "가리고 다시 쓰기"}
-        </AppButton>
-        <AppButton variant="ghost" color="gray" onClick={onFocus}>
-          집중 훈련
-        </AppButton>
-      </div>
-
-      {isHidden && (
         <>
-          <CodeBox question={question} value={text} onChange={setText} onSubmit={check} />
-          <div className="flex flex-wrap items-center gap-3 mt-3">
-            <AppButton disabled={!text.trim()} onClick={check}>
-              확인
-            </AppButton>
-            {result && (
-              <p role="status" className={cn("flex-1 min-w-[12rem] text-base break-words", result.isCorrect ? "font-semibold text-success" : "text-error")}>
-                {result.isCorrect ? "맞았어요, 외웠어요!" : <PlainText text={result.message} />}
-              </p>
-            )}
-          </div>
+          {question.code && <pre className="mt-5 p-4 rounded-md bg-gray-50 text-base font-mono whitespace-pre-wrap break-words text-text">{question.code}</pre>}
+          <pre className="flex justify-center mt-5 px-4 py-6 rounded-md bg-brand-soft text-base sm:text-lg font-mono font-semibold text-brand-ink">
+            <code className="min-w-0 whitespace-pre-wrap break-words">{item.key}</code>
+          </pre>
+          <p className="mt-4 text-base text-center text-text">
+            <PlainText text={item.tip} />
+          </p>
+          <dl className="grid sm:grid-cols-2 gap-2 sm:gap-3 mt-5">
+            <Compare label="Python으로는" code={item.python} />
+            <Compare label="진단 때 내 답" code={myAnswer === null ? "맞혔지만 헷갈린 문제예요" : myAnswer.trim() || "비워 뒀어요"} />
+          </dl>
         </>
       )}
-    </li>
+
+      {isHidden && (
+        <div className="mt-5">
+          <CodeBox question={question} value={text} autoFocus readOnly={result?.isCorrect} onChange={setText} onSubmit={check} />
+          {result && (
+            <p role="status" className={result.isCorrect ? "flex items-center justify-center gap-1.5 mt-4 text-lg font-bold text-success" : "mt-4 text-base text-center break-words text-error"}>
+              {result.isCorrect ? (
+                <>
+                  <AppIcon name="check" size={20} />
+                  맞았어요, 외웠어요!
+                </>
+              ) : (
+                <PlainText text={result.message} />
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-col-reverse sm:flex-row justify-center gap-2 mt-6">
+        {!isHidden && (
+          <>
+            <AppButton size="lg" variant="ghost" color="gray" onClick={isPassed ? onNext : onFocus}>
+              {isPassed ? nextLabel : "집중 훈련"}
+            </AppButton>
+            <AppButton size="lg" className="sm:min-w-[200px]" onClick={toggle}>
+              {isPassed ? "한 번 더 써 보기" : "가리고 써 보기"}
+            </AppButton>
+          </>
+        )}
+        {isHidden && !result?.isCorrect && (
+          <>
+            <AppButton size="lg" variant="ghost" color="gray" onClick={toggle}>
+              외울 줄 보기
+            </AppButton>
+            <AppButton size="lg" className="sm:min-w-[200px]" disabled={!text.trim()} loading={isGrading} onClick={check}>
+              확인
+            </AppButton>
+          </>
+        )}
+        {isHidden && result?.isCorrect && (
+          // 맞힌 뒤 Enter를 한 번 더 누르면 다음 것으로 간다
+          <AppButton size="lg" className="sm:min-w-[200px]" autoFocus onClick={onNext}>
+            {nextLabel}
+          </AppButton>
+        )}
+      </div>
+    </div>
   );
 }

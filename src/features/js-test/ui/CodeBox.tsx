@@ -8,6 +8,7 @@ interface CodeBoxProps {
   value: string;
   /** 낸 답이라 고칠 수 없는지 */
   readOnly?: boolean;
+  autoFocus?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
 }
@@ -27,7 +28,7 @@ function getExpected({ mode, outputs = [], expected, expectedText, showsInput }:
 }
 
 /** 주어진 값과 기대 결과 사이에 답을 쓰는 칸 */
-export function CodeBox({ question, value, readOnly = false, onChange, onSubmit }: CodeBoxProps) {
+export function CodeBox({ question, value, readOnly = false, autoFocus = false, onChange, onSubmit }: CodeBoxProps) {
   const id = useId();
   const { mode, inputs = [], code } = question;
   const isLong = mode === "body" || mode === "statement";
@@ -52,6 +53,7 @@ export function CodeBox({ question, value, readOnly = false, onChange, onSubmit 
         id={id}
         value={value}
         readOnly={readOnly}
+        autoFocus={autoFocus}
         rows={ROWS[mode]}
         // 긴 답이 여러 줄로 접혀도 다 보이게 칸이 늘어난다
         style={{ minHeight: `${ROWS[mode] * 1.5 + 1.5}em` }}

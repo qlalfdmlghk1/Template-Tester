@@ -20,8 +20,6 @@ import {
   getFocusIds,
   getAnsweredCount,
   getJsStage,
-  getNoteDays,
-  getVariant,
   getWeakIds,
   openWarmup,
   passNote,
@@ -31,14 +29,12 @@ import {
 } from "@/entities/js-test/model/jsTest";
 import type { JsRunKind } from "@/entities/js-test/model/jsTest";
 import type { JsResult, JsRun, JsTest as JsTestState } from "@/entities/js-test/model/js-test.type";
-import { getJsQuestion } from "@/entities/js-test/model/questions";
 import { importSheetResult } from "@/entities/js-test/model/importResult";
 import { useJsTest } from "@/entities/js-test/model/useJsTest";
 import { FocusRunner } from "@/features/js-test/ui/FocusRunner";
 import { ImportResultDialog } from "@/features/js-test/ui/ImportResultDialog";
 import { KeyBook } from "@/features/js-test/ui/KeyBook";
-import { NoteCard } from "@/features/js-test/ui/NoteCard";
-import { NoteDay } from "@/features/js-test/ui/NoteDay";
+import { NoteStudy } from "@/features/js-test/ui/NoteStudy";
 import { QuestionRunner } from "@/features/js-test/ui/QuestionRunner";
 import { TestResult } from "@/features/js-test/ui/TestResult";
 
@@ -141,39 +137,9 @@ export default function JsTest() {
 
   const renderNote = () => {
     if (!state?.test.isFinished) return needsTest;
-    const weak = getWeakIds(state).flatMap((id) => getJsItem(id) ?? []);
-    if (weak.length === 0) return <Notice title="외울 게 없어요" detail="틀린 문제도, 헷갈린 문제도 없었어요." />;
-    const isPassed = (id: string) => state.passedNotes.includes(id);
-    const passed = weak.filter(({ id }) => isPassed(id)).length;
-    const days = getNoteDays(state);
-    const currentDay = days.findIndex((ids) => !ids.every(isPassed));
-    return (
-      <>
-        <p className="mb-3 text-base text-text">
-          약점 {weak.length}개 중 <span className="font-bold text-primary">{passed}개</span> 외웠어요
-        </p>
-        <div className="flex flex-col gap-3">
-          {days.map((ids, index) => (
-            <NoteDay key={ids.join()} day={index + 1} ids={ids} passedCount={ids.filter(isPassed).length} isFirst={index === currentDay}>
-              {ids.flatMap((id) => getJsItem(id) ?? []).map((item) => (
-                <NoteCard
-                  key={item.id}
-                  item={item}
-                  question={getJsQuestion(item.id, getVariant(state.test, item.id))}
-                  myAnswer={state.test.results[item.id]?.isCorrect ? null : (state.test.answers[item.id] ?? "")}
-                  isPassed={state.passedNotes.includes(item.id)}
-                  onPass={() => save((prev) => passNote(prev, item.id, today()))}
-                  onFocus={() => focusOn(item.id)}
-                />
-              ))}
-            </NoteDay>
-          ))}
-        </div>
-        <AppButton className="mt-5" onClick={() => setTab("retest")}>
-          재시험 보러 가기
-        </AppButton>
-      </>
-    );
+    if (getWeakIds(state).length === 0) return <Notice title="외울 게 없어요" detail="틀린 문제도, 헷갈린 문제도 없었어요." />;
+    // 새로 진단하면 처음부터 다시 고른다
+    return <NoteStudy key={state.history.length} state={state} onPass={(id) => save((prev) => passNote(prev, id, today()))} onFocus={focusOn} onRetest={() => setTab("retest")} />;
   };
 
   const renderRetest = () => {
