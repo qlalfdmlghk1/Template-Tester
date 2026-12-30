@@ -152,7 +152,7 @@ describe("하루치 기록", () => {
   });
 });
 
-describe("나중에 또 보기 표시", () => {
+describe("나중에 다시 보기 표시", () => {
   const tested = answer(createJsTest(IDS), "test", ["a", "b"]);
 
   it("켜고 끌 수 있고, 한 번만 틀렸어도 집중 훈련에 먼저 나온다", () => {

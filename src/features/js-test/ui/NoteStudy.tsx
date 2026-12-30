@@ -103,14 +103,14 @@ export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: No
           )}
         >
           <Star isFilled />
-          {hardView ? "전체로 돌아가기" : `또 볼 것 ${hardIds.length}개만 보기`}
+          {hardView ? "전체로 돌아가기" : `다시 볼 것 ${hardIds.length}개만 보기`}
         </button>
       )}
 
-      <section aria-label={hardView ? "또 볼 것 외우기" : `${day + 1}일차 외우기`} className="p-5 sm:p-8 bg-surface rounded-lg shadow-card">
+      <section aria-label={hardView ? "다시 볼 것 외우기" : `${day + 1}일차 외우기`} className="p-5 sm:p-8 bg-surface rounded-lg shadow-card">
         {isDone && hardView ? (
           <div className="py-6 text-center">
-            <h2 className="text-xl font-bold text-text">또 볼 것을 다 봤어요!</h2>
+            <h2 className="text-xl font-bold text-text">표시한 것을 다 봤어요!</h2>
             <p className="mt-1 text-base text-textSecondary">{hardIds.length > 0 ? "아직 어려우면 집중 훈련으로 손에 익혀요." : "표시한 것이 이제 없어요."}</p>
             <div className="flex flex-wrap justify-center gap-2 mt-5">
               <AppButton size="lg" variant="ghost" color="gray" onClick={() => openDay(day)}>
@@ -139,7 +139,7 @@ export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: No
                   <button
                     type="button"
                     aria-current={id === currentId}
-                    aria-label={`${order + 1}번${isPassed(id) ? ", 외움" : ""}${hardIds.includes(id) ? ", 나중에 또 보기" : ""}`}
+                    aria-label={`${order + 1}번${isPassed(id) ? ", 외움" : ""}${hardIds.includes(id) ? ", 나중에 다시 보기" : ""}`}
                     onClick={() => setCurrentId(id)}
                     className={cn(
                       "relative flex items-center justify-center w-8 h-8 rounded-full text-sm tabular-nums",
@@ -163,7 +163,7 @@ export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: No
                 className={cn("absolute right-0 inset-y-0 flex items-center gap-1 text-sm", isHard ? "font-semibold text-text" : "text-textSecondary")}
               >
                 <Star isFilled={isHard} />
-                나중에 또 보기
+                나중에 다시 보기
               </button>
             </div>
             <NoteCard
