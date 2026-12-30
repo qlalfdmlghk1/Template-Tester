@@ -471,7 +471,7 @@ function isAicePeriod(dateKey: string): boolean {
 
 const JS_LABELS: Record<JsStudyStage, { title: string; short: string; step: string; guide: string[] }> = {
   test: { title: "JS 문법 진단하기", short: "JS 문법 진단", step: "56문제 풀기", guide: ["암기장은 보지 않기", "3분 넘게 막히면 모르겠어요를 누르기", "다 못 풀면 내일 이어서 풀기"] },
-  note: { title: "틀린 JS 문법 외우기", short: "JS 문법 외우기", step: "약점 노트 보고 다시 쓰기", guide: ["외울 줄을 소리 내어 읽기", "가리고 안 보고 다시 쓰기"] },
+  note: { title: "틀린 JS 문법 외우기", short: "JS 문법 외우기", step: "약점 노트 보고 다시 쓰기", guide: ["열기를 눌러 한 문제씩 보기", "외울 줄을 소리 내어 읽기", "가리고 안 보고 다시 쓰기", "맞으면 다음 문제로 넘어가기"] },
   retest: { title: "JS 문법 재시험 보기", short: "JS 문법 재시험", step: "틀린 문법을 다른 문제로 풀기", guide: ["아무것도 보지 않고 풀기"] },
 };
 

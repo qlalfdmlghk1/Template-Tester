@@ -57,7 +57,7 @@ export function StepList({ steps, onToggle, isRunning = false, next }: StepListP
                   <span className={cn("flex-1 min-w-0 py-2", isCurrent ? "font-bold" : "font-semibold", step.isDone && "font-normal line-through")}>{step.label}</span>
                   <span className="shrink-0 text-sm tabular-nums">{step.minutes}분</span>
                 </button>
-                {step.path && !step.isDone && (isExternal(step.path) || isRunning) && <OpenLink path={step.path} label="열기" className="shrink-0 py-3 text-sm font-bold" />}
+                {step.path && !step.isDone && <OpenLink path={step.path} label="열기" className="shrink-0 py-3 text-sm font-bold" />}
               </div>
               {step.guide && !step.isDone && (
                 <div className="pb-3 pl-12 pr-3 text-sm">

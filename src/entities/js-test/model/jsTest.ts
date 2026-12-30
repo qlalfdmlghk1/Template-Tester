@@ -87,14 +87,17 @@ export function getStudySteps(state: JsTest | null): JsStudyStep[] {
   const retest: JsStudyStep = { stage: "retest", detail: `${count}문제` };
   if (stage === "retest") return [retest];
 
-  const left = getNoteDays(state)
+  const days = getNoteDays(state);
+  const left = days
     .map((ids) => ids.filter((id) => !state.passedNotes.includes(id)))
     .filter((ids) => ids.length > 0)
-    .reduce<string[][]>((days, ids) => {
-      const last = days[days.length - 1];
-      return last && last.length <= MAX_LEFTOVER ? [...days.slice(0, -1), [...last, ...ids]] : [...days, ids];
+    .reduce<string[][]>((groups, ids) => {
+      const last = groups[groups.length - 1];
+      return last && last.length <= MAX_LEFTOVER ? [...groups.slice(0, -1), [...last, ...ids]] : [...groups, ids];
     }, []);
-  const notes = left.map((ids): JsStudyStep => ({ stage: "note", detail: `${getTopicNames(ids).join(", ")} ${ids.length}개` }));
+  // 약점 노트의 어느 칸을 하면 되는지 알 수 있게 며칠째인지 적는다
+  const getDayName = (ids: string[]) => `${days.flatMap((group, index) => (group.some((id) => ids.includes(id)) ? [index + 1] : [])).join(", ")}일차`;
+  const notes = left.map((ids): JsStudyStep => ({ stage: "note", detail: `${getDayName(ids)} ${getTopicNames(ids).join(", ")} ${ids.length}개` }));
   return [...notes, retest];
 }
 
