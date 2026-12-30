@@ -1,18 +1,29 @@
+import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import type { DayPlanTask } from "../model/routine";
 import { ProblemList } from "./ProblemList";
 import { getArea } from "./planStyle";
 
+/** 한 것은 카드마다 같은 자리에 표시한다 */
+export function DoneTag() {
+  return (
+    <span className="flex items-center gap-1 ml-auto">
+      <AppIcon name="check" size={16} />
+      했어요
+    </span>
+  );
+}
+
 /** 할 일 하나를 분야 색으로 보여준다 */
-export function TaskCard({ task, solvedUrls }: { task: DayPlanTask; solvedUrls?: ReadonlySet<string> }) {
+export function TaskCard({ task, isDone = false, solvedUrls }: { task: DayPlanTask; isDone?: boolean; solvedUrls?: ReadonlySet<string> }) {
   const { label, card, text } = getArea(task.area);
   const tag = task.area ? label : task.tag;
   return (
     <li className={cn("px-3.5 py-3 rounded-md", card)}>
-      {tag && (
+      {(tag || isDone) && (
         <span className={cn("flex justify-between gap-2 mb-1 text-sm font-semibold whitespace-nowrap", text)}>
           {tag}
-          {task.minutes !== null && <span className="tabular-nums">{task.minutes}분</span>}
+          {isDone ? <DoneTag /> : task.minutes !== null && <span className="tabular-nums">{task.minutes}분</span>}
         </span>
       )}
       <span className="block text-base font-semibold leading-snug text-text">{task.label}</span>

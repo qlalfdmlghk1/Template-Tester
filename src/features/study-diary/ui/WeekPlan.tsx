@@ -20,6 +20,8 @@ interface WeekPlanProps {
   solvedUrls?: ReadonlySet<string>;
   /** 이동할 때 볼 면접 질문 */
   commuteQuestions: ReadonlyMap<string, CommuteQuestion[]>;
+  /** 오늘 볼 질문이 남았는지 */
+  isReviewLeft: boolean;
   /** 코드트리를 얼마나 풀었는지 */
   codingProgress: ReactNode;
   /** 이번 주에만 넘긴다 */
@@ -65,9 +67,11 @@ function PlannedTime({ plans }: { plans: DayPlan[] }) {
   );
 }
 
-function DayCell({ plan, commute, isToday, solvedUrls }: { plan: DayPlan; commute?: CommuteQuestion[]; isToday: boolean; solvedUrls?: ReadonlySet<string> }) {
+function DayCell({ plan, commute, isToday, isReviewLeft, solvedUrls }: { plan: DayPlan; commute?: CommuteQuestion[]; isToday: boolean; isReviewLeft: boolean; solvedUrls?: ReadonlySet<string> }) {
   const { dateKey, status, tasks, time } = plan;
-  const isFilled = status === "done" || status === "madeUp";
+  // 오늘 볼 면접 질문이 남았으면 아직 다 한 날이 아니다
+  const isLeft = isToday && isReviewLeft;
+  const isFilled = (status === "done" || status === "madeUp") && !isLeft;
   const isRest = isResting(plan);
   const holiday = getHolidayName(dateKey) ?? (plan.isHoliday ? "휴일" : null);
   const Stamp = isRest ? RestStamp : SmileStamp;
@@ -109,11 +113,11 @@ function DayCell({ plan, commute, isToday, solvedUrls }: { plan: DayPlan; commut
             {holiday ? time?.replace(/~.*/, "부터") : time}
           </p>
         )}
-        {commute && <CommuteCard items={commute} />}
+        {commute && <CommuteCard items={commute} isToday={isLeft} />}
         {tasks.length > 0 && (
           <ul className="flex flex-col gap-2 list-none">
             {tasks.map((task, index) => (
-              <TaskCard key={index} task={task} solvedUrls={solvedUrls} />
+              <TaskCard key={index} task={task} isDone={status === "done"} solvedUrls={solvedUrls} />
             ))}
           </ul>
         )}
@@ -124,7 +128,7 @@ function DayCell({ plan, commute, isToday, solvedUrls }: { plan: DayPlan; commut
 }
 
 /** 한 주 동안 요일마다 무엇을 할지. 넓은 화면에서는 요일을 옆으로 늘어놓는다 */
-export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, codingProgress, weekProgress, onMove, onEdit }: WeekPlanProps) {
+export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isReviewLeft, codingProgress, weekProgress, onMove, onEdit }: WeekPlanProps) {
   const [monday, sunday] = [plans[0].dateKey, plans[6].dateKey];
   const thisMonday = getWeek(todayKey)[0];
   const title = monday === thisMonday ? "이번 주" : monday === addDaysToDateKey(thisMonday, 7) ? "다음 주" : monday === addDaysToDateKey(thisMonday, -7) ? "지난주" : null;
@@ -163,7 +167,7 @@ export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, coding
 
       <ol className="flex flex-col lg:grid mt-4 lg:mt-7 lg:-mx-2 lg:pb-2 list-none" style={{ gridTemplateColumns: columns }}>
         {plans.map((plan) => (
-          <DayCell key={plan.dateKey} plan={plan} commute={commuteQuestions.get(plan.dateKey)} isToday={plan.dateKey === todayKey} solvedUrls={solvedUrls} />
+          <DayCell key={plan.dateKey} plan={plan} commute={commuteQuestions.get(plan.dateKey)} isToday={plan.dateKey === todayKey} isReviewLeft={isReviewLeft} solvedUrls={solvedUrls} />
         ))}
       </ol>
 

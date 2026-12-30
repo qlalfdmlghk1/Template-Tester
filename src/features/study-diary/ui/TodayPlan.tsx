@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { cn } from "@/shared/lib/cn";
 import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
 import { DEFAULT_HOME_AT, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isFreeDay, isSessionDone, isWrapUpTime, refreshJsStep, toggleStep } from "../model/routine";
@@ -6,6 +7,9 @@ import type { JsStudyStep } from "@/entities/js-test/model/jsTest";
 import { checkSteps } from "../model/activity";
 import type { DayActivity } from "../model/activity";
 import type { StudyBlock } from "../model/routine";
+import type { CommuteQuestion } from "../model/commute";
+import type { DayPlanTask } from "../model/routine";
+import { CommuteRow, DoneRow } from "./CommuteCard";
 import { Hero } from "./Hero";
 import { HomeTimePicker } from "./HomeTimePicker";
 import { StepList } from "./StepList";
@@ -31,6 +35,10 @@ interface TodayPlanProps {
   weekMessage: string;
   /** 앱에 남은 기록으로 아는 오늘 한 공부 */
   activity: DayActivity;
+  /** 이동할 때 볼 면접 질문. 이동하지 않는 날에는 없다 */
+  commute?: CommuteQuestion[];
+  /** 시작을 누르지 않고 오늘 한 공부 */
+  doneTasks: DayPlanTask[];
   /** 오늘 할 JS 문법 점검 */
   jsStep?: JsStudyStep;
   onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested" | "availability" | "homeAt" | "isLightened">>) => void;
@@ -40,7 +48,7 @@ const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold round
 const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
-export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, activity, jsStep, onChange }: TodayPlanProps) {
+export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, activity, commute, doneTasks, jsStep, onChange }: TodayPlanProps) {
   const [pickedKind, setPickedKind] = useState<StudyBlock["kind"] | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [wantsMore, setWantsMore] = useState(false);
@@ -66,6 +74,8 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
     replaceSession(session.id, [toggleStep(session, index, now)]);
   };
 
+  const commuteRow = commute && <CommuteRow items={commute} />;
+
   if (running) {
     const doneCount = running.steps.filter((step) => step.isDone).length;
     return (
@@ -74,7 +84,12 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
         eyebrow={isWrapUpTime(todayKey, now) ? `이제 마무리해요, ${formatClock(running.endsAt)}에 끝나요` : `${formatClock(running.endsAt)}에 끝나요`}
         title={`${Math.ceil((running.endsAt - now) / MINUTE_MS)}분 남았어요`}
         detail={running.steps.length > 0 ? `${running.label}, ${running.steps.length}개 중 ${doneCount}개 했어요` : running.label}
-        steps={running.steps.length > 0 && <StepList steps={running.steps} isRunning onToggle={(index) => toggle(running, index)} />}
+        steps={
+          <>
+            {running.steps.length > 0 && <StepList steps={running.steps} isRunning onToggle={(index) => toggle(running, index)} />}
+            {commuteRow}
+          </>
+        }
       >
         <button
           type="button"
@@ -108,14 +123,38 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
   const isFilling = isStudied && !wantsMore && nextFill !== null && !skipsFill;
 
   if (isStudied && !wantsMore && !isFilling) {
+    const stepped = sessions.filter((session) => session.steps.length > 0);
+    const steps = (
+      <>
+        {stepped.map((session) => (
+          <StepList key={session.id} steps={session.steps} onToggle={(index) => toggle(session, index)} />
+        ))}
+        {(doneTasks.length > 0 || commute) && (
+          <div className="mt-4">
+            {doneTasks.map(({ label, detail }, index) => (
+              <DoneRow key={index} label={label} detail={detail} />
+            ))}
+            {commuteRow}
+          </div>
+        )}
+      </>
+    );
+    // 못 본 질문은 내일로 넘어가니, 잘 시간이 지나면 남았다고 하지 않는다
+    const left = isBedtime(todayKey, now) ? [] : (commute ?? []).filter((item) => !item.isDone);
+    if (left.length > 0) {
+      return (
+        <Hero mood="ready" eyebrow="공부는 끝났어요" title={`면접 질문 ${left.length}개만 더 보면 오늘 끝!`} detail="집에 갈 때 보면 돼요. 못 보면 다음 날로 넘어가요." steps={steps}>
+          <Link to={`/interview?read=${encodeURIComponent(left[0].id)}`} className={cn(mainButton, "inline-flex items-center justify-center")}>
+            면접 질문 보기
+          </Link>
+          <button type="button" className={subButton} onClick={() => setWantsMore(true)}>
+            공부 하나 더 하기
+          </button>
+        </Hero>
+      );
+    }
     return (
-      <Hero mood="done" eyebrow="오늘 공부 끝" title="오늘도 해냈어요!" detail={weekMessage}
-        steps={sessions
-          .filter((session) => session.steps.length > 0)
-          .map((session) => (
-            <StepList key={session.id} steps={session.steps} onToggle={(index) => toggle(session, index)} />
-          ))}
-      >
+      <Hero mood="done" eyebrow="오늘 할 일 끝" title="오늘 할 일을 다 했어요!" detail={weekMessage} steps={steps}>
         <button type="button" className={mainButton} onClick={() => setWantsMore(true)}>
           하나 더 하기
         </button>
@@ -125,7 +164,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
 
   if (availability === "off" && !isStudied && !wantsMore) {
     return (
-      <Hero mood="rest" eyebrow="오늘은 쉬는 날" title="푹 쉬고 내일 만나요" detail={weekMessage}>
+      <Hero mood="rest" eyebrow="오늘은 쉬는 날" title="푹 쉬고 내일 만나요" detail={weekMessage} steps={commuteRow}>
         <button type="button" className={mainButton} onClick={() => setWantsMore(true)}>
           그래도 공부하기
         </button>
@@ -181,7 +220,12 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
       }
       title={block.title}
       detail={detail}
-      steps={<StepList steps={steps} onToggle={start} next={!isStudied && nextFill ? { label: nextFill.title, minutes: getTotalMinutes(nextFill.steps) } : undefined} />}
+      steps={
+        <>
+          <StepList steps={steps} onToggle={start} next={!isStudied && nextFill ? { label: nextFill.title, minutes: getTotalMinutes(nextFill.steps) } : undefined} />
+          {commuteRow}
+        </>
+      }
     >
       <button type="button" className={mainButton} onClick={() => start()}>
         시작

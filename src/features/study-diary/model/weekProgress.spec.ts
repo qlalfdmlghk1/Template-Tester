@@ -12,7 +12,7 @@ const run = (state: JsTest, kind: JsRunKind, correct: string[], dateKey: string)
   finishJsRun(state[kind]!.ids.reduce((prev, id) => submitJsAnswer(prev, kind, id, "답", { isCorrect: correct.includes(id), message: "" }, dateKey), state), kind, dateKey);
 const tested = run(createJsTest(JS_IDS), "test", right, "2026-12-28");
 const answers = Array.from({ length: 6 }, () => ({ practicedOn: null as string | null }));
-const base = { week, todayKey: "2026-12-29", jsTest: tested as JsTest | null, progressDates: [] as string[], answers, review: { reviewed: 1, total: 4 } };
+const base = { week, todayKey: "2026-12-29", jsTest: tested as JsTest | null, progressDates: [] as string[], answers, review: { reviewed: 1, total: 4, target: 2 } };
 const brief = (source: typeof base) => getWeekProgress(source).map(({ label, done, total, target }) => [label, done, total, target]);
 
 describe("이번 주 진도", () => {

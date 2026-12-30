@@ -26,7 +26,7 @@ interface WeekProgressSource {
   progressDates: string[];
   answers: Pick<InterviewAnswer, "practicedOn">[];
   /** 이번 주에 읽을 면접 질문 */
-  review: { reviewed: number; total: number };
+  review: { reviewed: number; total: number; target: number };
 }
 
 const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0);
@@ -62,8 +62,6 @@ export function getWeekProgress(source: WeekProgressSource): WeekProgressItem[] 
   const isSunday = getWeekday(todayKey) === 0;
   const isSaturday = getWeekday(todayKey) === 6;
   const practiceTotal = Math.min(4, answers.length);
-  // 월요일부터 하루에 하나씩 읽는다
-  const passedDays = week.filter((dateKey) => dateKey <= todayKey).length;
 
   const items: (WeekProgressItem | null)[] = [
     getJsItem(source),
@@ -75,7 +73,7 @@ export function getWeekProgress(source: WeekProgressSource): WeekProgressItem[] 
       total: sum(planned.map(([, problems]) => problems.length)),
       target: sum(planned.filter(([dateKey]) => dateKey <= todayKey).map(([, problems]) => problems.length)),
     },
-    { label: "면접 읽기", area: "interview", unit: "개", done: review.reviewed, total: review.total, target: Math.min(passedDays, review.total) },
+    { label: "면접 읽기", area: "interview", unit: "개", done: review.reviewed, total: review.total, target: review.target },
     {
       label: "면접 연습",
       area: "interview",

@@ -20,6 +20,7 @@ import type { DayChoice } from "@/features/study-diary/ui/DayChoicePicker";
 import { CodingProgress } from "@/features/study-diary/ui/CodingProgress";
 import { getFocusIds, getJsStage, getStudySteps } from "@/entities/js-test/model/jsTest";
 import { useJsTest } from "@/entities/js-test/model/useJsTest";
+import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import type { StudyDayPatch, TaskKind } from "@/entities/study-day/model/study-day.type";
 import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
@@ -30,7 +31,7 @@ import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/featur
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
 import { getClimb, getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
-import { getCommuteQuestions } from "@/features/study-diary/model/commute";
+import { getCommuteQuestions, getReviewTarget } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
   TASK_LABELS,
@@ -62,6 +63,7 @@ import {
   getWeekStatus,
   getWeekToCheck,
   getWeekendBlock,
+  isBedtime,
   isFillOver,
   isSessionDone,
   isFreeDay,
@@ -114,7 +116,9 @@ export default function Today() {
   const wrongNotes = useWrongNotes();
   const { companies } = useCompanies();
   const { goal, hasError: hasGoalError, changeGoal } = useGoal();
-  const { answers } = useInterviewAnswers();
+  const { answers, isLoading: isAnswersLoading, hasError: hasAnswersError, updateAnswer, applyChanges } = useInterviewAnswers();
+  // 면접 화면을 열지 않아도 레포에서 바뀐 질문이 여기에 보이게 맞춘다. 실패해도 저장해 둔 것으로 보여준다
+  useAnswerRepo({ answers, isReady: !isAnswersLoading && !hasAnswersError, updateAnswer, applyChanges });
   const codetreeSolves = useCodetreeSolves();
   const jsTest = useJsTest();
 
@@ -142,8 +146,6 @@ export default function Today() {
   const thisWeek = getWeek(todayKey);
   const skippedUrls = new Set(days.flatMap(({ skippedProblems }) => skippedProblems));
   const coding = getCodingState({ solvedUrls: getSolvedUrls(settledSolves.map(({ title }) => title)), isKnown: codetreeSolves !== null, checkedUrls: getCheckedPaths(days), skippedUrls });
-  const thisWeekStatus = getWeekStatus(thisWeek, daysByDate, filledDates, todayKey);
-  const thisWeekMessage = getWeekMessage({ ...thisWeekStatus, canFill: thisWeekStatus.canFill && !isFillOver(todayKey, daysByDate, now) });
   const weekToCheck = getWeekToCheck(now);
   const isRunning = daysByDate.get(todayKey)?.sessions.some((session) => !isSessionDone(session, now)) ?? false;
   // 공부하는 중에는 묻지 않는다
@@ -161,6 +163,12 @@ export default function Today() {
   const getCommute = (week: string[]) => getCommuteQuestions({ week, days: daysByDate, todayKey, answers, weekly: getWeeklyAnswers(answers, todayKey, hasInterview) });
   const todayCommute = getCommute(thisWeek).get(todayKey);
   const needsReview = todayCommute?.some((item) => !item.isDone) ?? false;
+  // 오늘 볼 면접 질문이 남았으면 오늘은 아직 다 한 날로 치지 않는다. 잘 시간이 지나면 남은 것은 다음 날로 넘어간다
+  const isReviewLeft = needsReview && !isBedtime(todayKey, now);
+  const withoutToday = (dates: ReadonlySet<string>) => (isReviewLeft ? new Set([...dates].filter((dateKey) => dateKey !== todayKey)) : dates);
+  const completedDates = withoutToday(filledDates);
+  const thisWeekStatus = getWeekStatus(thisWeek, daysByDate, completedDates, todayKey);
+  const thisWeekMessage = getWeekMessage({ ...thisWeekStatus, canFill: thisWeekStatus.canFill && !isFillOver(todayKey, daysByDate, now) });
   // 기록을 못 읽었으면 점검을 권하지 않고 코테 계획대로 간다
   const jsStage = jsTest.hasError ? undefined : getJsStage(jsTest.state);
   const jsDays = scheduleJsTest({ days: daysByDate, finishedDates: todayJsLog ? new Set([...filledDates, todayKey]) : filledDates, todayKey, now, steps: jsTest.hasError ? [] : getStudySteps(jsTest.state) });
@@ -271,7 +279,10 @@ export default function Today() {
     week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(choices[dateKey].availability !== "light" && { isLightened: false }), ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
-  const getWeekItems = (dateKey: string) => getWeekProgress({ week: thisWeek, todayKey: dateKey, jsTest: jsTest.state, progressDates, answers, review: interviewReview });
+  const reviewTarget = getReviewTarget(getCommute(thisWeek), todayKey, interviewReview.total);
+  const getWeekItems = (dateKey: string) =>
+    // 못 본 질문은 다음 날로 넘어가, 어제까지는 밀린 것이 없다
+    getWeekProgress({ week: thisWeek, todayKey: dateKey, jsTest: jsTest.state, progressDates, answers, review: { ...interviewReview, target: dateKey === todayKey ? reviewTarget : interviewReview.reviewed } });
   const weekItems = getWeekItems(todayKey);
   const horizons = getHorizons({ todayKey, weekItems, yesterdayItems: getWeekItems(addDaysToDateKey(todayKey, -1)), pace, progress: dailyProgress, answers, doneIds: goal?.doneIds ?? [] });
   const midItems = getMidItems({ todayKey, ...getJsCount(jsTest.state, todayKey), coding: getCodingCount(codingProgress, skippedUrls, todayKey), answers });
@@ -387,6 +398,7 @@ export default function Today() {
                 todayKey={todayKey}
                 solvedUrls={solvedUrls}
                 commuteQuestions={getCommute(planWeek)}
+                isReviewLeft={isReviewLeft}
                 weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} className="mt-6" />}
                 codingProgress={
                   solvedUrls && (
@@ -451,6 +463,8 @@ export default function Today() {
                             isStudied={studied.has(todayKey)}
                             weekMessage={thisWeekMessage}
                             activity={activity}
+                            commute={todayCommute}
+                            doneTasks={doneTasks.get(todayKey) ?? []}
                             jsStep={todayJs}
                             onChange={(patch) => save(todayKey, patch)}
                           />
@@ -477,11 +491,11 @@ export default function Today() {
                   <WeekStrip
                     selected={selected}
                     todayKey={todayKey}
-                    studied={studied}
-                    status={getWeekStatus(getWeek(selected), daysByDate, filledDates, todayKey)}
+                    studied={withoutToday(studied)}
+                    status={getWeekStatus(getWeek(selected), daysByDate, completedDates, todayKey)}
                     message={thisWeek.includes(selected) ? thisWeekMessage : undefined}
                     getAvailability={(dateKey) => getAvailability(dateKey, daysByDate)}
-                    filledDates={filledDates}
+                    filledDates={completedDates}
                     holidays={new Set(days.filter((day) => day.isHoliday).map((day) => day.dateKey))}
                     onSelect={(dateKey) => setPicked(dateKey === todayKey ? null : dateKey)}
                   >
@@ -499,20 +513,6 @@ export default function Today() {
                     </p>
                     <AppButton variant="outline" color="gray" onClick={() => navigate("/theory/review")}>
                       풀기
-                    </AppButton>
-                  </section>
-                )}
-
-                {isToday && todayCommute && (
-                  <section aria-label="이번 주 면접 질문" className="flex items-center justify-between gap-4 p-5 bg-surface rounded-lg shadow-card">
-                    <p className="min-w-0 text-base text-text">
-                      {needsReview ? "이동할 때 면접 질문 하나 보기" : "오늘 면접 질문은 다 봤어요"}{" "}
-                      <span className="font-bold text-primary tabular-nums">
-                        {interviewReview.reviewed}/{interviewReview.total}
-                      </span>
-                    </p>
-                    <AppButton variant="outline" color="gray" className="shrink-0" onClick={() => navigate("/interview")}>
-                      보기
                     </AppButton>
                   </section>
                 )}
