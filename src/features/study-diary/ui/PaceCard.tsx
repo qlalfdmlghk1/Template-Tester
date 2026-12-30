@@ -3,11 +3,14 @@ import { cn } from "@/shared/lib/cn";
 import { CODING_END } from "../model/codingPlan";
 import { PLAN_START, formatDay, getDaysBetween } from "../model/pace";
 import type { DailyProgress } from "../model/dailyProgress";
+import type { Outlook } from "../model/outlook";
 import { DailyGains } from "./DailyGains";
+import { PaceOutlook } from "./PaceOutlook";
 import type { Pace, PacePhase, PaceStatus } from "../model/pace";
 
 interface PaceCardProps {
   pace: Pace;
+  outlook: Outlook | null;
   progress: DailyProgress;
   todayKey: string;
   /** 날마다 푼 문제를 그린 그래프로 간다 */
@@ -23,9 +26,9 @@ const BADGES: Record<PaceStatus, { label: string; className: string }> = {
 
 const PHASE_STYLES: Record<PacePhase["id"], string> = { js: "bg-yellow-400", coding: "bg-hero" };
 
-/** 처음 계획과 지금 예상을 위아래 막대로 견주고, 이대로 가면 언제 끝나는지 알려준다 */
-export function PaceCard({ pace, progress, todayKey, onDetail }: PaceCardProps) {
-  const { status, title, phases, finishOn, lateDays, attendance, realisticOn } = pace;
+/** 처음 계획과 지금 페이스를 위아래 막대로 견주고, 이대로 가면 언제 끝나는지 알려준다 */
+export function PaceCard({ pace, outlook, progress, todayKey, onDetail }: PaceCardProps) {
+  const { status, title, phases, finishOn, lateDays, attendance } = pace;
   const badge = BADGES[status];
   const start = [PLAN_START, ...phases.map(({ expected }) => expected[0])].sort()[0];
   const end = [CODING_END, todayKey, ...phases.flatMap(({ planned, expected }) => [planned[1], expected[1]])].sort().at(-1)!;
@@ -36,9 +39,9 @@ export function PaceCard({ pace, progress, todayKey, onDetail }: PaceCardProps) 
 
   const rows: { label: string; isPlan: boolean; end: string }[] = [
     { label: "처음 계획", isPlan: true, end: phases[1].planned[1] },
-    { label: "지금 예상", isPlan: false, end: phases[1].expected[1] },
+    { label: "이 페이스면", isPlan: false, end: phases[1].expected[1] },
   ];
-  const lateText = lateDays > 0 ? `목표보다 ${lateDays}일 늦어요` : lateDays < 0 ? `목표보다 ${-lateDays}일 빨라요` : "목표한 날에 끝나요";
+  const lateText = lateDays > 0 ? `${lateDays}일 늦게 끝나요` : lateDays < 0 ? `${-lateDays}일 일찍 끝나요` : "딱 맞게 끝나요";
 
   return (
     <section aria-label="계획과 비교" className="p-5 bg-surface rounded-lg shadow-card">
@@ -50,6 +53,8 @@ export function PaceCard({ pace, progress, todayKey, onDetail }: PaceCardProps) 
       <div className="mt-4">
         <DailyGains progress={progress} todayKey={todayKey} />
       </div>
+
+      {outlook && <PaceOutlook outlook={outlook} className="mt-5 pt-5 border-t border-border" />}
 
       <div className="mt-5 pt-5 border-t border-border">
         {rows.map(({ label, isPlan, end: rowEnd }) => (
@@ -87,15 +92,9 @@ export function PaceCard({ pace, progress, todayKey, onDetail }: PaceCardProps) 
 
       <dl className="mt-4 divide-y divide-border border-t border-border text-base text-text">
         <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-          <dt>계획대로 하면</dt>
-          <dd className="font-semibold">{finishOn ? `${formatDay(finishOn)}, ${lateText}` : "다 끝났어요"}</dd>
+          <dt>목표 {formatDay(CODING_END)}</dt>
+          <dd className="font-semibold">{finishOn ? lateText : "다 끝났어요"}</dd>
         </div>
-        {realisticOn && (
-          <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-            <dt>지금 속도로 하면</dt>
-            <dd className="font-semibold">{formatDay(realisticOn)}에 끝나요</dd>
-          </div>
-        )}
         <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
           <dt>최근 2주</dt>
           <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `하기로 한 ${attendance.planned}일 중 ${attendance.done}일 했어요` : "오늘부터 세요"}</dd>

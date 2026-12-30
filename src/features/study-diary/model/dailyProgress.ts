@@ -28,6 +28,8 @@ export interface DailyProgress {
   /** 계획대로라면 오늘까지 해 둘 만큼 (%) */
   targetPercent: number;
   week: DayGain[];
+  /** 처음 계획에서 할 것이 있는 날마다, 그날까지 해 둘 만큼 (%) */
+  plan: { dateKey: string; total: number }[];
 }
 
 interface DailyProgressSource {
@@ -81,9 +83,15 @@ export function getDailyProgress({ week, todayKey, jsTest, solved, problems }: D
     return JS_MINUTES.note * share;
   };
   const getTarget = (dateKey: string) => getJsTarget(dateKey) + sum(ORIGINAL_SCHEDULE.byDate.get(dateKey) ?? []);
+  let planned = 0;
+  const plan = [...new Set([...JS_PLAN.keys(), ...ORIGINAL_SCHEDULE.byDate.keys()])]
+    .sort()
+    .filter((dateKey) => getTarget(dateKey) > 0)
+    .map((dateKey) => ({ dateKey, total: Math.min(100, toPercent((planned += getTarget(dateKey)))) }));
   return {
     percent: Math.min(100, toPercent(sum(gains))),
-    targetPercent: Math.min(100, toPercent([...new Set([...JS_PLAN.keys(), ...ORIGINAL_SCHEDULE.byDate.keys()])].filter((dateKey) => dateKey <= todayKey).reduce((total, dateKey) => total + getTarget(dateKey), 0))),
+    targetPercent: plan.filter(({ dateKey }) => dateKey <= todayKey).at(-1)?.total ?? 0,
+    plan,
     week: week.map((dateKey) => ({ dateKey, gain: toPercent(sum(gains.filter((gain) => gain.dateKey === dateKey))), target: toPercent(getTarget(dateKey)) })),
   };
 }

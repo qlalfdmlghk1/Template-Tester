@@ -30,6 +30,7 @@ import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activ
 import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
 import { getClimb, getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
+import { applyOutlook, getOutlook } from "@/features/study-diary/model/outlook";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions, getReviewTarget } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
@@ -227,12 +228,13 @@ export default function Today() {
     problems: PLANNED_PROBLEMS.filter(({ url }) => solvedOrChecked.has(url) || !skippedUrls.has(url)),
   });
   const jsDates = jsLog.map(({ dateKey }) => dateKey).sort();
-  const pace = getPace({
+  const outlook = getOutlook({ todayKey, ...dailyProgress });
+  const pace = applyOutlook(getPace({
     todayKey,
     js: { isDone: jsStage === "done", startedOn: jsDates[0], lastOn: jsDates.at(-1), expectedEnd: [...jsDays.keys()].sort().at(-1) },
     coding: { startOn: progressDates[0] ?? [...forecast.byDate.keys()][0], finishOn: forecast.finishOn, lastOn: progressDates.at(-1), lead: codingLead },
     attendance: getAttendance(daysByDate, filledDates, todayKey),
-  });
+  }), outlook);
   const activity = getDayActivity({ dateKey: todayKey, solvedUrls: solvedUrls ?? NO_SOLVES, jsTest: jsTest.state, answers, day: daysByDate.get(todayKey), csDueCount: dueCount });
   const doneTasks = getDoneTasks({ jsLog, solves: codetreeSolves ?? [], answers, days });
   const getPlannedFor = (dateKey: string) => {
@@ -304,7 +306,7 @@ export default function Today() {
     setTab("record");
     window.scrollTo({ top: 0 });
   };
-  const paceCard = <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} onDetail={showRecord} />;
+  const paceCard = <PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} onDetail={showRecord} />;
 
   const weekCheck = checkWeek && (
     <WeekCheck
@@ -365,7 +367,7 @@ export default function Today() {
                 activityDates={activityDates}
                 pace={
                   <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">
-                    <PaceCard pace={pace} progress={dailyProgress} todayKey={todayKey} />
+                    <PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} />
                     <PaceChart points={getPacePoints({ todayKey, progressDates, byDate: forecast.byDate })} />
                   </div>
                 }
@@ -409,8 +411,8 @@ export default function Today() {
                     <CodingProgress
                       solvedCount={solvedUrls.size}
                       totalCount={PLANNED_PROBLEMS.filter(({ url }) => solvedUrls.has(url) || !skippedUrls.has(url)).length}
-                      lead={codingLead}
-                      finishOn={forecast.finishOn}
+                      paceTitle={pace.title}
+                      finishOn={pace.finishOn}
                       wrong={coding.wrong}
                       trim={trim}
                       skippedCount={skippedUrls.size}

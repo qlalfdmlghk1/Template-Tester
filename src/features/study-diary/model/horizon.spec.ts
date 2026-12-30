@@ -38,7 +38,7 @@ describe("getHorizons", () => {
 });
 
 describe("getClimb", () => {
-  const progress = { percent: 7, targetPercent: 8, week: [{ dateKey: "2026-12-29", gain: 2, target: 3 }] };
+  const progress = { percent: 7, targetPercent: 8, plan: [], week: [{ dateKey: "2026-12-29", gain: 2, target: 3 }] };
   it("지원 준비는 전체 진도만큼 오른다", () => {
     expect(getClimb({ todayKey: "2026-12-29", progress, doneIds: [], studied: new Set() })).toMatchObject({ index: 0, percent: 7, target: 8, todayGain: 2, daysLeft: 53 });
   });

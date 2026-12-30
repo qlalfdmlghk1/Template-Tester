@@ -7,9 +7,9 @@ import { ProblemList } from "./ProblemList";
 interface CodingProgressProps {
   solvedCount: number;
   totalCount: number;
-  /** 처음 계획보다 앞선 문제 수. 밀렸으면 음수 */
-  lead: number;
-  /** 이대로 하면 끝나는 날. 다 봤으면 null */
+  /** 계획과 견준 한마디 */
+  paceTitle: string;
+  /** 지금 페이스면 끝나는 날. 다 봤으면 null */
   finishOn: string | null;
   wrong: CodingProblem[];
   /** 덜 중요한 문제를 빼면 끝나는 날과 그 수 */
@@ -24,10 +24,8 @@ const formatDay = (dateKey: string) => {
   return `${month}월 ${day}일`;
 };
 
-const getLeadText = (lead: number) => (lead > 0 ? `${lead}문제 앞서 있어요.` : lead < 0 ? `${-lead}문제 밀렸어요.` : "계획대로 가고 있어요.");
-
 /** 코드트리 문제를 얼마나 풀었고, 이 속도면 언제 끝나는지 */
-export function CodingProgress({ solvedCount, totalCount, lead, finishOn, wrong, trim, skippedCount, onTrim, onRestore }: CodingProgressProps) {
+export function CodingProgress({ solvedCount, totalCount, paceTitle, finishOn, wrong, trim, skippedCount, onTrim, onRestore }: CodingProgressProps) {
   const isLate = finishOn !== null && finishOn > CODING_END;
   return (
     <section aria-label="코드트리 진행" className="mt-5 pt-5 border-t border-border">
@@ -38,7 +36,7 @@ export function CodingProgress({ solvedCount, totalCount, lead, finishOn, wrong,
       <div aria-hidden="true" className="h-2 mt-2 overflow-hidden rounded-full bg-gray-100">
         <div className="h-full rounded-full bg-hero" style={{ width: `${(solvedCount / totalCount) * 100}%` }} />
       </div>
-      <p className="mt-2 text-sm text-textSecondary">{finishOn ? `${getLeadText(lead)} 이대로 하면 ${formatDay(finishOn)}에 끝나요.` : "계획한 문제를 한 번씩 다 봤어요."}</p>
+      <p className="mt-2 text-sm text-textSecondary">{finishOn ? `${paceTitle}. 이 페이스면 ${formatDay(finishOn)}에 끝나요.` : "계획한 문제를 한 번씩 다 봤어요."}</p>
 
       {isLate && trim.count > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 p-4 rounded-md bg-brand-soft">

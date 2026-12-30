@@ -17,9 +17,6 @@ export const JS_PLAN: ReadonlyMap<string, JsStudyStage> = new Map([
   [JS_PLAN_END, "retest"],
 ]);
 
-/** 실제 속도를 말할 만큼 날이 쌓였는지 */
-const MIN_DAYS_FOR_RATE = 5;
-
 export const formatDay = (dateKey: string) => {
   const { month, day } = parseDateKey(dateKey);
   return `${month}월 ${day}일`;
@@ -71,8 +68,6 @@ export interface Pace {
   /** 목표보다 며칠 늦는지. 빠르면 음수 */
   lateDays: number;
   attendance: { planned: number; done: number };
-  /** 최근에 한 비율로만 하면 끝나는 날. 날이 덜 쌓였거나 빠짐없이 했으면 null */
-  realisticOn: string | null;
 }
 
 interface PaceSource {
@@ -99,9 +94,6 @@ export function getPace(source: PaceSource): Pace {
   const jsStart = js.startedOn && js.startedOn < PLAN_START ? js.startedOn : PLAN_START;
   const codingStart = coding.startOn ?? CODING_START;
   const codingEnd = coding.finishOn ?? coding.lastOn ?? todayKey;
-  const { planned, done } = attendance;
-  const rate = planned > 0 ? done / planned : 1;
-  const hasRate = planned >= MIN_DAYS_FOR_RATE && done > 0 && done < planned && coding.finishOn !== null;
 
   return {
     ...getStatus(source, jsEnd),
@@ -112,7 +104,6 @@ export function getPace(source: PaceSource): Pace {
     finishOn: coding.finishOn,
     lateDays: getDaysBetween(CODING_END, codingEnd),
     attendance,
-    realisticOn: hasRate ? addDaysToDateKey(todayKey, Math.ceil(getDaysBetween(todayKey, coding.finishOn!) / rate)) : null,
   };
 }
 

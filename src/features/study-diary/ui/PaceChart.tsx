@@ -8,7 +8,7 @@ import type { PacePoint } from "../model/pace";
 
 const SERIES: { key: "plan" | "actual" | "forecast"; label: string; swatch: string }[] = [
   { key: "actual", label: "실제로 한 것", swatch: "border-t-[3px] border-solid border-primary" },
-  { key: "forecast", label: "이대로 가면", swatch: "border-t-2 border-dashed border-primary" },
+  { key: "forecast", label: "계획만큼 하면", swatch: "border-t-2 border-dashed border-primary" },
   { key: "plan", label: "처음 계획", swatch: "border-t-2 border-solid border-gray-400" },
 ];
 
@@ -82,7 +82,7 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
         rows={[
           ["실제로 한 것", `${actual?.actual ?? 0}문제`],
           ["처음 계획", `${formatDay(points.find(({ plan }) => plan === points.at(-1)?.plan)?.dateKey ?? CODING_END)}까지 ${points.at(-1)?.plan ?? 0}문제`],
-          ["이대로 가면", forecast ? `${formatDay(forecast.dateKey)}까지 ${forecast.forecast}문제` : "다 했어요"],
+          ["계획만큼 하면", forecast ? `${formatDay(forecast.dateKey)}까지 ${forecast.forecast}문제` : "다 했어요"],
         ]}
       />
     </ChartCard>
