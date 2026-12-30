@@ -148,7 +148,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
             면접 질문 보기
           </Link>
           <button type="button" className={subButton} onClick={() => setWantsMore(true)}>
-            공부 하나 더 하기
+            할 일 추가하기
           </button>
         </Hero>
       );
@@ -156,7 +156,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
     return (
       <Hero mood="done" eyebrow="오늘 할 일 끝" title="오늘 할 일을 다 했어요!" detail={weekMessage} steps={steps}>
         <button type="button" className={mainButton} onClick={() => setWantsMore(true)}>
-          하나 더 하기
+          할 일 추가하기
         </button>
       </Hero>
     );
