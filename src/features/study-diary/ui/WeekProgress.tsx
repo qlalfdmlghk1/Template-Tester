@@ -8,7 +8,7 @@ function getNote({ done, total, target, unit }: WeekProgressItem): string {
 }
 
 /** 이번 주에 하기로 한 것을 얼마나 했는지 한 줄로 */
-export function WeekProgress({ items, className }: { items: WeekProgressItem[]; className?: string }) {
+export function WeekProgress({ items, isCompact, className }: { items: WeekProgressItem[]; isCompact?: boolean; className?: string }) {
   if (items.length === 0) return null;
-  return <ProgressTiles label="이번 주 진도" items={items.map((item) => ({ ...item, note: getNote(item) }))} className={className} />;
+  return <ProgressTiles label="이번 주 진도" isCompact={isCompact} items={items.map((item) => ({ ...item, note: getNote(item) }))} className={className} />;
 }

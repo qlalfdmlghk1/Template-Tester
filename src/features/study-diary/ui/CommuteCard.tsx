@@ -14,7 +14,10 @@ export function CommuteCard({ items, isToday = false }: { items: CommuteQuestion
   return (
     <Link to={getPath(items)} className={cn("block px-3.5 py-3 rounded-md border hover:bg-gray-50", isToday && !isDone ? "border-2 border-primary" : "border-border")}>
       <span className="flex items-center justify-between gap-2 mb-1 text-sm font-semibold whitespace-nowrap text-purple-700">
-        이동할 때
+        <span className="flex items-center gap-1.5">
+          <AppIcon name="chat-bubble-left-right" size={16} />
+          이동할 때
+        </span>
         {isDone ? <DoneTag /> : isToday && <span className="text-primary">아직</span>}
       </span>
       <span className="block text-base font-semibold leading-snug text-text">{`면접 질문 ${items.length > 1 ? `${items.length}개` : "하나"} 보기`}</span>

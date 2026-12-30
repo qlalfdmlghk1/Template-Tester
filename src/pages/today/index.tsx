@@ -405,7 +405,7 @@ export default function Today() {
                 solvedUrls={solvedUrls}
                 commuteQuestions={getCommute(planWeek)}
                 isReviewLeft={isReviewLeft}
-                weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} className="mt-6" />}
+                weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} isCompact className="mt-5" />}
                 codingProgress={
                   solvedUrls && (
                     <CodingProgress

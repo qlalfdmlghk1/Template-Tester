@@ -18,13 +18,16 @@ export function DoneTag() {
 
 /** 할 일 하나를 분야 색으로 보여준다 */
 export function TaskCard({ task, isDone = false, solvedUrls }: { task: DayPlanTask; isDone?: boolean; solvedUrls?: ReadonlySet<string> }) {
-  const { label, card, text } = getArea(task.area);
+  const { label, card, text, icon } = getArea(task.area);
   const tag = task.area ? label : task.tag;
   return (
     <li className={cn("px-3.5 py-3 rounded-md", card)}>
       {(tag || isDone) && (
         <span className={cn("flex justify-between gap-2 mb-1 text-sm font-semibold whitespace-nowrap", text)}>
-          {tag}
+          <span className="flex items-center gap-1.5">
+            {tag && <AppIcon name={icon} size={16} />}
+            {tag}
+          </span>
           {isDone ? <DoneTag /> : task.minutes !== null && <span className="tabular-nums">{task.minutes}분</span>}
         </span>
       )}

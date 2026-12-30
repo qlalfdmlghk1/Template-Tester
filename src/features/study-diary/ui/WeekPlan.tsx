@@ -4,11 +4,11 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { getHolidayName } from "@/shared/lib/holidays";
-import { formatMinutes, getPlannedMinutes } from "../model/routine";
 import type { DayPlan } from "../model/routine";
 import type { CommuteQuestion } from "../model/commute";
 import { CommuteCard } from "./CommuteCard";
-import { EMPTY_TEXT, getArea } from "./planStyle";
+import { EMPTY_TEXT } from "./planStyle";
+import { WeekStack } from "./WeekStack";
 import { TaskCard } from "./TaskCard";
 import { RestStamp, SmileStamp } from "./Mascot";
 
@@ -39,34 +39,6 @@ const formatDay = (dateKey: string) => {
 
 const isResting = ({ status }: DayPlan) => status === "missed" || status === "off";
 
-/** 앞으로 할 공부가 어느 분야에 얼마나 있는지 */
-function PlannedTime({ plans }: { plans: DayPlan[] }) {
-  const areas = getPlannedMinutes(plans);
-  const total = areas.reduce((sum, { minutes }) => sum + minutes, 0);
-  if (total === 0) return null;
-
-  return (
-    <div className="mt-5">
-      <p className="text-base font-semibold text-text">
-        남은 공부 <span className="text-primary">{formatMinutes(total)}</span>
-      </p>
-      <div aria-hidden="true" className="flex gap-0.5 h-3 mt-2 rounded-full overflow-hidden">
-        {areas.map(({ area, minutes }) => (
-          <span key={area ?? "other"} className={getArea(area).bar} style={{ width: `${(minutes / total) * 100}%` }} />
-        ))}
-      </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-2 list-none text-sm text-textSecondary">
-        {areas.map(({ area, minutes }) => (
-          <li key={area ?? "other"} className="flex items-center gap-1.5">
-            <span className={cn("w-2.5 h-2.5 rounded-full", getArea(area).bar)} />
-            {getArea(area).label} {formatMinutes(minutes)}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function DayCell({ plan, commute, isToday, isReviewLeft, solvedUrls }: { plan: DayPlan; commute?: CommuteQuestion[]; isToday: boolean; isReviewLeft: boolean; solvedUrls?: ReadonlySet<string> }) {
   const { dateKey, status, tasks, time } = plan;
   // 오늘 볼 면접 질문이 남았으면 아직 다 한 날이 아니다
@@ -81,7 +53,8 @@ function DayCell({ plan, commute, isToday, isReviewLeft, solvedUrls }: { plan: D
       aria-current={isToday ? "date" : undefined}
       className={cn("flex lg:flex-col items-center lg:items-stretch gap-4 lg:gap-3 py-3 lg:py-0 lg:px-2 border-t lg:border-t-0 lg:border-l border-border first:border-t-0 lg:first:border-l-0", !isRest && "items-start")}
     >
-      <div className="flex flex-col items-center shrink-0 w-10 lg:w-auto">
+      {/* 넓은 화면에서는 바로 위 블록 그림에 날짜와 얼굴이 있다 */}
+      <div className="flex flex-col items-center shrink-0 w-10 lg:sr-only">
         <span className={cn("text-sm", isToday ? "font-bold text-brand-ink" : "text-textSecondary")}>{WEEKDAY_LABELS[getWeekday(dateKey)]}</span>
         <span
           aria-label={isToday ? `${parseDateKey(dateKey).day}일, 오늘` : undefined}
@@ -97,8 +70,8 @@ function DayCell({ plan, commute, isToday, isReviewLeft, solvedUrls }: { plan: D
       {(isRest || isFilled) && (
         <span
           className={cn(
-            "order-last lg:order-none shrink-0 self-center rounded-full",
-            isRest ? "w-9 h-9 bg-gray-100 text-gray-400" : "w-11 h-11 lg:w-14 lg:h-14 bg-hero text-hero-ink",
+            "order-last shrink-0 self-center rounded-full lg:hidden",
+            isRest ? "w-9 h-9 bg-gray-100 text-gray-400" : "w-11 h-11 bg-hero text-hero-ink",
           )}
         >
           <Stamp />
@@ -162,10 +135,10 @@ export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isRevi
         </div>
       </div>
 
-      <PlannedTime plans={plans} />
       {weekProgress}
+      <WeekStack key={monday} plans={plans} todayKey={todayKey} commuteQuestions={commuteQuestions} isReviewLeft={isReviewLeft} columns={columns} />
 
-      <ol className="flex flex-col lg:grid mt-4 lg:mt-7 lg:-mx-2 lg:pb-2 list-none" style={{ gridTemplateColumns: columns }}>
+      <ol className="flex flex-col lg:grid mt-2 lg:mt-5 lg:-mx-2 lg:pb-2 list-none" style={{ gridTemplateColumns: columns }}>
         {plans.map((plan) => (
           <DayCell key={plan.dateKey} plan={plan} commute={commuteQuestions.get(plan.dateKey)} isToday={plan.dateKey === todayKey} isReviewLeft={isReviewLeft} solvedUrls={solvedUrls} />
         ))}
