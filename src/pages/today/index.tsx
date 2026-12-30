@@ -44,6 +44,7 @@ import {
   getFillBlock,
   getHomeAt,
   getJsBlock,
+  getNextJsBlock,
   getJsTitle,
   getLightBlock,
   getMinutesAfterHome,
@@ -202,6 +203,9 @@ export default function Today() {
     return { availability: home === null ? getAvailability(dateKey, daysByDate) : "plans", homeAt: home, isHoliday: daysByDate.get(dateKey)?.isHoliday ?? false };
   };
   const jsBlock = todayJs ? getJsBlock(todayJs, availability === "light" ? 30 : Math.min(60, freeMinutes)) : null;
+  // 오늘 것을 마쳤으면 방금 한 것이 아니라 다음 것을 권한다
+  const nextJsStep = todayJsLog && !jsTest.hasError ? getStudySteps(jsTest.state)[0] : undefined;
+  const taskJsBlock = todayJsLog ? (nextJsStep ? getNextJsBlock(nextJsStep) : null) : jsBlock;
   const fixedBlock = jsBlock && availability !== "ok" ? jsBlock : availability === "plans" && (isFree || freeMinutes < 60) ? getPlansBlock(todayKey, freeMinutes, remaining[0] ?? "new", taskSource, isFree) : availability === "light" ? getLightBlock(todayKey, taskSource, isFree) : isFree ? getWeekendBlock(todayKey, taskSource) : null;
   const schedule = scheduleCoding({ days: daysByDate, finishedDates: filledDates, todayKey, now, remaining, coding, jsDays });
   // 오답을 다시 풀 날까지 넣어 처음 계획과 같은 방법으로 셈한다
@@ -454,7 +458,7 @@ export default function Today() {
                             fixedBlock={fixedBlock}
                             // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
                             // JS 문법을 점검하는 날에는 점검을 먼저 권한다
-                            taskBlocks={[...(jsBlock ? [jsBlock] : []), ...(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const))
+                            taskBlocks={[...(taskJsBlock ? [taskJsBlock] : []), ...(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const))
                               .map((kind) => getTaskBlock(kind, taskSource))]
                               // 오답이 없으면 오답 푸는 날에도 다음 문제가 나와 새 코테와 같아진다
                               .filter((block, index, blocks) => blocks.findIndex(({ title }) => title === block.title) === index)}

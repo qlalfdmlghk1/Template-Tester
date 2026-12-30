@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyStep } from "@/entities/study-day/model/study-day.type";
 import { checkSteps, getDayActivity, getDoneTasks } from "./activity";
-import { createPastSession } from "./routine";
+import { JS_IDS } from "@/entities/js-test/model/items";
+import { createJsTest, getNoteDays, getStudySteps, passNote, submitJsAnswer, finishJsRun } from "@/entities/js-test/model/jsTest";
+import { createPastSession, getNextJsBlock } from "./routine";
 
 const DAY = "2027-01-02";
 const base = { dateKey: DAY, solvedUrls: new Set<string>(), jsTest: null, answers: [], day: undefined, csDueCount: 0 };
@@ -25,6 +27,17 @@ describe("앱에 남은 기록으로 아는 공부", () => {
     expect(getChecked(getDayActivity({ ...base, answers: [answer, answer] })).slice(1, 3)).toEqual([true, false]);
     expect(getChecked(getDayActivity({ ...base, answers: [{ practicedOn: null, reviewedOn: DAY }] })).slice(1, 3)).toEqual([false, true]);
   });
+  it("미리 하는 JS 문법은 오늘 한 기록이 아니라 그 묶음을 다 외워야 체크한다", () => {
+    const wrong = { isCorrect: false, message: "" };
+    const tested = finishJsRun(JS_IDS.reduce((state, id) => submitJsAnswer(state, "test", id, "답", wrong, DAY), createJsTest(JS_IDS)), "test", DAY);
+    const pass = (state: typeof tested, day: number) => getNoteDays(tested)[day].reduce((prev, id) => passNote(prev, id, DAY), state);
+    const first = pass(tested, 0);
+    const block = getNextJsBlock(getStudySteps(first)[0]);
+    expect(block.title).toBe("JS 문법 2일차 외우기");
+    expect(getDayActivity({ ...base, jsTest: first }).jsLog).toBeDefined();
+    expect(checkSteps(block.steps, getDayActivity({ ...base, jsTest: first }))[0].isDone).toBeFalsy();
+    expect(checkSteps(block.steps, getDayActivity({ ...base, jsTest: pass(first, 1) }))[0].isDone).toBe(true);
+  });
   it("CS 오답은 남은 것이 없을 때 체크한다", () => {
     const day = { csReviewed: 3 };
     expect(getChecked(getDayActivity({ ...base, day, csDueCount: 2 }))[3]).toBe(false);
@@ -40,6 +53,8 @@ describe("앱에 남은 기록으로 아는 공부", () => {
     expect(tasks.get("2026-12-28")).toEqual([{ area: null, tag: "할 일", label: "복습", minutes: null }]);
     expect(tasks.get("2026-12-29")![0]).toMatchObject({ label: "틀린 JS 문법 외우기", detail: "입력 6개" });
     expect(tasks.has("2026-12-30")).toBe(false);
+    const more = [{ ...createStudyDay("2026-12-30"), sessions: [createPastSession("2026-12-30", { kind: "light", label: "JS 문법 3일차 외우기" })] }];
+    expect(getDoneTasks({ jsLog, solves: [], answers: [], days: more }).get("2026-12-30")).toHaveLength(1);
     expect(tasks.get(DAY)![0].label).toBe("면접 답변 2개 연습");
   });
 });

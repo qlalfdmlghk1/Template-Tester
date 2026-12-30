@@ -444,7 +444,7 @@ describe("코드트리 계획", () => {
   });
   it("제출한 문제는 체크된 것으로 본다", () => {
     const { steps } = getTaskBlock("new", source);
-    expect(checkSteps(steps, { solvedUrls: getSolvedUrls(["되돌아오기 2"]), didJsWarmup: false, practiced: 0, didReview: false, didCs: false }).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
+    expect(checkSteps(steps, { solvedUrls: getSolvedUrls(["되돌아오기 2"]), passedNoteDays: new Set<number>(), didJsRetest: false, didJsWarmup: false, practiced: 0, didReview: false, didCs: false }).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
   });
 });
 

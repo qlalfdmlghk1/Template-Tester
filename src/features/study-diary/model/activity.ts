@@ -2,7 +2,8 @@ import { getStudyDateKey } from "@/shared/lib/date";
 import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
 import type { JsLog, JsTest } from "@/entities/js-test/model/js-test.type";
 import type { StudyDay, StudyStep } from "@/entities/study-day/model/study-day.type";
-import { JS_PATH, JS_WARMUP_PATH, getJsTitle } from "./routine";
+import { getJsStage, getNoteDays } from "@/entities/js-test/model/jsTest";
+import { JS_PATH, JS_RETEST_PATH, JS_WARMUP_PATH, getJsTitle, getNoteDaysOf, isNextJsLabel } from "./routine";
 import type { DayPlanTask } from "./routine";
 
 /** 앱에 남은 기록으로 아는, 하루에 한 공부 */
@@ -10,6 +11,9 @@ export interface DayActivity {
   /** 코드트리에서 혼자 풀어 제출한 문제 */
   solvedUrls: ReadonlySet<string>;
   jsLog?: JsLog;
+  /** 약점 노트에서 다 외운 날 (1부터) */
+  passedNoteDays: ReadonlySet<number>;
+  didJsRetest: boolean;
   /** JS 문법 몸풀기나 집중 훈련을 마쳤는지 */
   didJsWarmup: boolean;
   /** 연습한 면접 답변 수 */
@@ -33,6 +37,8 @@ export function getDayActivity({ dateKey, solvedUrls, jsTest, answers, day, csDu
   return {
     solvedUrls,
     jsLog: jsTest?.log?.filter((entry) => entry.dateKey === dateKey).at(-1),
+    passedNoteDays: new Set(jsTest ? getNoteDays(jsTest).flatMap((ids, index) => (ids.every((id) => jsTest.passedNotes.includes(id)) ? [index + 1] : [])) : []),
+    didJsRetest: getJsStage(jsTest) === "done",
     didJsWarmup: !jsTest?.focus && ((jsTest?.warmup?.dateKey === dateKey && jsTest.warmup.isFinished) || jsTest?.focusDone?.dateKey === dateKey),
     practiced: answers.filter(({ practicedOn }) => practicedOn === dateKey).length,
     didReview: answers.some(({ reviewedOn }) => reviewedOn === dateKey),
@@ -44,6 +50,9 @@ function isStepDone({ path, label }: StudyStep, activity: DayActivity): boolean 
   if (!path) return false;
   if (activity.solvedUrls.has(path)) return true;
   if (path === JS_PATH) return activity.jsLog !== undefined;
+  const noteDays = getNoteDaysOf(path);
+  if (noteDays) return noteDays.every((day) => activity.passedNoteDays.has(day));
+  if (path === JS_RETEST_PATH) return activity.didJsRetest;
   if (path === JS_WARMUP_PATH) return activity.didJsWarmup;
   if (path === "/theory/review") return activity.didCs;
   if (path !== "/interview") return false;
@@ -70,7 +79,7 @@ export function getDoneTasks({ jsLog, solves, answers, days }: DoneTaskSource): 
   const sessionLabels = new Map(days.map(({ dateKey, sessions }) => [dateKey, sessions.map(({ label }) => label)]));
 
   jsLog.forEach(({ dateKey, stage, detail }) => {
-    const isListed = sessionLabels.get(dateKey)?.some((label) => label.startsWith(getJsTitle(stage)) || label.startsWith("JS 문법"));
+    const isListed = sessionLabels.get(dateKey)?.some((label) => label.startsWith(getJsTitle(stage)) || (label.startsWith("JS 문법") && !isNextJsLabel(label)));
     if (!isListed) add(dateKey, { area: "coding", label: getJsTitle(stage), detail, minutes: null });
   });
   solves.forEach(({ title, solvedAt }) => add(getStudyDateKey(new Date(solvedAt)), { area: "coding", label: title, minutes: null }));

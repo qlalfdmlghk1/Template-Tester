@@ -496,6 +496,22 @@ export function getJsBlock({ stage, detail }: JsStudyStep, minutes: number): Stu
   return { kind: "light", title, detail: detail ?? null, target: null, steps: [{ label: step, minutes, path: JS_PATH, guide }] };
 }
 
+const NOTE_DAY_PATH = `${JS_PATH}?tab=note&day=`;
+export const JS_RETEST_PATH = `${JS_PATH}?tab=retest`;
+/** 미리 하는 약점 노트의 날. 오늘 몫과 따로 체크하려고 주소에 며칠째인지 적는다 */
+export const getNoteDaysOf = (path: string): number[] | null => (path.startsWith(NOTE_DAY_PATH) ? path.slice(NOTE_DAY_PATH.length).split("-").map(Number) : null);
+
+/** 오늘 JS 문법을 마치고 다음 것을 미리 할 때. 오늘 한 기록으로 바로 체크되지 않게 주소를 나눈다 */
+export function getNextJsBlock(jsStep: JsStudyStep): StudyBlock {
+  const block = getJsBlock(jsStep, 30);
+  const [, days, topics] = jsStep.detail?.match(/^([\d, ]+)일차 (.*)$/) ?? [];
+  if (!days) return { ...block, steps: block.steps.map((step) => ({ ...step, path: JS_RETEST_PATH })) };
+  return { ...block, title: `JS 문법 ${days}일차 외우기`, detail: topics, steps: block.steps.map((step) => ({ ...step, path: NOTE_DAY_PATH + days.split(", ").join("-") })) };
+}
+
+/** 미리 한 것인지. 오늘 몫과는 다른 공부다 */
+export const isNextJsLabel = (label: string) => /^JS 문법 [\d, ]+일차/.test(label);
+
 interface JsDaysSource {
   days: DayMap;
   finishedDates: ReadonlySet<string>;

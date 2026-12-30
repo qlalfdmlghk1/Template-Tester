@@ -62,7 +62,9 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
   // 다른 화면에서 남은 순서까지 다 하고 돌아오면 마치기를 누르지 않아도 끝난 것으로 적는다
   const finishedId = running && running.steps.length > 0 && running.steps.every((step) => step.isDone) ? running.id : null;
   useEffect(() => {
-    if (finishedId) onChange({ sessions: sessions.map((session) => (session.id === finishedId ? { ...session, endedAt: now } : session)) });
+    if (!finishedId) return;
+    setWantsMore(false);
+    onChange({ sessions: sessions.map((session) => (session.id === finishedId ? { ...session, endedAt: now } : session)) });
     // 끝난 공부가 바뀔 때 한 번만 적는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishedId]);
@@ -127,7 +129,8 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
     const steps = (
       <>
         {stepped.map((session) => (
-          <StepList key={session.id} steps={session.steps} onToggle={(index) => toggle(session, index)} />
+          // 순서가 하나뿐이면 무엇을 한 것인지 알 수 있게 공부 이름으로 보여준다
+          <StepList key={session.id} steps={session.steps.length === 1 ? [{ ...session.steps[0], label: session.label }] : session.steps} onToggle={(index) => toggle(session, index)} />
         ))}
         {(doneTasks.length > 0 || commute) && (
           <div className="mt-4">
@@ -253,6 +256,11 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
       {!isStudied && day?.isLightened && (
         <button type="button" className={subButton} onClick={() => onChange({ availability: "ok", isLightened: false })}>
           원래대로 하기
+        </button>
+      )}
+      {isStudied && wantsMore && (
+        <button type="button" className={subButton} onClick={() => setWantsMore(false)}>
+          돌아가기
         </button>
       )}
       {canPick && (
