@@ -201,7 +201,7 @@ export default function JsTest() {
       return (
         <Notice
           title={isEnough ? `오늘 집중 훈련 ${doneCount}개 끝!` : `집중 훈련할 문법 ${focusIds.length}개`}
-          detail={`${warmupResult}${isEnough ? `남은 ${focusIds.length}개는 내일 해도 돼요. 이제 코테를 시작해요.` : `모르겠다고 표시했거나 두 번 이상 틀린 문법이에요. 하루에 ${FOCUS_PER_DAY}개씩만 해요.`}`}
+          detail={`${warmupResult}${isEnough ? `남은 ${focusIds.length}개는 내일 해도 돼요. 이제 코테를 시작해요.` : `또 보려고 표시했거나 두 번 이상 틀린 문법이에요. 하루에 ${FOCUS_PER_DAY}개씩만 해요.`}`}
         >
           <AppButton {...(isEnough && { variant: "outline", color: "gray" })} onClick={() => focusOn(focusIds[0])}>
             {isEnough ? "하나 더 하기" : "집중 훈련 시작"}

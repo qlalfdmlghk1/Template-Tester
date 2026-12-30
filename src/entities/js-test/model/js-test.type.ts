@@ -97,7 +97,7 @@ export interface JsTest {
   flags: string[];
   /** 약점 노트에서 안 보고 다시 쓴 문제 */
   passedNotes: string[];
-  /** 진짜 모르겠다고 표시한 문법. 집중 훈련에 먼저 나온다 */
+  /** 나중에 또 보려고 표시한 문법. 이미 외운 것도 표시할 수 있다. 집중 훈련에 먼저 나온다 */
   hardIds?: string[];
   /** 외운 날. 예전 기록에는 없다 */
   passedOn?: Record<string, string>;

@@ -147,7 +147,7 @@ export function passNote(state: JsTest, id: string, dateKey: string): JsTest {
   return { ...next, log: [...rest, { dateKey, stage: "note", detail: `${getTopicNames(todays).join(", ")} ${todays.length}개` }] };
 }
 
-/** 진짜 모르겠다는 표시를 켜고 끈다 */
+/** 나중에 또 보기 표시를 켜고 끈다 */
 export function toggleHard(state: JsTest, id: string): JsTest {
   const hardIds = state.hardIds ?? [];
   return { ...state, hardIds: hardIds.includes(id) ? hardIds.filter((each) => each !== id) : [...hardIds, id] };
@@ -188,7 +188,7 @@ export function openWarmup(state: JsTest, ids: string[], dateKey: string): JsTes
   return { ...state, warmup: { ...createRun(picked, variants), dateKey } };
 }
 
-/** 집중 훈련을 할 문법. 진짜 모르겠다고 표시한 것, 많이 틀린 것 순서. 훈련하고 확인을 기다리는 것은 뺀다 */
+/** 집중 훈련을 할 문법. 나중에 또 보려고 표시한 것, 많이 틀린 것 순서. 훈련하고 확인을 기다리는 것은 뺀다 */
 export function getFocusIds({ stats, hardIds = [] }: Pick<JsTest, "stats" | "hardIds">): string[] {
   const isHard = (id: string) => hardIds.includes(id) && !stats[id].isChecking;
   return Object.keys(stats)
