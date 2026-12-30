@@ -512,6 +512,9 @@ export function getNextJsBlock(jsStep: JsStudyStep): StudyBlock {
 /** 미리 한 것인지. 오늘 몫과는 다른 공부다 */
 export const isNextJsLabel = (label: string) => /^JS 문법 [\d, ]+일차/.test(label);
 
+/** 가볍게 한 공부로 적히지만 코테 준비다 */
+const isJsLabel = (label: string) => isNextJsLabel(label) || Object.values(JS_LABELS).some(({ title }) => title === label);
+
 interface JsDaysSource {
   days: DayMap;
   finishedDates: ReadonlySet<string>;
@@ -816,7 +819,7 @@ export function getWeekPlan(week: string[], { days, studied, filledDates, todayK
 
     if (studied.has(dateKey)) {
       const sessions = days.get(dateKey)?.sessions ?? [];
-      const tasks = sessions.map(({ kind, label }) => ({ area: kind === "weekend" || kind === "light" ? null : TASK_AREAS[kind], label, minutes: null }));
+      const tasks = sessions.map(({ kind, label }) => ({ area: isJsLabel(label) ? ("coding" as const) : kind === "weekend" || kind === "light" ? null : TASK_AREAS[kind], label, minutes: null }));
       return { ...past, status: "done", tasks: [...tasks, ...(doneTasks?.get(dateKey) ?? [])] };
     }
     if (filledDates.has(dateKey)) return { ...past, status: "madeUp", tasks: [] };

@@ -4,12 +4,14 @@ import type { DayPlanTask } from "../model/routine";
 import { ProblemList } from "./ProblemList";
 import { getArea } from "./planStyle";
 
-/** 한 것은 카드마다 같은 자리에 표시한다 */
+/** 한 것은 카드마다 같은 자리에 표시한다. 요일을 옆으로 늘어놓으면 칸이 좁아 체크만 보인다 */
 export function DoneTag() {
   return (
     <span className="flex items-center gap-1 ml-auto">
-      <AppIcon name="check" size={16} />
-      했어요
+      <span className="lg:flex lg:items-center lg:justify-center lg:w-5 lg:h-5 lg:rounded-full lg:bg-hero lg:text-hero-ink">
+        <AppIcon name="check" size={14} />
+      </span>
+      <span className="lg:sr-only">했어요</span>
     </span>
   );
 }
