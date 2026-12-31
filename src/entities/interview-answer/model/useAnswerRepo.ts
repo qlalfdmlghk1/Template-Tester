@@ -29,6 +29,8 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
   const [isRepoLoading, setIsRepoLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 마지막으로 레포에서 가져온 때 */
+  const [pulledAt, setPulledAt] = useState<Date | null>(null);
   const hasSynced = useRef(false);
   const syncedAt = useRef(0);
 
@@ -56,12 +58,19 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
         for (const item of answers.filter((answer) => answer.isUnsynced)) {
           // 레포에서 다른 파일로 옮긴 질문이면 옮긴 곳에 적는다
           const category = inputs.find((input) => input.id === item.id)?.category ?? item.category;
-          await pushAnswer(target, { ...item, category });
-          await updateAnswer(item.id, { isUnsynced: false });
+          try {
+            await pushAnswer(target, { ...item, category });
+            await updateAnswer(item.id, { isUnsynced: false });
+          } catch (cause) {
+            // 하나를 못 보내도 레포에서 바뀐 것은 가져온다. 못 보낸 답변은 덮어쓰지 않고 다음에 다시 보낸다
+            console.error("면접 답변 커밋 실패:", cause);
+            setError(`앱에서 고친 답변을 GitHub에 보내지 못했어요. ${getSyncError(cause)}`);
+          }
         }
         // answers에는 방금 보낸 답변이 아직 안 보낸 것으로 남아 있어, 먼저 읽은 옛 답변으로 덮이지 않는다
         const changes = getAnswerChanges(answers, inputs);
         if (changes.upserts.length > 0 || changes.removedIds.length > 0) await applyChanges(changes);
+        setPulledAt(new Date());
       } catch (cause) {
         console.error("면접 답변 레포 연결 실패:", cause);
         setError(getSyncError(cause));
@@ -126,5 +135,5 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
     [repo, updateAnswer],
   );
 
-  return { repo, isRepoLoading, isSyncing, error, sync, connect, disconnect, editAnswer };
+  return { repo, isRepoLoading, isSyncing, pulledAt, error, sync, connect, disconnect, editAnswer };
 }

@@ -31,7 +31,7 @@ export default function InterviewPractice() {
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const { answers, isLoading, hasError, reload, updateAnswer, applyChanges } = useInterviewAnswers();
-  const { repo, isRepoLoading, isSyncing, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
+  const { repo, isRepoLoading, isSyncing, pulledAt, error: syncError, sync, connect, disconnect, editAnswer } = useAnswerRepo({ answers, isReady: !isLoading && !hasError, updateAnswer, applyChanges });
   const { targets, target, changeTarget, pickVersion, toView } = useAnswerViews(answers);
   const { companies } = useCompanies();
   const [addingItem, setAddingItem] = useState<AnswerView | null>(null);
@@ -152,6 +152,14 @@ export default function InterviewPractice() {
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 이상하면 바로 고쳐요." actions={repoButton} />
 
+        {repo && pulledAt && !isSyncing && !syncError && unsyncedCount === 0 && (
+          <div className="flex items-center justify-end gap-3 mb-2 text-sm text-textSecondary">
+            <p role="status">{pulledAt.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}에 GitHub에서 가져왔어요</p>
+            <button type="button" onClick={() => sync(repo).catch(() => undefined)} className="shrink-0 min-h-[44px] font-semibold whitespace-nowrap underline underline-offset-4 text-primary">
+              다시 가져오기
+            </button>
+          </div>
+        )}
         {(syncError || (repo && isSyncing) || (repo && unsyncedCount > 0)) && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 text-sm rounded-md bg-brand-soft text-text">
             <p className="min-w-0">
