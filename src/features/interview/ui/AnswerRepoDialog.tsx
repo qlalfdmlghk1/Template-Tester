@@ -99,6 +99,13 @@ export function AnswerRepoDialog({ repo, onClose, onConnect, onDisconnect }: Ans
           <li>Permissions에서 Contents를 Read and write로 바꿔요.</li>
           <li>만든 열쇠를 복사해 위에 붙여 넣어요.</li>
         </ol>
+        <p className="mt-3">
+          전에 만든 열쇠가 있으면{" "}
+          <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
+            열쇠 목록
+          </a>
+          에서 골라 Regenerate token을 눌러요. 권한은 그대로 두고 새 열쇠만 받아요.
+        </p>
       </div>
       {error && (
         <p role="alert" className="text-sm text-error">

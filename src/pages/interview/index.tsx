@@ -152,6 +152,14 @@ export default function InterviewPractice() {
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 이상하면 바로 고쳐요." actions={repoButton} />
 
+        {!repo && !isRepoLoading && !isLoading && !hasError && answers.length > 0 && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 text-sm rounded-md bg-brand-soft text-text">
+            <p className="min-w-0">GitHub 레포 연결이 끊겨 있어요. 레포에서 고친 답변이 여기에 안 보여요.</p>
+            <AppButton size="sm" onClick={() => setIsRepoOpen(true)}>
+              다시 연결하기
+            </AppButton>
+          </div>
+        )}
         {repo && pulledAt && !isSyncing && !syncError && unsyncedCount === 0 && (
           <div className="flex items-center justify-end gap-3 mb-2 text-sm text-textSecondary">
             <p role="status">{pulledAt.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}에 GitHub에서 가져왔어요</p>
