@@ -112,16 +112,16 @@ describe("외울 것 나누기", () => {
   const tested = answer(start, "test", JS_IDS.filter((id) => !right.includes(id)));
   const details = (state: JsTest) => getStudySteps(state).map(({ detail }) => detail);
 
-  it("약점 47개를 주제 순서대로 나흘에 나누고, 다음 날 재시험을 본다", () => {
-    expect(getNoteDays(tested).map((ids) => ids.length)).toEqual([17, 12, 8, 10]);
-    expect(details(tested)).toEqual(["1일차 입력, 출력·숫자, 조건·반복 17개", "2일차 배열 기본, 배열 메서드, 정렬 12개", "3일차 문자열 8개", "4일차 2차원·객체 10개", "47문제"]);
+  it("약점 48개를 주제 순서대로 나흘에 나누고, 다음 날 재시험을 본다", () => {
+    expect(getNoteDays(tested).map((ids) => ids.length)).toEqual([17, 12, 8, 11]);
+    expect(details(tested)).toEqual(["1일차 입력, 출력·숫자, 조건·반복 17개", "2일차 배열 기본, 배열 메서드, 정렬 12개", "3일차 문자열 8개", "4일차 2차원·객체 11개", "48문제"]);
   });
   it("외운 만큼 줄고, 조금 남으면 다음 날 것과 합친다", () => {
     const [first] = getNoteDays(tested);
     expect(details({ ...tested, passedNotes: first.slice(0, 6) })[0]).toBe("1일차 출력·숫자, 조건·반복 11개");
     expect(details({ ...tested, passedNotes: first.slice(0, 15) })[0]).toBe("1, 2일차 조건·반복, 배열 기본, 배열 메서드, 정렬 14개");
     expect(getNoteDays({ ...tested, passedNotes: first })).toEqual(getNoteDays(tested));
-    expect(getStudySteps({ ...tested, passedNotes: getWeakIds(tested) })).toEqual([{ stage: "retest", detail: "47문제" }]);
+    expect(getStudySteps({ ...tested, passedNotes: getWeakIds(tested) })).toEqual([{ stage: "retest", detail: "48문제" }]);
   });
   it("번호만으로 안 주제가 문제에 적힌 주제와 같다", () => {
     JS_ITEMS.forEach(({ id, topic }) => expect(getTopicOf(id)).toBe(topic));
@@ -136,7 +136,7 @@ describe("하루치 기록", () => {
   const notes = (state: JsTest) => state.log!.filter(({ stage }) => stage === "note");
 
   it("진단과 재시험을 마친 날을 남긴다", () => {
-    expect(tested.log).toEqual([{ dateKey: DAY, stage: "test", detail: "56문제" }]);
+    expect(tested.log).toEqual([{ dateKey: DAY, stage: "test", detail: "57문제" }]);
     expect(answer(startRetest(tested), "retest", []).log!.at(-1)).toEqual({ dateKey: DAY, stage: "retest", detail: `${weak.length}문제` });
   });
   it("하루에 외울 묶음을 다 외워야 남기고, 예전 기록에 log가 없어도 된다", () => {

@@ -19,7 +19,7 @@ describe("JS 문법 채점", () => {
         if (question.mode !== "read") expect(question.expected).toHaveLength(question.tests!.length);
       }
     }
-    expect(JS_ITEMS).toHaveLength(56);
+    expect(JS_ITEMS).toHaveLength(57);
     expect(failed).toEqual([]);
   });
   it("모범 답안과 달라도 결과가 맞으면 정답이다", () => {

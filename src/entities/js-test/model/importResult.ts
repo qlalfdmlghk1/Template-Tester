@@ -2,6 +2,9 @@ import { JS_IDS, getJsItem } from "./items";
 import { createJsTest, finishJsRun, submitJsAnswer } from "./jsTest";
 import type { JsTest } from "./js-test.type";
 
+/** 시험지에 있는 문제. 번호로 찾으니 시험지를 만든 뒤에 더한 문법은 뺀다 */
+export const SHEET_IDS = JS_IDS.filter((id) => id !== "gr6");
+
 /** 따로 푼 시험지의 결과 */
 export interface SheetResult {
   variant: "a" | "b";
@@ -19,11 +22,11 @@ export function parseSheetResult(text: string): { result: SheetResult } | { erro
   const head = text.match(/\[JS 기본 문법 점검 TEST\]\s*(\d+)\/(\d+)/);
   if (!head) return { error: "시험지에서 복사한 결과가 아니에요." };
   const [correct, total] = [Number(head[1]), Number(head[2])];
-  if (total !== JS_IDS.length) return { error: `${JS_IDS.length}문제짜리 시험지만 가져올 수 있어요.` };
+  if (total !== SHEET_IDS.length) return { error: `${SHEET_IDS.length}문제짜리 시험지만 가져올 수 있어요.` };
 
   const flagLine = text.match(/^헷갈림:(.*)$/m);
   if (!flagLine) return { error: "글이 끝까지 복사되지 않았어요. 시험지에서 다시 복사해 주세요." };
-  const toId = (number: string) => JS_IDS[Number(number) - 1];
+  const toId = (number: string) => SHEET_IDS[Number(number) - 1];
 
   const wrong = new Map<string, string>();
   const keys = new Map<string, string>();
@@ -45,16 +48,16 @@ export function parseSheetResult(text: string): { result: SheetResult } | { erro
 
 /** 시험지 결과를 끝난 진단으로 바꾼다. 풀던 진단은 지우고 지난 점수는 남긴다 */
 export function importSheetResult(previous: JsTest | null, { variant, wrong, flags }: SheetResult, dateKey: string): JsTest {
-  const base = createJsTest(JS_IDS);
+  const base = createJsTest(SHEET_IDS);
   const start: JsTest = {
     ...base,
-    test: { ...base.test, variants: Object.fromEntries(JS_IDS.map((id) => [id, variant] as const)) },
+    test: { ...base.test, variants: Object.fromEntries(SHEET_IDS.map((id) => [id, variant] as const)) },
     flags,
     hardIds: previous?.hardIds ?? [],
     // 처음 푸는 진단이면 풀다 만 기록이 두 번 틀린 것으로 세어지지 않게 비운다
     ...(previous && previous.history.length > 0 && { stats: previous.stats, history: previous.history }),
   };
-  const done = JS_IDS.reduce((state, id) => submitJsAnswer(state, "test", id, wrong.get(id) ?? "", { isCorrect: !wrong.has(id), message: "" }, dateKey), start);
+  const done = SHEET_IDS.reduce((state, id) => submitJsAnswer(state, "test", id, wrong.get(id) ?? "", { isCorrect: !wrong.has(id), message: "" }, dateKey), start);
   // 푼 날을 모르므로 오늘 공부한 것으로 치지 않는다
   return { ...finishJsRun(done, "test", dateKey), log: previous?.log ?? [] };
 }

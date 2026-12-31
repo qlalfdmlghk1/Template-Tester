@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importSheetResult, parseSheetResult } from "./importResult";
+import { SHEET_IDS, importSheetResult, parseSheetResult } from "./importResult";
 import { JS_IDS, getJsItem } from "./items";
 import { createJsTest, getCorrectCount, getFocusIds, getWeakIds, submitJsAnswer } from "./jsTest";
 
@@ -7,10 +7,10 @@ const DAY = "2026-12-29";
 /** 시험지가 복사해 주는 글 */
 const makeSheet = (wrong: [number, string][], flags = "없음", variant: "a" | "b" = "a") =>
   [
-    `[JS 기본 문법 점검 TEST] ${JS_IDS.length - wrong.length}/${JS_IDS.length} · 41분 4초`,
+    `[JS 기본 문법 점검 TEST] ${SHEET_IDS.length - wrong.length}/${SHEET_IDS.length} · 41분 4초`,
     "주제별: 입력 5/6",
     "오답:",
-    ...wrong.map(([number, answer]) => `${number}번 내 답: ${answer.replace(/\n/g, " ⏎ ")} / 정답: ${getJsItem(JS_IDS[number - 1])![variant].answer.replace(/\n/g, " ⏎ ")}`),
+    ...wrong.map(([number, answer]) => `${number}번 내 답: ${answer.replace(/\n/g, " ⏎ ")} / 정답: ${getJsItem(SHEET_IDS[number - 1])![variant].answer.replace(/\n/g, " ⏎ ")}`),
     `헷갈림: ${flags}`,
   ].join("\n");
 const parse = (text: string) => {
