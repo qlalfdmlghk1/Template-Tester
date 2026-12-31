@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
@@ -24,6 +23,7 @@ import { AnswerList } from "@/features/interview/ui/AnswerList";
 import { AnswerRow } from "@/features/interview/ui/AnswerRow";
 import { CompanyAnswers } from "@/features/interview/ui/CompanyAnswers";
 import { PracticeCard } from "@/features/interview/ui/PracticeCard";
+import { RepoStatus } from "@/features/interview/ui/RepoStatus";
 import { TargetSelect } from "@/features/interview/ui/TargetSelect";
 import { WeekPanel } from "@/features/interview/ui/WeekPanel";
 
@@ -140,17 +140,21 @@ export default function InterviewPractice() {
   };
 
   const unsyncedCount = answers.filter((item) => item.isUnsynced).length;
-  const repoButton = !isRepoLoading && (
-    <AppButton variant="outline" iconLeft={repo && <AppIcon name="check" size={16} className="text-green-700" />} onClick={() => setIsRepoOpen(true)}>
-      {repo ? "레포 연결됨" : "레포 연결하기"}
-    </AppButton>
-  );
+  const repoAction =
+    !isRepoLoading &&
+    (repo ? (
+      <RepoStatus isSyncing={isSyncing} hasProblem={syncError !== null || unsyncedCount > 0} pulledAt={pulledAt} onSync={() => sync(repo).catch(() => undefined)} onOpenSettings={() => setIsRepoOpen(true)} />
+    ) : (
+      <AppButton variant="outline" onClick={() => setIsRepoOpen(true)}>
+        레포 연결하기
+      </AppButton>
+    ));
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
-        <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 이상하면 바로 고쳐요." actions={repoButton} />
+        <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 이상하면 바로 고쳐요." actions={repoAction} />
 
         {!repo && !isRepoLoading && !isLoading && !hasError && answers.length > 0 && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 text-sm rounded-md bg-brand-soft text-text">
@@ -160,20 +164,12 @@ export default function InterviewPractice() {
             </AppButton>
           </div>
         )}
-        {repo && pulledAt && !isSyncing && !syncError && unsyncedCount === 0 && (
-          <div className="flex items-center justify-end gap-3 mb-2 text-sm text-textSecondary">
-            <p role="status">{pulledAt.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}에 GitHub에서 가져왔어요</p>
-            <button type="button" onClick={() => sync(repo).catch(() => undefined)} className="shrink-0 min-h-[44px] font-semibold whitespace-nowrap underline underline-offset-4 text-primary">
-              다시 가져오기
-            </button>
-          </div>
-        )}
-        {(syncError || (repo && isSyncing) || (repo && unsyncedCount > 0)) && (
+        {!isSyncing && (syncError || (repo && unsyncedCount > 0)) && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 text-sm rounded-md bg-brand-soft text-text">
             <p className="min-w-0">
-              {isSyncing ? "GitHub에서 답변을 확인하고 있어요..." : (syncError ?? `아직 GitHub에 보내지 못한 답변이 ${unsyncedCount}개 있어요.`)}
+              {syncError ?? `아직 GitHub에 보내지 못한 답변이 ${unsyncedCount}개 있어요.`}
             </p>
-            {repo && !isSyncing && (
+            {repo && (
               <AppButton size="sm" variant="outline" onClick={() => sync(repo).catch(() => undefined)}>
                 다시 맞추기
               </AppButton>

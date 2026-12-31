@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { AppTextarea } from "@/shared/ui/atoms/AppTextarea";
 import { cn } from "@/shared/lib/cn";
 import type { InterviewAnswer } from "@/entities/interview-answer/model/interview-answer.type";
+import { parseNote } from "../model/note";
 import { formatSeconds, getSpeakingSeconds } from "../model/practice";
+import { NoteHead, NoteTail } from "./AnswerNotes";
 
 /** 1분 답변이 길다고 알려줄 초 */
 const LONG_SECONDS = 75;
@@ -17,23 +18,16 @@ interface AnswerTextProps {
   action?: ReactNode;
 }
 
-/** 조심할 점과 내 답변, 말하는 데 걸리는 시간 */
+/** 메모와 내 답변, 말하는 데 걸리는 시간 */
 export function AnswerText({ item, draft, onDraftChange, action }: AnswerTextProps) {
+  const note = parseNote(item.note);
   const text = draft ?? item.answer;
   const seconds = getSpeakingSeconds(text);
   const isLong = seconds > LONG_SECONDS;
 
   return (
     <>
-      {item.note && (
-        <div className="flex gap-2 mb-5 text-sm leading-relaxed text-textSecondary">
-          <AppIcon name="light-bulb" size={18} className="shrink-0 mt-0.5" />
-          <p className="min-w-0 whitespace-pre-line">
-            <span className="sr-only">조심할 점: </span>
-            {item.note}
-          </p>
-        </div>
-      )}
+      <NoteHead note={note} />
       <div className="flex items-center justify-between gap-3 min-h-[32px] mb-1.5">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <span className="font-semibold text-text">내 답변</span>
@@ -51,6 +45,7 @@ export function AnswerText({ item, draft, onDraftChange, action }: AnswerTextPro
       ) : (
         <p className={cn("text-base leading-relaxed whitespace-pre-line", text ? "text-text" : "text-textSecondary")}>{text || "아직 적어 둔 답변이 없어요."}</p>
       )}
+      <NoteTail note={note} />
     </>
   );
 }
