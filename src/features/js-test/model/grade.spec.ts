@@ -19,7 +19,7 @@ describe("JS 문법 채점", () => {
         if (question.mode !== "read") expect(question.expected).toHaveLength(question.tests!.length);
       }
     }
-    expect(JS_ITEMS).toHaveLength(57);
+    expect(JS_ITEMS).toHaveLength(65);
     expect(failed).toEqual([]);
   });
   it("모범 답안과 달라도 결과가 맞으면 정답이다", () => {
@@ -33,6 +33,19 @@ describe("JS 문법 채점", () => {
     expect(check(get("in3").a, "[n, m] = lines[0].split(' ').map(Number)").message).toContain("let이나 const");
     expect(check(get("lo1").a, "const res = [];").message).toContain("return을 빠뜨렸는지");
     expect((await gradeAnswer(get("ar1").a, "  ")).isCorrect).toBe(false);
+  });
+  it("나중에 더한 문제는 흔한 틀린 답을 틀렸다고 한다", () => {
+    const wrongs: [string, string, string][] = [
+      ["ou7", "n.toString()", "Number(s)"],
+      ["ou8", "a - b", "n / m"],
+      ["lo7", "return n;", "function fact(x) {\n  return x === 0 ? 1 : x * fact(x - 1);\n}"],
+      ["lo8", "let min = 0;\nfor (const x of arr) if (x < min) min = x;\nreturn min;", "let max = 0;\nfor (const x of arr) if (x > max) max = x;\nreturn max;"],
+      ["ar7", "return arr;", "return n;"],
+      ["se2", "s.remove(x);", "return logs.length;"],
+      ["so6", "people.sort((a, b) => a - b)", "items.sort((a, b) => b.price - a.price)"],
+      ["st10", "n.padStart(2, '0')", "`${h}:${m}`"],
+    ];
+    wrongs.forEach(([id, a, b]) => expect([check(get(id).a, a).isCorrect, check(get(id).b, b).isCorrect]).toEqual([false, false]));
   });
   it("값을 코드 모양으로 적는다", () => {
     expect(toLiteral([1, "a\n", { b: true }])).toBe("[1, 'a\\n', { b: true }]");

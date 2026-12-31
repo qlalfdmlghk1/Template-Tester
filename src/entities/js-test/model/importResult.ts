@@ -3,7 +3,7 @@ import { createJsTest, finishJsRun, submitJsAnswer } from "./jsTest";
 import type { JsTest } from "./js-test.type";
 
 /** 시험지에 있는 문제. 번호로 찾으니 시험지를 만든 뒤에 더한 문법은 뺀다 */
-export const SHEET_IDS = JS_IDS.filter((id) => id !== "gr6");
+export const SHEET_IDS = JS_IDS.filter((id) => !["gr6", "ou7", "ou8", "lo7", "lo8", "ar7", "se2", "so6", "st10"].includes(id));
 
 /** 따로 푼 시험지의 결과 */
 export interface SheetResult {

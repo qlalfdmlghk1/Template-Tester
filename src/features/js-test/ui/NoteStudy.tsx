@@ -12,6 +12,8 @@ import { NoteCard } from "./NoteCard";
 
 interface NoteStudyProps {
   state: JsTest;
+  /** 처음 열 유형. 없으면 외울 차례부터 연다 */
+  topic?: number;
   onPass: (id: string) => void;
   onToggleHard: (id: string) => void;
   onFocus: (id: string) => void;
@@ -27,13 +29,16 @@ function Star({ isFilled }: { isFilled: boolean }) {
 }
 
 /** 약점을 날마다 나눠 하나씩 외운다. 날과 번호를 눌러 옮겨 다닌다 */
-export function NoteStudy({ state, onPass, onToggleHard, onFocus, onRetest }: NoteStudyProps) {
+export function NoteStudy({ state, topic, onPass, onToggleHard, onFocus, onRetest }: NoteStudyProps) {
   const days = getNoteDays(state).map((ids) => ids.filter((id) => getJsItem(id)));
   const isPassed = (id: string) => state.passedNotes.includes(id);
   const findDay = () => days.findIndex((ids) => !ids.every(isPassed));
 
-  const [day, setDay] = useState(() => Math.max(0, findDay()));
-  const [currentId, setCurrentId] = useState(() => days[day].find((id) => !isPassed(id)) ?? days[day][0]);
+  const picked = days.flat().filter((id) => getJsItem(id)!.topic === topic);
+  const pickedId = picked.find((id) => !isPassed(id)) ?? picked[0];
+
+  const [day, setDay] = useState(() => Math.max(0, pickedId ? days.findIndex((ids) => ids.includes(pickedId)) : findDay()));
+  const [currentId, setCurrentId] = useState(() => pickedId ?? days[day].find((id) => !isPassed(id)) ?? days[day][0]);
   const [isDone, setIsDone] = useState(false);
 
   // 모아 보는 동안 표시를 꺼도 목록에서 바로 사라지지 않게 열 때 정한다

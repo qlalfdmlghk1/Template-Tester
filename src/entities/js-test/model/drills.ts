@@ -5,6 +5,8 @@ const three = <T,>(make: () => T): T[] => [make(), make(), make()];
 const NAMES = ["kim", "lee", "park", "choi", "jung", "han"];
 /** 합이나 개수가 겹치지 않게 뽑은 [이름, 점수] 목록 */
 const people = (r: RandomKit, scores: number[]) => r.sample(NAMES, 5).map((name) => [name, r.pick(scores)] as [string, number]);
+/** 이름과 겹치지 않는 값 하나씩을 가진 객체 목록 */
+const records = (r: RandomKit, field: string, values: number[]) => { const picked = r.sample(values, 3); return r.sample(NAMES, 3).map((name, index) => ({ name, [field]: picked[index] })); };
 const grid = (r: RandomKit, rows: number, cols: number, max = 9) => Array.from({ length: rows }, () => r.ints(cols, 1, max));
 const charGrid = (r: RandomKit, rows: number, cols: number) => Array.from({ length: rows }, () => Array.from({ length: cols }, () => r.pick(["#", ".", "o"])).join(""));
 const counts = (r: RandomKit) => Object.fromEntries(r.sample([1, 2, 3, 5, 7, 8, 11, 12], 4).map((key, index) => [key, [6, 1, 3, 2][index]]));
@@ -414,5 +416,61 @@ export const DRILLS: Record<string, DrillMaker[]> = {
     (r) => b("target이 되는 <b>두 수의 인덱스 [앞, 뒤]</b>를 return하세요. 답은 꼭 하나예요. Map에 지나온 값의 인덱스를 담아요.", "arr target", (() => { const [x, y, z] = r.sample([1, 2, 4, 8, 16, 32], 3); return [[[x, y, z], y + z], [[y, x, z], x + y], [[z, x, y], z + y]]; })(), "const m = new Map();\nfor (let i = 0; i < arr.length; i++) {\n  if (m.has(target - arr[i])) return [m.get(target - arr[i]), i];\n  m.set(arr[i], i);\n}"),
     (r) => e("Map인 m에서 <b>값이 가장 큰 항목의 [키, 값]</b>을 구하세요.", "m", three(() => { const points = r.sample([3, 8, 15, 21, 40], 3); return [{ $m: r.sample(NAMES, 3).map((name, index) => [name, points[index]]) }]; }), "[...m].sort((a, b) => b[1] - a[1])[0]"),
     (r) => e("names의 이름을 Map인 m에서 찾아 <b>점수 배열로 바꾸세요.</b> 없으면 0이에요.", "names m", three(() => { const [x, y, z] = r.sample(NAMES, 3); return [[z, x, y], { $m: [[x, r.int(1, 50)], [y, r.int(51, 99)]] }]; }), "names.map(name => m.get(name) ?? 0)"),
+  ],
+  ou7: [
+    (r) => e("숫자 n을 <b>2진수 문자열</b>로 바꾸세요.", "n", r.sample([5, 6, 8, 9, 10, 12, 13, 18, 21], 3).map((n) => [n]), "n.toString(2)"),
+    (r) => e("2진수 문자열 s를 <b>10진수 숫자</b>로 바꾸세요.", "s", r.sample([5, 6, 9, 11, 14, 19, 22], 3).map((n) => [n.toString(2)]), "parseInt(s, 2)"),
+    (r) => { const base = r.pick([3, 4, 5, 8]); return e(`숫자 n을 <b>${base}진수 문자열</b>로 바꾸세요.`, "n", r.sample([10, 17, 23, 31, 42, 58], 3).map((n) => [n]), `n.toString(${base})`); },
+    (r) => { const base = r.pick([3, 4, 5, 8]); return e(`${base}진수 문자열 s를 <b>10진수 숫자</b>로 바꾸세요.`, "s", r.sample([10, 17, 23, 31, 42, 58], 3).map((n) => [n.toString(base)]), `parseInt(s, ${base})`); },
+    (r) => e("숫자 n을 2진수로 썼을 때 <b>1이 몇 개</b>인지 구하세요.", "n", [r.pick([4, 8, 16]), r.pick([7, 11, 13]), r.pick([15, 23, 27])].map((n) => [n]), "n.toString(2).split('').filter(c => c === '1').length"),
+  ],
+  ou8: [
+    (r) => { const [a, b] = [r.int(1, 9), r.int(11, 30)]; return e("두 수의 <b>차이</b>를 구하세요. (항상 0 이상)", "a b", [[a, b], [b, a], [a, a]], "Math.abs(a - b)"); },
+    (r) => { const m = r.int(3, 6); return e("n명이 m명씩 차에 탄다. <b>필요한 차의 수</b>를 구하세요.", "n m", [[m * r.int(2, 4) + 1, m], [m * 5, m], [1, m]], "Math.ceil(n / m)"); },
+    (r) => { const size = r.pick([5, 10, 20]); return e(`글 n개를 한 쪽에 ${size}개씩 보여준다. <b>모두 몇 쪽</b>인지 구하세요.`, "n", [[size * r.int(2, 4) + r.int(1, 4)], [size], [size * 6]], `Math.ceil(n / ${size})`); },
+    (r) => { const m = r.int(3, 6); return e("돈 n원으로 m원짜리를 <b>최대 몇 개</b> 살 수 있는지 구하세요.", "n m", [[m * r.int(2, 4) + m - 1, m], [m * 5, m], [m - 1, m]], "Math.floor(n / m)"); },
+    (r) => e("각 값이 <b>k와 얼마나 차이 나는지</b>(항상 0 이상)를 담은 배열을 만드세요.", "arr k", three(() => [r.ints(4, 1, 20), r.int(8, 12)]), "arr.map(x => Math.abs(x - k))"),
+  ],
+  lo7: [
+    (r) => b("<b>재귀 함수</b>를 만들어 1부터 n까지의 합을 return하세요.", "n", [r.int(3, 6), r.int(8, 12), 0].map((n) => [n]), "function sum(x) {\n  if (x === 0) return 0;\n  return x + sum(x - 1);\n}\nreturn sum(n);"),
+    (r) => b("<b>재귀 함수</b>를 만들어 n!(1부터 n까지의 곱)을 return하세요. (0!은 1)", "n", [r.int(3, 4), r.int(5, 7), 0].map((n) => [n]), "function fact(x) {\n  if (x === 0) return 1;\n  return x * fact(x - 1);\n}\nreturn fact(n);"),
+    (r) => b("<b>재귀 함수</b>를 만들어 a를 n번 곱한 값을 return하세요. (n이 0이면 1)", "a n", [[r.int(2, 3), r.int(3, 5)], [r.int(4, 6), 2], [7, 0]], "function power(x) {\n  if (x === 0) return 1;\n  return a * power(x - 1);\n}\nreturn power(n);"),
+    (r) => b("<b>재귀 함수</b>를 만들어 피보나치 수열의 n번째 수를 return하세요. (0번째는 0, 1번째는 1, 그다음부터는 앞의 두 수의 합)", "n", [r.int(4, 6), r.int(7, 10), 1].map((n) => [n]), "function fibo(x) {\n  if (x < 2) return x;\n  return fibo(x - 1) + fibo(x - 2);\n}\nreturn fibo(n);"),
+    (r) => b("<b>재귀 함수</b>를 만들어 숫자 n의 각 자리 수의 합을 return하세요.", "n", [r.int(11, 99), r.int(100, 999), r.int(1000, 9999)].map((n) => [n]), "function sum(x) {\n  if (x === 0) return 0;\n  return x % 10 + sum(Math.floor(x / 10));\n}\nreturn sum(n);"),
+  ],
+  lo8: [
+    (r) => b("<b>반복문으로</b> 배열의 최솟값을 찾아 return하세요.", "arr", [[r.ints(4, 3, 30)], [r.ints(4, 40, 60)], [r.ints(3, -9, -1)]], "let min = Infinity;\nfor (const x of arr) if (x < min) min = x;\nreturn min;"),
+    (r) => b("<b>반복문으로</b> 배열의 최댓값을 찾아 return하세요. (전부 음수일 수도 있어요)", "arr", [[r.ints(4, -30, -1)], [r.ints(4, 1, 30)], [r.ints(3, 40, 60)]], "let max = -Infinity;\nfor (const x of arr) if (x > max) max = x;\nreturn max;"),
+    (r) => b("<b>반복문으로</b> 짝수 중 가장 작은 값을 찾아 return하세요. (짝수는 꼭 있어요)", "arr", [[[1, r.int(5, 9) * 2, r.int(2, 4) * 2, 3]], [[r.int(10, 20) * 2, 5, 9]], [[7, r.int(25, 30) * 2, r.int(31, 40) * 2]]], "let min = Infinity;\nfor (const x of arr) if (x % 2 === 0 && x < min) min = x;\nreturn min;"),
+    (r) => b("<b>반복문으로</b> 최댓값에서 최솟값을 뺀 값을 return하세요.", "arr", [[r.ints(4, 1, 30)], [r.ints(4, -30, -1)], [[r.int(1, 9)]]], "let min = Infinity, max = -Infinity;\nfor (const x of arr) {\n  if (x < min) min = x;\n  if (x > max) max = x;\n}\nreturn max - min;"),
+    (r) => b("<b>반복문으로</b> 최솟값이 있는 <b>인덱스</b>를 찾아 return하세요. (같은 값은 없어요)", "arr", [0, 2, 3].map((at) => { const arr = r.sample([12, 15, 18, 21, 24, 27, 30], 4); arr[at] = r.int(1, 9); return [arr]; }), "let min = Infinity, index = -1;\nfor (let i = 0; i < arr.length; i++) {\n  if (arr[i] < min) {\n    min = arr[i];\n    index = i;\n  }\n}\nreturn index;"),
+  ],
+  ar7: [
+    (r) => b("큐에 arr이 들어 있다. <b>앞에서 하나씩 꺼내</b> res에 담고, 꺼낸 값이 1보다 크면 <b>1을 뺀 값을 큐 맨 뒤에</b> 넣는다. 큐가 빌 때까지 반복한 뒤 res를 return하세요.", "arr", three(() => [r.ints(r.int(2, 3), 1, 3)]), "const q = [...arr], res = [];\nlet h = 0;\nwhile (h < q.length) {\n  const x = q[h++];\n  res.push(x);\n  if (x > 1) q.push(x - 1);\n}\nreturn res;"),
+    (r) => b("1부터 n까지 카드가 큐에 있다. <b>맨 앞 카드를 버리고, 그다음 카드를 맨 뒤로</b> 옮기는 일을 한 장이 남을 때까지 반복한다. 마지막 카드를 return하세요.", "n", [[r.int(5, 7)], [1], [r.int(9, 12)]], "const q = [];\nfor (let i = 1; i <= n; i++) q.push(i);\nlet h = 0;\nwhile (q.length - h > 1) {\n  h++;\n  q.push(q[h++]);\n}\nreturn q[h];"),
+    (r) => b("1부터 n까지 사람이 큐에 있다. <b>맨 앞 사람을 맨 뒤로 k - 1번 옮긴 뒤, 맨 앞 사람을 뺀다.</b> 큐가 빌 때까지 반복해서 빠진 순서를 배열로 return하세요.", "n k", [[r.int(4, 6), 2], [r.int(4, 6), 3], [3, 1]], "const q = [], res = [];\nfor (let i = 1; i <= n; i++) q.push(i);\nlet h = 0;\nwhile (h < q.length) {\n  for (let i = 1; i < k; i++) q.push(q[h++]);\n  res.push(q[h++]);\n}\nreturn res;"),
+    (r) => b("큐에 arr이 들어 있다. <b>앞에서 하나씩 꺼내</b> 짝수면 <b>반으로 나눠 맨 뒤에</b> 넣고, 홀수면 res에 담는다. 큐가 빌 때까지 반복한 뒤 res를 return하세요.", "arr", three(() => [[r.pick([4, 6, 12, 20]), ...r.ints(2, 1, 9)]]), "const q = [...arr], res = [];\nlet h = 0;\nwhile (h < q.length) {\n  const x = q[h++];\n  if (x % 2 === 0) q.push(x / 2);\n  else res.push(x);\n}\nreturn res;"),
+    (r) => b("큐에 arr이 들어 있다. <b>맨 앞 값을 꺼내 맨 뒤에 넣는 일을 k번</b> 한 뒤, 큐에 남은 값을 앞에서부터 배열로 return하세요.", "arr k", [[r.sample([1, 2, 3, 4, 5, 6, 7, 8, 9], 4), 1], [r.sample([1, 2, 3, 4, 5, 6, 7, 8, 9], 4), r.int(2, 3)], [r.sample([1, 2, 3, 4, 5], 3), 4]], "const q = [...arr];\nlet h = 0;\nfor (let i = 0; i < k; i++) q.push(q[h++]);\nreturn q.slice(h);"),
+  ],
+  se2: [
+    (r) => s("Set인 s에서 <b>x를 빼세요.</b>", "s x", ["s"], three(() => { const values = r.sample([1, 2, 3, 4, 5, 6, 7, 8], 4); return [{ $s: values }, r.pick(values)]; }), "s.delete(x);"),
+    (r) => s("Set인 s에 <b>x를 넣으세요.</b>", "s x", ["s"], three(() => { const [x, ...values] = r.sample([1, 2, 3, 4, 5, 6, 7, 8], 4); return [{ $s: values }, x]; }), "s.add(x);"),
+    (r) => b("[이름, 상태] 기록이 순서대로 있다. 상태가 'in'이면 들어오고 'out'이면 나간다. <b>마지막에 남은 사람 수</b>를 return하세요.", "logs", [1, 2, 3].map((left) => { const names = r.sample(NAMES, left + 1); return [[...names.map((name) => [name, "in"]), [r.pick(names), "out"]]]; }), "const s = new Set();\nfor (const [name, state] of logs) {\n  if (state === 'in') s.add(name);\n  else s.delete(name);\n}\nreturn s.size;"),
+    (r) => b("버튼 번호가 누른 순서대로 있다. 꺼진 버튼을 누르면 켜지고, 켜진 버튼을 누르면 꺼진다. <b>마지막에 켜져 있는 버튼 수</b>를 return하세요. (처음에는 모두 꺼져 있어요)", "arr", three(() => [r.ints(r.int(4, 7), 1, 4)]), "const s = new Set();\nfor (const x of arr) {\n  if (s.has(x)) s.delete(x);\n  else s.add(x);\n}\nreturn s.size;"),
+    (r) => e("arr의 값 중 <b>Set인 s에 없는 것이 몇 개</b>인지 구하세요.", "arr s", three(() => [r.ints(5, 1, 6), { $s: r.sample([1, 2, 3, 4, 5, 6], 3) }]), "arr.filter(x => !s.has(x)).length"),
+  ],
+  so6: [
+    (r) => e("{ name, age } 객체 배열을 <b>나이가 적은 순</b>으로 정렬하세요.", "people", three(() => [records(r, "age", [8, 9, 10, 25, 31, 47])]), "people.sort((a, b) => a.age - b.age)"),
+    (r) => e("{ name, score } 객체 배열을 <b>점수가 높은 순</b>으로 정렬하세요.", "people", three(() => [records(r, "score", [7, 9, 50, 65, 80, 100])]), "people.sort((a, b) => b.score - a.score)"),
+    (r) => e("{ name, price } 객체 배열을 <b>가격이 비싼 순</b>으로, 가격이 같으면 <b>이름순</b>으로 정렬하세요.", "items", three(() => { const [low, high] = r.sample([5, 9, 10, 30], 2); return [r.words(4).map((name, index) => ({ name, price: index % 2 === 0 ? low : high }))]; }), "items.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name))"),
+    (r) => e("{ name, age } 객체 배열을 나이가 적은 순으로 정렬해 <b>이름만 담은 배열</b>을 만드세요.", "people", three(() => [records(r, "age", [8, 9, 10, 25, 31, 47])]), "people.sort((a, b) => a.age - b.age).map(p => p.name)"),
+    (r) => e("{ name, age } 객체 배열을 <b>이름순</b>으로 정렬하세요.", "people", three(() => [records(r, "age", [8, 9, 10, 25, 31, 47])]), "people.sort((a, b) => a.name.localeCompare(b.name))"),
+  ],
+  st10: [
+    (r) => e("숫자 n을 <b>두 자리 문자열</b>로 만드세요. (5 → '05', 12 → '12')", "n", [[r.int(1, 9)], [r.int(10, 59)], [0]], "String(n).padStart(2, '0')"),
+    (r) => e("숫자 h, m을 <b>'09:05' 모양의 시각</b>으로 만드세요.", "h m", [[r.int(0, 9), r.int(0, 9)], [r.int(10, 23), r.int(10, 59)], [r.int(10, 23), r.int(0, 9)]], "`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`"),
+    (r) => { const size = r.int(3, 5); return e(`숫자 n의 앞을 0으로 채워 <b>${size}자리 문자열</b>로 만드세요.`, "n", [[r.int(1, 9)], [r.int(10, 99)], [r.int(100, 999)]], `String(n).padStart(${size}, '0')`); },
+    (r) => e("숫자 y, m, d를 <b>'2026-01-05' 모양의 날짜</b>로 만드세요.", "y m d", [[r.int(2020, 2030), r.int(1, 9), r.int(1, 9)], [r.int(2020, 2030), r.int(10, 12), r.int(10, 28)], [r.int(2020, 2030), r.int(1, 9), r.int(10, 28)]], "`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`"),
+    (r) => e("0시부터 지난 시간 t분을 <b>'09:05' 모양의 시각</b>으로 만드세요.", "t", [[r.int(1, 9) * 60 + r.int(0, 9)], [r.int(10, 23) * 60 + r.int(10, 59)], [r.int(1, 59)]], "`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`"),
   ],
 };

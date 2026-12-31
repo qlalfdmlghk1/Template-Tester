@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
-import { CalendarComponent, GridComponent, MarkLineComponent, TooltipComponent } from "echarts/components";
+import { CalendarComponent, GridComponent, MarkLineComponent, PolarComponent, RadarComponent, TooltipComponent } from "echarts/components";
 import { init, use as registerParts } from "echarts/core";
 import type { EChartsCoreOption, EChartsType } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
@@ -8,7 +8,7 @@ import { readChartTheme } from "./chartTheme";
 import type { ChartTheme } from "./chartTheme";
 
 // 쓰는 조각만 담아 용량을 줄인다. 새 차트 종류가 필요하면 여기에 더한다
-registerParts([BarChart, LineChart, HeatmapChart, GridComponent, CalendarComponent, MarkLineComponent, TooltipComponent, SVGRenderer]);
+registerParts([BarChart, LineChart, HeatmapChart, GridComponent, CalendarComponent, MarkLineComponent, PolarComponent, RadarComponent, TooltipComponent, SVGRenderer]);
 
 interface ChartCanvasProps {
   getOption: (theme: ChartTheme) => EChartsCoreOption;

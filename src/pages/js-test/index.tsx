@@ -11,8 +11,10 @@ import { getStudyDateKey } from "@/shared/lib/date";
 import { JS_IDS, getJsItem } from "@/entities/js-test/model/items";
 import {
   FOCUS_PER_DAY,
+  addJsAnswer,
   answerFocus,
   createJsTest,
+  finishAdded,
   finishJsRun,
   getCheckIds,
   getCorrectCount,
@@ -20,6 +22,8 @@ import {
   getFocusIds,
   getAnsweredCount,
   getJsStage,
+  getRetestLeftIds,
+  getUnsolvedIds,
   getWeakIds,
   openWarmup,
   passNote,
@@ -65,12 +69,14 @@ export default function JsTest() {
   const { state, isLoading, hasError, update } = useJsTest();
   const [isRestarting, setIsRestarting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  /** 지금 따로 풀고 있는, 나중에 더한 문제 */
+  const [addingIds, setAddingIds] = useState<string[] | null>(null);
 
   const stage = getJsStage(state);
   const picked = TABS.find(({ value }) => value === searchParams.get("tab"))?.value;
   const tab: Tab = picked ?? (stage === "done" ? "warmup" : stage);
-  const setTab = (next: Tab) => {
-    setSearchParams({ tab: next }, { replace: true });
+  const setTab = (next: Tab, topic?: number) => {
+    setSearchParams({ tab: next, ...(topic !== undefined && { topic: String(topic) }) }, { replace: true });
     window.scrollTo({ top: 0 });
   };
 
@@ -86,6 +92,10 @@ export default function JsTest() {
     setTab("warmup");
   };
 
+  const unsolvedIds = state ? getUnsolvedIds(state, JS_IDS) : [];
+  const noteTopic = searchParams.get("topic");
+  const toggleFlag = (id: string) => save((prev) => ({ ...prev, flags: prev.flags.includes(id) ? prev.flags.filter((item) => item !== id) : [...prev.flags, id] }));
+
   const renderRunner = (kind: JsRunKind, title: string, run: JsRun) => (
     <QuestionRunner
       key={`${kind}-${run.ids.join()}`}
@@ -93,7 +103,7 @@ export default function JsTest() {
       run={run}
       {...(kind === "test" && {
         flags: state?.flags,
-        onToggleFlag: (id: string) => save((prev) => ({ ...prev, flags: prev.flags.includes(id) ? prev.flags.filter((item) => item !== id) : [...prev.flags, id] })),
+        onToggleFlag: toggleFlag,
       })}
       onSubmit={(id: string, answer: string, result: JsResult) => save((prev) => submitJsAnswer(prev, kind, id, answer, result, today()))}
       onFinish={() => {
@@ -133,14 +143,30 @@ export default function JsTest() {
         </>
       );
     }
-    return <TestResult state={state} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
+    if (addingIds) {
+      return (
+        <QuestionRunner
+          title="안 푼 문제"
+          run={{ ...state.test, ids: addingIds, isFinished: false }}
+          flags={state.flags}
+          onToggleFlag={toggleFlag}
+          onSubmit={(id, answer, result) => save((prev) => addJsAnswer(prev, id, answer, result, today()))}
+          onFinish={() => {
+            save((prev) => finishAdded(prev, addingIds));
+            setAddingIds(null);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      );
+    }
+    return <TestResult state={state} unsolvedCount={unsolvedIds.length} onSolveAdded={() => setAddingIds(unsolvedIds)} onOpenNote={(topic) => setTab("note", topic)} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
   };
 
   const renderNote = () => {
     if (!state?.test.isFinished) return needsTest;
     if (getWeakIds(state).length === 0) return <Notice title="외울 게 없어요" detail="틀린 문제도, 헷갈린 문제도 없었어요." />;
     // 새로 진단하면 처음부터 다시 고른다
-    return <NoteStudy key={state.history.length} state={state} onPass={(id) => save((prev) => passNote(prev, id, today()))} onToggleHard={(id) => save((prev) => toggleHard(prev, id))} onFocus={focusOn} onRetest={() => setTab("retest")} />;
+    return <NoteStudy key={state.history.length} state={state} topic={noteTopic === null ? undefined : Number(noteTopic)} onPass={(id) => save((prev) => passNote(prev, id, today()))} onToggleHard={(id) => save((prev) => toggleHard(prev, id))} onFocus={focusOn} onRetest={() => setTab("retest")} />;
   };
 
   const renderRetest = () => {
@@ -148,10 +174,10 @@ export default function JsTest() {
     const { retest } = state;
     if (retest && !retest.isFinished) return renderRunner("retest", "JS 문법 재시험", retest);
     if (retest) {
-      const left = retest.ids.length - getCorrectCount(retest);
+      const left = getRetestLeftIds(state).length;
       if (left === 0) return <Notice title="전부 통과했어요!" detail="이제 코테를 시작하기 전에 5문제씩 몸을 풀어요." />;
       return (
-        <Notice title={`${retest.ids.length}개 중 ${left}개가 남았어요`} detail="남은 문법은 훈련에서 하나씩 외워요. 지금 한 번 더 풀어도 돼요.">
+        <Notice title={`${left}개가 남았어요`} detail="남은 문법은 훈련에서 하나씩 외워요. 지금 한 번 더 풀어도 돼요.">
           <AppButton onClick={() => save(startRetest)}>남은 것만 다시 풀기</AppButton>
         </Notice>
       );
@@ -226,7 +252,7 @@ export default function JsTest() {
     );
   };
 
-  const views: Record<Tab, () => ReactNode> = { test: renderTest, note: renderNote, retest: renderRetest, warmup: renderTraining, book: () => <KeyBook onFocus={focusOn} /> };
+  const views: Record<Tab, () => ReactNode> = { test: renderTest, note: renderNote, retest: renderRetest, warmup: renderTraining, book: () => <KeyBook unsolvedIds={unsolvedIds} onFocus={focusOn} /> };
 
   return (
     <div className="min-h-screen bg-background">
@@ -241,7 +267,7 @@ export default function JsTest() {
         )}
         {!isLoading && !hasError && (
           <>
-            <AppTabs ariaLabel="JS 문법 보기" items={TABS} value={tab} onChange={setTab} className="mb-4" />
+            <AppTabs ariaLabel="JS 문법 보기" items={TABS} value={tab} onChange={(next) => setTab(next)} className="mb-4" />
             {views[tab]()}
           </>
         )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, toggleHard, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
+import { addJsAnswer, finishAdded, getRetestLeftIds, getRetested, getUnsolvedIds, answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, toggleHard, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
 import { JS_IDS, JS_ITEMS } from "./items";
 import { getTopicOf } from "./topics";
 import type { JsRunKind } from "./jsTest";
@@ -7,6 +7,9 @@ import type { JsTest } from "./js-test.type";
 
 const IDS = ["a", "b", "c", "d", "e", "f", "g"];
 const DAY = "2026-12-28";
+/** 진단을 마친 뒤에 더한 문법 */
+const NEW_IDS = ["ou7", "ou8", "lo7", "lo8", "ar7", "se2", "so6", "st10"];
+const OLD_IDS = JS_IDS.filter((id) => !NEW_IDS.includes(id));
 const answer = (state: JsTest, kind: JsRunKind, wrongIds: string[], dateKey = DAY) =>
   finishJsRun(state[kind]!.ids.reduce((prev, id) => submitJsAnswer(prev, kind, id, "답", { isCorrect: !wrongIds.includes(id), message: "" }, dateKey), state), kind, dateKey);
 
@@ -107,19 +110,19 @@ describe("집중 훈련", () => {
 });
 
 describe("외울 것 나누기", () => {
-  const start = createJsTest(JS_IDS);
+  const start = createJsTest(OLD_IDS);
   const right = ["lo3", "ar1", "ar2", "ar3", "ar5", "ar6", "me2", "so1", "st9"];
-  const tested = answer(start, "test", JS_IDS.filter((id) => !right.includes(id)));
+  const tested = answer(start, "test", OLD_IDS.filter((id) => !right.includes(id)));
   const details = (state: JsTest) => getStudySteps(state).map(({ detail }) => detail);
 
   it("약점 48개를 주제 순서대로 나흘에 나누고, 다음 날 재시험을 본다", () => {
     expect(getNoteDays(tested).map((ids) => ids.length)).toEqual([17, 12, 8, 11]);
-    expect(details(tested)).toEqual(["1일차 입력, 출력·숫자, 조건·반복 17개", "2일차 배열 기본, 배열 메서드, 정렬 12개", "3일차 문자열 8개", "4일차 2차원·객체 11개", "48문제"]);
+    expect(details(tested)).toEqual(["1일차 입력, 출력·숫자, 조건·반복·함수 17개", "2일차 배열 기본, 배열 메서드, 정렬 12개", "3일차 문자열 8개", "4일차 2차원·객체 11개", "48문제"]);
   });
   it("외운 만큼 줄고, 조금 남으면 다음 날 것과 합친다", () => {
     const [first] = getNoteDays(tested);
-    expect(details({ ...tested, passedNotes: first.slice(0, 6) })[0]).toBe("1일차 출력·숫자, 조건·반복 11개");
-    expect(details({ ...tested, passedNotes: first.slice(0, 15) })[0]).toBe("1, 2일차 조건·반복, 배열 기본, 배열 메서드, 정렬 14개");
+    expect(details({ ...tested, passedNotes: first.slice(0, 6) })[0]).toBe("1일차 출력·숫자, 조건·반복·함수 11개");
+    expect(details({ ...tested, passedNotes: first.slice(0, 15) })[0]).toBe("1, 2일차 조건·반복·함수, 배열 기본, 배열 메서드, 정렬 14개");
     expect(getNoteDays({ ...tested, passedNotes: first })).toEqual(getNoteDays(tested));
     expect(getStudySteps({ ...tested, passedNotes: getWeakIds(tested) })).toEqual([{ stage: "retest", detail: "48문제" }]);
   });
@@ -136,7 +139,7 @@ describe("하루치 기록", () => {
   const notes = (state: JsTest) => state.log!.filter(({ stage }) => stage === "note");
 
   it("진단과 재시험을 마친 날을 남긴다", () => {
-    expect(tested.log).toEqual([{ dateKey: DAY, stage: "test", detail: "57문제" }]);
+    expect(tested.log).toEqual([{ dateKey: DAY, stage: "test", detail: "65문제" }]);
     expect(answer(startRetest(tested), "retest", []).log!.at(-1)).toEqual({ dateKey: DAY, stage: "retest", detail: `${weak.length}문제` });
   });
   it("하루에 외울 묶음을 다 외워야 남기고, 예전 기록에 log가 없어도 된다", () => {
@@ -172,5 +175,60 @@ describe("나중에 다시 보기 표시", () => {
   });
   it("새로 진단해도 표시는 남는다", () => {
     expect(createJsTest(IDS, toggleHard(tested, "b")).hardIds).toEqual(["b"]);
+  });
+});
+
+describe("진단을 마친 뒤에 더한 문제", () => {
+  const right = ["lo3", "ar1", "ar2", "ar3", "ar5", "ar6", "me2", "so1", "st9"];
+  const old = toggleHard(passNote(answer({ ...createJsTest(OLD_IDS), flags: ["ar1"] }, "test", OLD_IDS.filter((id) => !right.includes(id))), "in1", DAY), "in2");
+  const add = (state: JsTest, ids: string[], wrongIds: string[]) => ids.reduce((prev, id) => addJsAnswer(prev, id, "답", { isCorrect: !wrongIds.includes(id), message: "" }, "2027-01-01"), state);
+  const added = add(old, NEW_IDS, ["ou7", "lo7", "st10"]);
+
+  it("먼저 푼 답과 외운 것, 별표, 점수는 그대로다", () => {
+    expect(getUnsolvedIds(old, JS_IDS)).toEqual(JS_IDS.filter((id) => NEW_IDS.includes(id)));
+    expect(getUnsolvedIds(added, JS_IDS)).toEqual([]);
+    OLD_IDS.forEach((id) => {
+      expect(added.test.results[id]).toBe(old.test.results[id]);
+      expect(added.test.answers[id]).toBe(old.test.answers[id]);
+      expect(added.stats[id]).toBe(old.stats[id]);
+    });
+    const kept = ({ flags, passedNotes, passedOn, hardIds, history, log, retest }: JsTest) => ({ flags, passedNotes, passedOn, hardIds, history, log, retest });
+    expect(kept(added)).toEqual(kept(old));
+    expect(addJsAnswer(added, "in1", "새 답", { isCorrect: true, message: "" }, DAY)).toBe(added);
+  });
+  it("틀리면 그 유형을 외우는 날에 붙고, 다른 날짜는 밀리지 않는다", () => {
+    const [before, after] = [getNoteDays(old), getNoteDays(added)];
+    expect(after.map((ids, day) => ids.filter((id) => !before[day].includes(id)))).toEqual([["ou7", "lo7"], [], ["st10"], []]);
+    before.forEach((ids, day) => expect(after[day]).toEqual(expect.arrayContaining(ids)));
+  });
+  it("약점이 없던 유형이면 앞 유형의 날에 붙고, 약점이 아예 없었으면 새로 나눈다", () => {
+    const few = answer(createJsTest(OLD_IDS), "test", ["in1", "st1"]);
+    expect(getNoteDays(add(few, NEW_IDS, ["se2"]))).toEqual([["in1", "se2", "st1"]]);
+    expect(getNoteDays(add(answer(createJsTest(OLD_IDS), "test", []), NEW_IDS, ["se2"]))).toEqual([["se2"]]);
+  });
+  it("맞혔어도 헷갈렸으면 자주 다시 본다", () => {
+    const flagged = { ...added, flags: [...added.flags, "ou8"] };
+    expect(finishAdded(flagged, NEW_IDS).stats.ou8.streak).toBe(0);
+    expect(finishAdded(added, NEW_IDS)).toBe(added);
+  });
+  it("재시험을 마친 뒤에 틀리면 다음 재시험에 나온다", () => {
+    const done = answer(startRetest(answer(createJsTest(OLD_IDS), "test", ["in1", "in2"])), "retest", ["in1"]);
+    const later = add(done, NEW_IDS, ["se2"]);
+    expect(getRetestLeftIds(later)).toEqual(["in1", "se2"]);
+    expect(startRetest(later).retest!.ids).toEqual(["in1", "se2"]);
+  });
+});
+
+describe("문제마다 최근 재시험", () => {
+  const done = answer(startRetest(answer(createJsTest(IDS), "test", ["a", "b", "c"])), "retest", ["a", "b"]);
+  const twice = answer(startRetest(done), "retest", ["b"]);
+
+  it("다시 보면 최근 것으로 바뀌고, 앞에서 맞힌 것은 남는다", () => {
+    expect(getRetested(done)).toEqual({ a: false, b: false, c: true });
+    expect(getRetested(startRetest(done))).toEqual({ a: false, b: false, c: true });
+    expect(getRetested(twice)).toEqual({ a: true, b: false, c: true });
+  });
+  it("따로 남기기 전의 기록에서도 앞에서 맞힌 것을 안다", () => {
+    expect(getRetested({ ...twice, retested: undefined })).toEqual({ a: true, b: false, c: true });
   });
 });

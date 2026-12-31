@@ -1,28 +1,23 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import { cn } from "@/shared/lib/cn";
 import { parseDateKey } from "@/shared/lib/date";
-import { getJsItem } from "@/entities/js-test/model/items";
-import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import { getCorrectCount, getWeakIds } from "@/entities/js-test/model/jsTest";
 import type { JsTest } from "@/entities/js-test/model/js-test.type";
+import { TopicRadar } from "./TopicRadar";
 
 interface TestResultProps {
   state: JsTest;
+  /** 진단을 마친 뒤에 더해져 아직 안 푼 문제 수 */
+  unsolvedCount: number;
+  onSolveAdded: () => void;
+  onOpenNote: (topic: number) => void;
   onStudy: () => void;
   onRestart: () => void;
 }
 
-/** 이보다 낮으면 약한 주제로 본다 */
-const WEAK_RATE = 0.7;
-
-/** 진단 점수와 주제별로 맞힌 수, 지난 점수 */
-export function TestResult({ state, onStudy, onRestart }: TestResultProps) {
+/** 진단 점수와 유형별 실력, 지난 점수 */
+export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onStudy, onRestart }: TestResultProps) {
   const { test, history } = state;
   const weakCount = getWeakIds(state).length;
-  const topics = JS_TOPICS.map((name, topic) => {
-    const ids = test.ids.filter((id) => getJsItem(id)?.topic === topic);
-    return { name, total: ids.length, correct: ids.filter((id) => test.results[id]?.isCorrect).length };
-  }).filter(({ total }) => total > 0);
 
   return (
     <section aria-label="진단 결과" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
@@ -31,22 +26,15 @@ export function TestResult({ state, onStudy, onRestart }: TestResultProps) {
         <span className="text-3xl font-bold text-primary tabular-nums">{getCorrectCount(test)}</span> / {test.ids.length}문제 맞았어요
       </p>
 
-      <ul className="mt-5 list-none">
-        {topics.map(({ name, correct, total }) => {
-          const isWeak = correct / total < WEAK_RATE;
-          return (
-            <li key={name} className="grid grid-cols-[6.5rem_1fr_3.5rem] items-center gap-3 py-1.5 text-base text-text">
-              <span className={cn(isWeak && "font-semibold text-error")}>{name}</span>
-              <span className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
-                <span className={cn("block h-full rounded-full", isWeak ? "bg-error" : "bg-primary")} style={{ width: `${(correct / total) * 100}%` }} />
-              </span>
-              <span className="text-right tabular-nums">
-                {correct} / {total}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {unsolvedCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 p-4 rounded-md bg-brand-soft">
+          <p className="text-base font-semibold text-brand-ink">안 푼 문제가 {unsolvedCount}개 있어요</p>
+          <AppButton onClick={onSolveAdded}>안 푼 문제만 풀기</AppButton>
+        </div>
+      )}
+
+      <h3 className="mt-7 mb-3 text-base font-bold text-text">유형별 실력</h3>
+      <TopicRadar state={state} onOpenNote={onOpenNote} />
 
       <div className="flex flex-wrap gap-2 mt-5">
         {weakCount > 0 && <AppButton onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}

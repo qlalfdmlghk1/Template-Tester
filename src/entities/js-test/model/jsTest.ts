@@ -63,11 +63,24 @@ const MAX_LEFTOVER = 3;
 
 /** 약점을 주제 순서대로 묶어 하루씩 나눈다. 외운 것도 그대로 두어 묶음이 바뀌지 않는다 */
 export function getNoteDays(state: JsTest): string[][] {
-  const byTopic = JS_TOPICS.map((_, topic) => getWeakIds(state).filter((id) => getTopicOf(id) === topic)).filter((ids) => ids.length > 0);
-  return byTopic.reduce<string[][]>((groups, ids) => {
-    const last = groups[groups.length - 1];
-    return last && last.length + ids.length <= NOTES_PER_DAY ? [...groups.slice(0, -1), [...last, ...ids]] : [...groups, ids];
-  }, []);
+  const weak = getWeakIds(state);
+  const added = weak.filter((id) => state.addedIds?.includes(id));
+  const byTopic = (ids: string[]) => JS_TOPICS.map((_, topic) => ids.filter((id) => getTopicOf(id) === topic)).filter((group) => group.length > 0);
+  const split = (ids: string[]) =>
+    byTopic(ids).reduce<string[][]>((groups, group) => {
+      const last = groups[groups.length - 1];
+      return last && last.length + group.length <= NOTES_PER_DAY ? [...groups.slice(0, -1), [...last, ...group]] : [...groups, group];
+    }, []);
+
+  const days = split(weak.filter((id) => !added.includes(id)));
+  if (days.length === 0) return split(added);
+  // 나중에 더한 것은 날짜를 다시 나누지 않고 그 주제를 외우는 날에 붙인다. 없는 주제면 바로 앞 주제의 날에 붙인다
+  const findDay = (id: string) => {
+    const topic = getTopicOf(id);
+    const same = days.findIndex((ids) => ids.some((each) => getTopicOf(each) === topic));
+    return same >= 0 ? same : Math.max(0, days.filter((ids) => ids.some((each) => getTopicOf(each) < topic)).length - 1);
+  };
+  return days.map((ids, day) => byTopic([...ids, ...added.filter((id) => findDay(id) === day)]).flat());
 }
 
 /** 하루에 할 점검 하나 */
@@ -118,6 +131,39 @@ export function submitJsAnswer(state: JsTest, kind: JsRunKind, id: string, answe
   return { ...state, [kind]: next, ...(hardIds && { hardIds }), stats: { ...state.stats, [id]: { streak, seenOn: dateKey, variant: getVariant(run, id), misses } } };
 }
 
+/** 진단을 마친 뒤에 더해져 아직 풀지 않은 문법 */
+export const getUnsolvedIds = ({ test }: JsTest, ids: string[]): string[] => (test.isFinished ? ids.filter((id) => !test.results[id]) : []);
+
+/** 나중에 더한 문제의 답을 끝난 진단에 보탠다. 먼저 푼 답과 지난 점수는 건드리지 않는다 */
+export function addJsAnswer(state: JsTest, id: string, answer: string, result: JsResult, dateKey: string): JsTest {
+  const { test } = state;
+  if (!test.isFinished || test.results[id]) return state;
+  const opened = { ...state, test: { ...test, ids: [...test.ids.filter((each) => each !== id), id], variants: { ...test.variants, [id]: "a" as const } } };
+  return { ...submitJsAnswer(opened, "test", id, answer, result, dateKey), addedIds: [...(state.addedIds ?? []), id] };
+}
+
+/** 더한 문제를 다 풀었을 때. 맞혔어도 헷갈렸으면 자주 다시 본다 */
+export function finishAdded(state: JsTest, ids: string[]): JsTest {
+  const flagged = ids.filter((id) => state.flags.includes(id) && state.stats[id]);
+  return flagged.length > 0 ? { ...state, stats: { ...state.stats, ...Object.fromEntries(flagged.map((id) => [id, { ...state.stats[id], streak: 0 }])) } } : state;
+}
+
+/** 문제마다 가장 최근 재시험을 맞혔는지 */
+export function getRetested(state: JsTest): Record<string, boolean> {
+  const { retest, retested = {}, isCompleted, addedIds = [] } = state;
+  const now = Object.fromEntries((retest?.ids ?? []).filter((id) => retest!.results[id]).map((id) => [id, retest!.results[id].isCorrect]));
+  // 따로 남기기 전의 기록이다. 재시험을 마친 뒤에는 틀린 것만 다시 내므로, 다시 나오지 않은 약점은 앞에서 맞힌 것이다
+  const passed = isCompleted && retest ? getWeakIds(state).filter((id) => !retest.ids.includes(id) && !addedIds.includes(id)) : [];
+  return { ...Object.fromEntries(passed.map((id) => [id, true])), ...retested, ...now };
+}
+
+/** 재시험을 마쳤을 때 아직 통과하지 못한 것. 그 뒤에 더한 문제에서 틀린 것도 넣는다 */
+export function getRetestLeftIds(state: JsTest): string[] {
+  const ids = state.retest?.ids ?? [];
+  const added = getWeakIds(state).filter((id) => state.addedIds?.includes(id) && !ids.includes(id) && !getRetested(state)[id]);
+  return [...ids.filter((id) => !state.retest!.results[id]?.isCorrect), ...added];
+}
+
 /** 모두 푼 시험을 끝낸다. 진단과 재시험은 점수를 남긴다 */
 export function finishJsRun(state: JsTest, kind: JsRunKind, dateKey: string): JsTest {
   const run = state[kind];
@@ -156,9 +202,9 @@ export function toggleHard(state: JsTest, id: string): JsTest {
 /** 약점을 다른 문제로 다시 본다. 재시험을 마쳤으면 그중 틀린 것만 */
 export function startRetest(state: JsTest): JsTest {
   const { retest, test } = state;
-  const last = retest?.isFinished ? retest : test;
-  const ids = retest?.isFinished ? retest.ids.filter((id) => !retest.results[id]?.isCorrect) : getWeakIds(state);
-  return { ...state, retest: createRun(ids, Object.fromEntries(ids.map((id) => [id, createVariant(getVariant(last, id))]))) };
+  const ids = retest?.isFinished ? getRetestLeftIds(state) : getWeakIds(state);
+  const getLast = (id: string) => getVariant(retest?.isFinished && retest.ids.includes(id) ? retest : test, id);
+  return { ...state, retested: getRetested(state), retest: createRun(ids, Object.fromEntries(ids.map((id) => [id, createVariant(getLast(id))]))) };
 }
 
 /** 오늘 몸풀기로 풀 문제. 볼 때가 된 것 중 자주 틀린 것부터, 모자라면 오래된 것으로 채운다 */

@@ -70,8 +70,10 @@ const toBareCode = (code: string) =>
   code
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
+    // 주석 안에도 따옴표가 있어서 주석부터 지운다. 따옴표 안의 //는 주석이 아니다
+    .replace(/('[^'\n]*'|"[^"\n]*"|`[^`]*`)|\/\/.*/g, (_, quoted?: string) => quoted ?? "")
     .split(/('[^'\n]*'|"[^"\n]*"|`[^`]*`)/)
-    .map((part, index) => (index % 2 === 1 ? part.replace(/^"|"$/g, "'") : part.replace(/\/\/.*/g, "").replace(/[\s;]/g, "")))
+    .map((part, index) => (index % 2 === 1 ? part.replace(/^"|"$/g, "'") : part.replace(/[\s;]/g, "")))
     .join("");
 
 /** 외울 줄을 그대로 따라 썼는지 */
