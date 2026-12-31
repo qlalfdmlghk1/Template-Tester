@@ -6,6 +6,9 @@ import { getAnswerChanges, pushAnswer, readAllAnswers } from "./answerSync";
 import type { AnswerChanges } from "./answerSync";
 import type { InterviewAnswer, InterviewAnswerPatch } from "./interview-answer.type";
 
+/** 화면을 오갈 때마다 GitHub를 부르지 않게 두는 간격 */
+const RESYNC_MS = 30_000;
+
 interface AnswerStore {
   answers: InterviewAnswer[];
   isReady: boolean;
@@ -27,6 +30,7 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasSynced = useRef(false);
+  const syncedAt = useRef(0);
 
   useEffect(() => {
     let isActive = true;
@@ -44,6 +48,7 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
 
   const sync = useCallback(
     async (target: AnswerRepo) => {
+      syncedAt.current = Date.now();
       setIsSyncing(true);
       setError(null);
       try {
@@ -74,6 +79,17 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
     // 실패 이유는 error로 보여준다
     sync(repo).catch(() => undefined);
   }, [isReady, repo, sync]);
+
+  // 앱을 켜 둔 채 GitHub에서 고치고 돌아와도 바뀐 답변이 보이게 한다
+  useEffect(() => {
+    if (!isReady || !repo) return;
+    const handleReturn = () => {
+      if (document.visibilityState !== "visible" || !hasSynced.current || isSyncing || Date.now() - syncedAt.current < RESYNC_MS) return;
+      sync(repo).catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", handleReturn);
+    return () => document.removeEventListener("visibilitychange", handleReturn);
+  }, [isReady, repo, isSyncing, sync]);
 
   /** 연결이 되는지 먼저 확인하고 계정에 저장한다 */
   const connect = useCallback(
