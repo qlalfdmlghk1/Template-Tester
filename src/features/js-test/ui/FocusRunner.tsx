@@ -7,7 +7,7 @@ import { getJsQuestion } from "@/entities/js-test/model/questions";
 import type { JsFocus, JsFocusPhase, JsItem, JsResult } from "@/entities/js-test/model/js-test.type";
 import { gradeAnswer, isSameCode } from "../model/grade";
 import { CodeBox } from "./CodeBox";
-import { PlainText } from "./PlainText";
+import { TipNote } from "./TipNote";
 import { QuestionText } from "./QuestionText";
 import { ResultNote } from "./ResultNote";
 
@@ -28,9 +28,7 @@ function KeyNote({ item }: { item: JsItem }) {
   return (
     <>
       <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink">{item.key}</pre>
-      <p className="mt-2 text-base text-text">
-        <PlainText text={item.tip} />
-      </p>
+      <TipNote item={item} className="mt-2" />
     </>
   );
 }

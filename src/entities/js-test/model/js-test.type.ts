@@ -33,6 +33,8 @@ export interface JsItem {
   key: string;
   python: string;
   tip: string;
+  /** 서로 반대라 헷갈리는 코드를 나란히 */
+  pairs?: { label: string; code: string }[];
   a: JsQuestion;
   b: JsQuestion;
 }

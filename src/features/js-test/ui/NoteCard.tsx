@@ -5,6 +5,7 @@ import type { JsItem, JsQuestion, JsResult } from "@/entities/js-test/model/js-t
 import { gradeAnswer } from "../model/grade";
 import { CodeBox } from "./CodeBox";
 import { PlainText } from "./PlainText";
+import { TipNote } from "./TipNote";
 import { QuestionText } from "./QuestionText";
 
 interface NoteCardProps {
@@ -61,9 +62,7 @@ export function NoteCard({ item, question, myAnswer, isPassed, nextLabel, onPass
           <pre className="flex justify-center mt-5 px-4 py-6 rounded-md bg-brand-soft text-base sm:text-lg font-mono font-semibold text-brand-ink">
             <code className="min-w-0 whitespace-pre-wrap break-words">{item.key}</code>
           </pre>
-          <p className="mt-4 text-base text-center text-text">
-            <PlainText text={item.tip} />
-          </p>
+          <TipNote item={item} className="mt-4 text-center" />
           <dl className="grid sm:grid-cols-2 gap-2 sm:gap-3 mt-5">
             <Compare label="Python으로는" code={item.python} />
             <Compare label="진단 때 내 답" code={myAnswer === null ? "맞혔지만 헷갈린 문제예요" : myAnswer.trim() || "비워 뒀어요"} />
