@@ -28,9 +28,10 @@ export function AnswerList({ answers, toView, versionActions, onSave }: AnswerLi
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<AnswerCategory | null>(null);
   const [isEmptyOnly, setIsEmptyOnly] = useState(false);
+  const [isAskedOnly, setIsAskedOnly] = useState(false);
   const isWide = useMediaQuery("(min-width: 1024px)");
   const keyword = useDebounce(search, 300);
-  const visible = filterAnswers(answers, { keyword, category, isEmptyOnly }).map(toView);
+  const visible = filterAnswers(answers, { keyword, category, isEmptyOnly, isAskedOnly }).map(toView);
 
   return (
     <>
@@ -52,7 +53,10 @@ export function AnswerList({ answers, toView, versionActions, onSave }: AnswerLi
             </button>
           ))}
         </div>
-        <AppSwitch size="sm" label="답변 없는 것만 보기" checked={isEmptyOnly} onChange={setIsEmptyOnly} />
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <AppSwitch size="sm" label="기출만 보기" checked={isAskedOnly} onChange={setIsAskedOnly} />
+          <AppSwitch size="sm" label="답변 없는 것만 보기" checked={isEmptyOnly} onChange={setIsEmptyOnly} />
+        </div>
       </div>
       <p role="status" className="mt-4 px-1 text-sm text-textSecondary">
         질문 <span className="font-semibold tabular-nums text-text">{visible.length}개</span>

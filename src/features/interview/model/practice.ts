@@ -99,15 +99,19 @@ interface AnswerFilter {
   keyword: string;
   category: AnswerCategory | null;
   isEmptyOnly: boolean;
+  /** 실제 면접에 나온 것만 */
+  isAskedOnly?: boolean;
 }
+
+export const getAskedLabel = (askedBy: string) => (askedBy ? `기출 ${askedBy}` : "기출");
 
 const normalize = (text: string) => text.toLowerCase().replace(/\s/g, "");
 
 /** 질문이나 답변에 검색어가 있는 것만. 질문에 있는 것 → 핵심 질문 → 레포에 적힌 순서. 띄어쓰기는 따지지 않는다 */
-export function filterAnswers(answers: InterviewAnswer[], { keyword, category, isEmptyOnly }: AnswerFilter): InterviewAnswer[] {
+export function filterAnswers(answers: InterviewAnswer[], { keyword, category, isEmptyOnly, isAskedOnly }: AnswerFilter): InterviewAnswer[] {
   const word = normalize(keyword);
   const inQuestion = (item: InterviewAnswer) => normalize(item.question).includes(word);
   return answers
-    .filter((item) => (!category || item.category === category) && (!isEmptyOnly || !item.answer) && (inQuestion(item) || normalize(item.answer).includes(word)))
+    .filter((item) => (!category || item.category === category) && (!isEmptyOnly || !item.answer) && (!isAskedOnly || typeof item.askedBy === "string") && (inQuestion(item) || normalize(`${item.askedBy ?? ""}\n${item.answer}`).includes(word)))
     .sort((a, b) => Number(inQuestion(b)) - Number(inQuestion(a)) || Number(b.isCore) - Number(a.isCore) || a.order - b.order);
 }

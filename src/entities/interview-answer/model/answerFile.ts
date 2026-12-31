@@ -41,7 +41,8 @@ export function parseAnswerFile(file: string, category: AnswerCategory): Intervi
     if (!section || !ID_PATTERN.test(section.id)) return [];
     const { id, question, note, answer, tags } = section;
     const isMissed = tags.includes("막힘");
-    return [{ id, category, question, note, answer, isMissed, isCore: isMissed || tags.includes("핵심"), isPerCompany: tags.includes("회사별") }];
+    const askedBy = tags.map((tag) => /^기출\s*(?::\s*(.*))?$/.exec(tag)).find(Boolean);
+    return [{ id, category, question, note, answer, isMissed, isCore: isMissed || tags.includes("핵심"), isPerCompany: tags.includes("회사별"), askedBy: askedBy ? (askedBy[1] ?? "") : null }];
   });
 }
 
@@ -51,8 +52,8 @@ function toBody(answer: string): string {
 }
 
 /** 레포에 없는 질문을 파일 끝에 더한다 */
-export function appendAnswer(file: string, { id, question, note, answer, isMissed, isCore, isPerCompany }: InterviewAnswerInput): string {
-  const tags = [`id: ${id}`, ...(isCore ? ["핵심"] : []), ...(isMissed ? ["막힘"] : []), ...(isPerCompany ? ["회사별"] : [])].join(" | ");
+export function appendAnswer(file: string, { id, question, note, answer, isMissed, isCore, isPerCompany, askedBy }: InterviewAnswerInput): string {
+  const tags = [`id: ${id}`, ...(isCore ? ["핵심"] : []), ...(isMissed ? ["막힘"] : []), ...(isPerCompany ? ["회사별"] : []), ...(typeof askedBy === "string" ? [askedBy ? `기출: ${askedBy}` : "기출"] : [])].join(" | ");
   const parts = [file.trimEnd(), `## ${question}`, `<!-- ${tags} -->`, note.replace(/^/gm, "> "), toBody(answer)];
   return `${parts.filter((part, index) => (index === 3 ? note : part)).join("\n\n")}\n`;
 }

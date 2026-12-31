@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { ReactNode } from "react";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
@@ -26,20 +25,18 @@ export function NoteHead({ note: { isDraft, keywords, isFlow, past, fix } }: { n
         </p>
       )}
       {keywords.length > 0 && (
-        <Keywords aria-label={isFlow ? "말할 순서" : "키워드"} className="flex flex-wrap items-center gap-x-1.5 gap-y-2 list-none">
-          {keywords.map((keyword, index) => (
-            <Fragment key={keyword}>
-              {isFlow && index > 0 && <AppIcon name="chevron-right" size={16} className="hidden sm:block shrink-0 text-textSecondary" />}
-              <li className="flex items-center gap-2 px-3 py-2 text-base font-bold leading-snug rounded-md bg-brand-soft text-brand-ink">
-                {isFlow && (
-                  <span aria-hidden="true" className="flex items-center justify-center shrink-0 w-5 h-5 text-xs rounded-full bg-hero text-hero-ink">
-                    {index + 1}
-                  </span>
-                )}
-                {keyword}
+        <Keywords aria-label={isFlow ? "말할 순서" : "키워드"} className="flex flex-col gap-1.5 pl-3.5 border-l-[3px] border-hero list-none">
+          {keywords.map((keyword, index) => {
+            // 괄호 안은 덧붙인 말이라 작게 둔다
+            const [, main, detail] = keyword.match(/^(.+?)\s*\(([^()]*)\)$/) ?? [null, keyword, null];
+            return (
+              <li key={keyword} className="text-base leading-snug text-text">
+                {isFlow && <span className="mr-2 font-bold tabular-nums text-primary">{index + 1}</span>}
+                <span className="font-semibold">{main}</span>
+                {detail && <span className="ml-2 text-sm text-textSecondary">{detail}</span>}
               </li>
-            </Fragment>
-          ))}
+            );
+          })}
         </Keywords>
       )}
       {(past || fix) && (

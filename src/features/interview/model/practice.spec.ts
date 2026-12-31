@@ -88,5 +88,10 @@ describe("답변 찾기", () => {
 
   it("핵심 질문을 맨 위에 둔다", () => expect(find({})).toEqual(["자기소개", "알림 기능", "지도 API를 쓴 이유"]));
   it("띄어쓰기와 대소문자를 따지지 않고, 질문에 있는 것을 먼저 낸다", () => expect(find({ keyword: " 지도Api " })).toEqual(["지도 API를 쓴 이유", "알림 기능"]));
+  it("기출만 고르고, 나온 회사로도 찾는다", () => {
+    const asked = [item("가", { askedBy: "가온" }), item("나", { askedBy: "" }), item("다")];
+    expect(filterAnswers(asked, { keyword: "", category: null, isEmptyOnly: false, isAskedOnly: true })).toHaveLength(2);
+    expect(filterAnswers(asked, { keyword: "가온", category: null, isEmptyOnly: false }).map(({ question }) => question)).toEqual(["가"]);
+  });
   it("분야와 답변 없는 것을 함께 고른다", () => expect(find({ category: "경험", isEmptyOnly: true })).toEqual(["지도 API를 쓴 이유"]));
 });

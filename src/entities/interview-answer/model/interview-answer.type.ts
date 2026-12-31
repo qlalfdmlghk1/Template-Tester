@@ -20,6 +20,8 @@ export interface InterviewAnswerInput {
   isCore: boolean;
   /** 회사마다 달라지는 답변. 면접이 잡히면 연습한다 */
   isPerCompany?: boolean;
+  /** 실제 면접에 나온 회사. 회사를 모르면 빈 글자, 나온 적이 없으면 null */
+  askedBy?: string | null;
 }
 
 export interface InterviewAnswer extends InterviewAnswerInput {

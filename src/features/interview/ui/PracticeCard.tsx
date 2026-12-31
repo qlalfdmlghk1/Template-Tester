@@ -4,7 +4,7 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
 import type { AnswerResult } from "@/entities/interview-answer/model/interview-answer.type";
-import { REPEAT_COUNT } from "../model/practice";
+import { REPEAT_COUNT, getAskedLabel } from "../model/practice";
 import { ActionBar } from "./ActionBar";
 import { AnswerText } from "./AnswerText";
 import { TalkTimer } from "./TalkTimer";
@@ -73,6 +73,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
       <div className="p-5 sm:p-6">
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         <span className="px-2.5 py-1 rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
+        {typeof item.askedBy === "string" && <span className="px-2.5 py-1 rounded-sm bg-green-100 text-green-800">{getAskedLabel(item.askedBy)}</span>}
         {item.isMissed ? (
           <span className="px-2.5 py-1 rounded-sm bg-brand-soft text-brand-ink">면접에서 막힌 질문</span>
         ) : (
