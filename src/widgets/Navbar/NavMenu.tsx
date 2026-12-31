@@ -14,6 +14,16 @@ interface ColumnLayout {
   widths: number[];
 }
 
+/** 메뉴를 눌러 옮겨 간 직후인지 보는 시간(ms)과 거리(px) */
+const SETTLE_MS = 1500;
+const SETTLE_PX = 30;
+/** 마지막으로 메뉴를 누른 곳. 화면마다 메뉴를 새로 그려서 컴포넌트 밖에 둔다 */
+let lastPress = { x: 0, y: 0, at: -SETTLE_MS };
+
+function rememberPress(event: React.MouseEvent) {
+  lastPress = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+}
+
 export default function NavMenu() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -91,6 +101,9 @@ export default function NavMenu() {
   // 열자마자 click 이 도로 닫아 메뉴가 안 열린 것처럼 보인다.
   const handlePointerEnter = (event: React.PointerEvent) => {
     if (event.pointerType !== "mouse") return;
+    // 새 화면의 메뉴가 가만히 있는 마우스 밑에 그려져도 pointerenter 가 뜬다. 방금 누른 자리면 다시 펼치지 않는다
+    const isSettling = event.timeStamp - lastPress.at < SETTLE_MS && Math.hypot(event.clientX - lastPress.x, event.clientY - lastPress.y) < SETTLE_PX;
+    if (isSettling) return;
     cancelScheduledClose();
     setIsExpanded(true);
   };
@@ -122,7 +135,8 @@ export default function NavMenu() {
     setIsExpanded(true);
   };
 
-  const handleNavigate = (path: string) => {
+  const handleNavigate = (path: string, event: React.MouseEvent) => {
+    rememberPress(event);
     cancelScheduledClose();
     setIsExpanded(false);
     navigate(path);
@@ -151,7 +165,7 @@ export default function NavMenu() {
               aria-haspopup={isGroup ? "menu" : undefined}
               aria-expanded={isGroup ? isExpanded : undefined}
               onPointerDown={handleTriggerPointerDown}
-              onClick={(event) => (isGroup ? handleGroupTriggerClick(event) : handleNavigate(entry.path))}
+              onClick={(event) => (isGroup ? handleGroupTriggerClick(event) : handleNavigate(entry.path, event))}
               className={cn(TRIGGER_CLASS, isActive ? "bg-brand-soft text-brand-ink" : "text-textSecondary")}
             >
               {entry.label}
@@ -193,7 +207,7 @@ export default function NavMenu() {
                       key={item.path}
                       type="button"
                       role="menuitem"
-                      onClick={() => handleNavigate(item.path)}
+                      onClick={(event) => handleNavigate(item.path, event)}
                       className={cn(
                         "w-full px-2 sm:px-3 md:px-4 py-2 text-left text-xs sm:text-sm rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
                         // 준비 중인 메뉴는 별도 라벨 없이 색만 연하게 두어 구분한다

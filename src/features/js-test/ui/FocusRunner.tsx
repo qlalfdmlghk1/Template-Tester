@@ -7,6 +7,7 @@ import { getJsQuestion } from "@/entities/js-test/model/questions";
 import type { JsFocus, JsFocusPhase, JsItem, JsResult } from "@/entities/js-test/model/js-test.type";
 import { gradeAnswer, isSameCode } from "../model/grade";
 import { CodeBox } from "./CodeBox";
+import { CodeText } from "./CodeText";
 import { TipNote } from "./TipNote";
 import { QuestionText } from "./QuestionText";
 import { ResultNote } from "./ResultNote";
@@ -27,7 +28,7 @@ const PHASES: { value: JsFocusPhase; label: string }[] = [
 function KeyNote({ item }: { item: JsItem }) {
   return (
     <>
-      <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink">{item.key}</pre>
+      <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink"><CodeText code={item.key} /></pre>
       <TipNote item={item} className="mt-2" />
     </>
   );
@@ -111,7 +112,7 @@ function SolveStep({ item, focus, onDone }: { item: JsItem; focus: JsFocus; onDo
       {result && !result.isCorrect && (
         <div className="mt-4">
           <p className="mb-1 text-sm font-semibold text-textSecondary">외울 줄</p>
-          <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink">{item.key}</pre>
+          <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink"><CodeText code={item.key} /></pre>
         </div>
       )}
       <div className="flex justify-end gap-2 mt-5">

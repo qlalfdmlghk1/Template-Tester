@@ -4,6 +4,7 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import type { JsItem, JsQuestion, JsResult } from "@/entities/js-test/model/js-test.type";
 import { gradeAnswer } from "../model/grade";
 import { CodeBox } from "./CodeBox";
+import { CodeText } from "./CodeText";
 import { PlainText } from "./PlainText";
 import { TipNote } from "./TipNote";
 import { QuestionText } from "./QuestionText";
@@ -25,7 +26,7 @@ function Compare({ label, code }: { label: string; code: string }) {
   return (
     <div className="min-w-0 p-3 rounded-md bg-gray-50">
       <dt className="text-sm text-textSecondary">{label}</dt>
-      <dd className="mt-1 text-sm font-mono whitespace-pre-wrap break-words text-text">{code}</dd>
+      <dd className="mt-1 text-sm font-mono whitespace-pre-wrap break-words text-text"><CodeText code={code} /></dd>
     </div>
   );
 }
@@ -60,7 +61,8 @@ export function NoteCard({ item, question, myAnswer, isPassed, nextLabel, onPass
         <>
           {question.code && <pre className="mt-5 p-4 rounded-md bg-gray-50 text-base font-mono whitespace-pre-wrap break-words text-text">{question.code}</pre>}
           <pre className="flex justify-center mt-5 px-4 py-6 rounded-md bg-brand-soft text-base sm:text-lg font-mono font-semibold text-brand-ink">
-            <code className="min-w-0 whitespace-pre-wrap break-words">{item.key}</code>
+            <code className="min-w-0 whitespace-pre-wrap break-words"><CodeText code={item.key} />
+            </code>
           </pre>
           <TipNote item={item} className="mt-4 text-center" />
           <dl className="grid sm:grid-cols-2 gap-2 sm:gap-3 mt-5">

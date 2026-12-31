@@ -86,7 +86,7 @@ export function NoteStudy({ state, topic, onPass, onToggleHard, onFocus, onRetes
                   ) : (
                     <>
                       <strong className="text-base sm:text-lg leading-none text-text tabular-nums">{passed}</strong>
-                      <span className="text-[10px] sm:mt-0.5 sm:text-xs leading-none text-textSecondary tabular-nums">/ {group.length}</span>
+                      <span className="text-[11px] sm:mt-0.5 sm:text-xs leading-none text-textSecondary tabular-nums">/ {group.length}</span>
                     </>
                   )}
                 </AppProgressRing>

@@ -12,7 +12,7 @@ interface TopicRadarProps {
   onOpenNote: (topic: number) => void;
 }
 
-const HEIGHT = 340;
+const HEIGHT = 310;
 
 function Picks({ title, items, empty, onOpen }: { title: string; items: TopicPick[]; empty: string; onOpen?: (topic: number) => void }) {
   return (

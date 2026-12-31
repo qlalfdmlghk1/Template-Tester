@@ -1,6 +1,7 @@
 import { JS_ITEMS } from "@/entities/js-test/model/items";
 import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { CodeText } from "./CodeText";
 import { TipNote } from "./TipNote";
 
 interface KeyBookProps {
@@ -21,8 +22,8 @@ export function KeyBook({ unsolvedIds, onFocus }: KeyBookProps) {
               <li key={id} className="py-4 last:pb-0">
                 {unsolvedIds.includes(id) && <span className="inline-block mb-2 px-2 py-0.5 text-sm font-semibold rounded-sm bg-brand-soft text-brand-ink">안 푼 문제</span>}
                 <div className="grid grid-cols-1 gap-x-6 gap-y-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                  <pre className="text-base font-mono font-semibold whitespace-pre-wrap break-words text-text">{key}</pre>
-                  <pre className="text-sm font-mono whitespace-pre-wrap break-words text-textSecondary">{python}</pre>
+                  <pre className="text-base font-mono font-semibold whitespace-pre-wrap break-words text-text"><CodeText code={key} /></pre>
+                  <pre className="text-sm font-mono whitespace-pre-wrap break-words text-textSecondary"><CodeText code={python} /></pre>
                 </div>
                 <TipNote item={{ tip, pairs }} className="mt-1.5 text-textSecondary" />
                 <AppButton size="sm" variant="ghost" color="gray" className="mt-1 -ml-3" aria-label={`${key.split("\n")[0]} 집중 훈련`} onClick={() => onFocus(id)}>
