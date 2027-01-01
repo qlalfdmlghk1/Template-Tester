@@ -89,7 +89,7 @@ export default function CsNotesReview() {
               <AppIconTile name="check-circle" />
             )}
             <h2 className="mt-6 text-2xl font-bold tracking-tight text-text">
-              {queue.length > 0 ? `${queue.length}문제 중 ${correctCount}개를 맞혔어요` : topic ? "이 주제는 다 익혔어요" : "오늘 다시 풀 문제가 없어요"}
+              {queue.length > 0 ? `${queue.length}문제 중 ${correctCount}개를 맞혔어요` : topic ? "이 영역은 복습을 완료했어요" : "오늘 복습할 문제가 없어요"}
             </h2>
             <p className="mt-2 text-sm text-textSecondary">
               {queue.length > correctCount ? "틀린 문제는 내일 다시 나와요." : "다음 복습 날에 다시 만나요."}

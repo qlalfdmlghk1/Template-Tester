@@ -26,9 +26,9 @@ import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "전체" },
-  { value: "wrong", label: "틀림" },
+  { value: "wrong", label: "오답" },
   { value: "confused", label: "헷갈림" },
-  { value: "learned", label: "익힘" },
+  { value: "learned", label: "학습 완료" },
 ];
 
 const TABS = ["review", "notes", "records"] as const;
@@ -85,7 +85,7 @@ export default function CsNotes() {
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <PageHeader
           title="CS"
-          description="모의고사에서 틀린 문제를 잊을 때쯤 다시 풀어요."
+          description="모의고사 오답을 잊을 때쯤 다시 복습해요."
           actions={
             <AppButton onClick={() => setIsImportOpen(true)}>
               결과 가져오기
@@ -159,7 +159,7 @@ export default function CsNotes() {
                     <button
                       type="button"
                       onClick={() => setTopic("")}
-                      aria-label={`${topic} 주제 해제`}
+                      aria-label={`${topic} 영역 해제`}
                       className="h-9 px-3.5 text-sm font-semibold rounded-full bg-brand-soft text-brand-ink"
                     >
                       {topic} ✕

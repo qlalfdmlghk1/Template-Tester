@@ -9,9 +9,9 @@ interface TopicMasteryProps {
 }
 
 const LEGEND = [
-  { label: "익힘", color: "bg-primary" },
-  { label: "연습 중", color: "bg-hero-soft" },
-  { label: "아직", color: "bg-gray-200" },
+  { label: "학습 완료", color: "bg-primary" },
+  { label: "학습 중", color: "bg-hero-soft" },
+  { label: "미학습", color: "bg-gray-200" },
 ];
 
 function MasteryBar({ mastery, className }: { mastery: Mastery; className: string }) {
@@ -27,9 +27,9 @@ function MasteryBar({ mastery, className }: { mastery: Mastery; className: strin
 /** 오답을 얼마나 익혔는지 전체와 주제별로 보여준다 */
 export function TopicMastery({ all, topics, onSelect }: TopicMasteryProps) {
   return (
-    <section aria-label="익힌 정도" className="p-5 bg-surface rounded-lg shadow-card">
+    <section aria-label="학습 성취도" className="p-5 bg-surface rounded-lg shadow-card">
       <h2 className="text-lg font-bold tracking-tight text-text">
-        {all.total}문제 중 <span className="text-primary">{all.learned}문제</span>를 익혔어요
+        {all.total}문제 중 <span className="text-primary">{all.learned}문제</span> 학습 완료
       </h2>
       <MasteryBar mastery={all} className="h-3.5 mt-3" />
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-2.5 list-none text-sm text-textSecondary tabular-nums">
@@ -41,13 +41,13 @@ export function TopicMastery({ all, topics, onSelect }: TopicMasteryProps) {
         ))}
       </ul>
 
-      <h3 className="mt-6 text-base font-bold text-text">주제별로 보기</h3>
+      <h3 className="mt-6 text-base font-bold text-text">영역별 성취도</h3>
       <ul className="mt-1 -mx-2 list-none sm:grid sm:grid-cols-2 sm:gap-x-4">
         {topics.map((topic) => (
           <li key={topic.name}>
             <button
               type="button"
-              aria-label={`${topic.name}, ${topic.total}문제 중 ${topic.learned}문제 익힘, ${topic.practicing}문제 연습 중`}
+              aria-label={`${topic.name}, ${topic.total}문제 중 ${topic.learned}문제 학습 완료, ${topic.practicing}문제 학습 중`}
               onClick={() => onSelect(topic.name)}
               className="flex items-center gap-3 w-full min-h-[60px] px-2 py-2 text-left rounded-md hover:bg-gray-50"
             >

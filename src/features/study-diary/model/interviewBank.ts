@@ -26,7 +26,7 @@ export const INTERVIEW_BANK: InterviewTopic[] = [
 ];
 
 /** 준비해 둔 답변으로 연습하는 순서 */
-export const ANSWER_GUIDE = ["질문만 보고 1분 동안 소리 내어 답하기", "내 답변과 비교하고 이상한 곳 고치기", "막힘없이 나올 때까지 세 번 더 말하기"];
+export const ANSWER_GUIDE = ["질문만 보고 1분 동안 소리 내어 답하기", "내 답변과 비교하고 어색한 곳 수정하기", "막힘없이 나올 때까지 세 번 더 말하기"];
 
 /** 질문 하나를 30분 동안 연습하는 순서 */
 export const INTERVIEW_GUIDE = ["답에 넣을 핵심을 세 줄로 적기", "1분 동안 소리 내어 답하고 녹음하기", "들어 보고, 막힌 곳을 고쳐서 한 번 더 답하기"];

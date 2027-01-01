@@ -21,7 +21,7 @@ export function NoteHead({ note: { isDraft, keywords, isFlow, past, fix } }: { n
       {isDraft && (
         <p className="flex items-center gap-1.5 self-start px-2.5 py-1 text-sm font-semibold rounded-sm bg-yellow-100 text-yellow-800">
           <AppIcon name="pencil-square" size={16} className="shrink-0" />
-          초안이에요. 내 말로 고쳐요
+          초안이에요. 내 말로 수정해요
         </p>
       )}
       {keywords.length > 0 && (
@@ -49,7 +49,7 @@ export function NoteHead({ note: { isDraft, keywords, isFlow, past, fix } }: { n
           )}
           {fix && (
             <div className="p-3.5 text-sm leading-relaxed rounded-md bg-green-100 text-green-800">
-              <Label icon="check">이렇게 고치기</Label>
+              <Label icon="check">이렇게 수정하기</Label>
               <p className="mt-1">{fix}</p>
             </div>
           )}

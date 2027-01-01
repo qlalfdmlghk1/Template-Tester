@@ -35,7 +35,7 @@ function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Pr
       <div className="flex items-start justify-between gap-3">
         <h2 className="min-w-0 text-2xl sm:text-3xl font-bold leading-snug tracking-tight break-keep">{text}</h2>
         <button type="button" onClick={() => setDraft(text)} className="shrink-0 min-h-[44px] px-4 text-sm font-semibold rounded-md bg-[#FFFFFF33]">
-          고치기
+          수정
         </button>
       </div>
     );
@@ -62,7 +62,7 @@ function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Pr
           id={id}
           value={draft ?? ""}
           maxLength={60}
-          placeholder="예: 상반기 안에 가고 싶은 회사 합격"
+          placeholder="예: 상반기 안에 목표 기업 합격"
           onChange={(event) => setDraft(event.target.value)}
           className="flex-1 min-w-0 min-h-[48px] px-4 text-base rounded-md bg-surface text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />

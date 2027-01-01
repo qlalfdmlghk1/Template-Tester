@@ -119,7 +119,7 @@ function SolveStep({ item, focus, onDone }: { item: JsItem; focus: JsFocus; onDo
       <div className="flex justify-end gap-2 mt-5">
         {result ? (
           <AppButton key="next" autoFocus onClick={next}>
-            {isPassing ? (hasNext ? "다음 문법" : "훈련 끝내기") : !result.isCorrect && isRecall ? "다시 쓰기" : "다음"}
+            {isPassing ? (hasNext ? "다음 문법" : "훈련 완료") : !result.isCorrect && isRecall ? "다시 쓰기" : "다음"}
           </AppButton>
         ) : (
           <>

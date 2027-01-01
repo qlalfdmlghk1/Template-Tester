@@ -10,11 +10,11 @@ export function WeeklyReviews({ weeks }: { weeks: { label: string; count: number
   }, [weeks]);
 
   return (
-    <ChartCard title="주별 다시 푼 문제" description={weeks.length > 0 ? "진한 막대는 이번 주예요" : undefined}>
+    <ChartCard title="주간 복습량" description={weeks.length > 0 ? "진한 막대는 이번 주예요" : undefined}>
       {weeks.length === 0 ? (
-        <p className="py-6 text-sm text-textSecondary">오답을 다시 풀면 주마다 얼마나 풀었는지 보여요.</p>
+        <p className="py-6 text-sm text-textSecondary">오답을 다시 풀면 주간 복습량을 볼 수 있어요.</p>
       ) : (
-        <AppChart label="주별 다시 푼 문제 수" height={200} getOption={getOption} rows={weeks.map(({ label, count }) => [`${label} 주`, `${count}문제`])} />
+        <AppChart label="주간 복습 문제 수" height={200} getOption={getOption} rows={weeks.map(({ label, count }) => [`${label} 주`, `${count}문제`])} />
       )}
     </ChartCard>
   );

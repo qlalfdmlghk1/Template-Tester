@@ -55,7 +55,7 @@ export function AnswerList({ answers, toView, versionActions, onSave }: AnswerLi
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <AppSwitch size="sm" label="기출만 보기" checked={isAskedOnly} onChange={setIsAskedOnly} />
-          <AppSwitch size="sm" label="답변 없는 것만 보기" checked={isEmptyOnly} onChange={setIsEmptyOnly} />
+          <AppSwitch size="sm" label="미작성만 보기" checked={isEmptyOnly} onChange={setIsEmptyOnly} />
         </div>
       </div>
       <p role="status" className="mt-4 px-1 text-sm text-textSecondary">

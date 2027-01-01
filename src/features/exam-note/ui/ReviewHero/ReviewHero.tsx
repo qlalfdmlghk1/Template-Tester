@@ -14,7 +14,7 @@ export function ReviewHero({ dueCount, forecast, onStart }: ReviewHeroProps) {
 
   return (
     <section
-      aria-label="오늘 다시 풀 문제"
+      aria-label="오늘의 복습"
       className="flex flex-col sm:flex-row sm:items-stretch sm:justify-between gap-6 p-6 rounded-lg shadow-card bg-hero text-hero-ink"
     >
       <div className="flex flex-col justify-between gap-5">
@@ -23,13 +23,13 @@ export function ReviewHero({ dueCount, forecast, onStart }: ReviewHeroProps) {
             <>
               오늘은 {dueCount}문제만
               <br />
-              다시 풀면 돼요
+              복습하면 돼요
             </>
           ) : (
             <>
-              오늘 복습은
+              오늘의 복습을
               <br />
-              모두 끝났어요
+              모두 완료했어요
             </>
           )}
         </h3>
@@ -39,7 +39,7 @@ export function ReviewHero({ dueCount, forecast, onStart }: ReviewHeroProps) {
             onClick={onStart}
             className="w-full sm:w-44 min-h-[52px] px-6 text-base font-bold rounded-md bg-white text-primary active:scale-[0.98] transition-transform"
           >
-            지금 풀기
+            복습 시작
           </button>
         )}
       </div>

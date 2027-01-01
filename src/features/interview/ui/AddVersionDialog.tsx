@@ -44,7 +44,7 @@ export function AddVersionDialog({ item, onClose, onAdd }: AddVersionDialogProps
       onClose={onClose}
       busy={isSaving}
       closeOnOverlay={false}
-      title="다른 회사 답변 더하기"
+      title="기업별 답변 추가"
       description={item.question}
       formId={FORM_ID}
       onSubmit={handleSubmit}
@@ -61,7 +61,7 @@ export function AddVersionDialog({ item, onClose, onAdd }: AddVersionDialogProps
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <AppTextInput
-          label="회사"
+          label="기업"
           value={company}
           maxLength={30}
           error={error ?? undefined}
@@ -73,7 +73,7 @@ export function AddVersionDialog({ item, onClose, onAdd }: AddVersionDialogProps
         <AppTextInput label="직무 (없어도 돼요)" value={job} maxLength={20} placeholder="개발, 기획" onChange={(event) => setJob(event.target.value)} />
       </div>
       <div>
-        <p className="mb-1.5 text-sm text-textSecondary">{item.answer ? "보던 답변을 복사했어요. 이 회사에 맞게 고쳐 주세요." : "이 회사에서 할 답변을 적어 주세요."}</p>
+        <p className="mb-1.5 text-sm text-textSecondary">{item.answer ? "보던 답변을 복사했어요. 이 기업에 맞게 고쳐 주세요." : "이 회사에서 할 답변을 적어 주세요."}</p>
         <AppTextarea aria-label="답변" value={text} rows={8} autoResize maxRows={16} onChange={(event) => setText(event.target.value)} />
       </div>
     </AppModal>

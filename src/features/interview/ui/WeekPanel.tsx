@@ -17,7 +17,7 @@ interface WeekPanelProps {
 export function WeekPanel({ items, doneLabel, isDone, currentId, guide, onSelect }: WeekPanelProps) {
   const doneCount = items.filter(isDone).length;
   return (
-    <aside aria-label="이번 주 진행" className={cn("p-5 bg-surface rounded-lg shadow-card", !onSelect && "order-first lg:order-none")}>
+    <aside aria-label="이번 주 학습 현황" className={cn("p-5 bg-surface rounded-lg shadow-card", !onSelect && "order-first lg:order-none")}>
       <p className="flex items-baseline justify-between gap-3 text-base font-bold text-text">
         이번 주 질문
         <span className="text-sm font-semibold tabular-nums text-textSecondary">
@@ -48,7 +48,7 @@ export function WeekPanel({ items, doneLabel, isDone, currentId, guide, onSelect
                   </span>
                   <span className="min-w-0">
                     {item.question}
-                    {done && <span className="sr-only"> 끝냄</span>}
+                    {done && <span className="sr-only"> 완료</span>}
                   </span>
                 </button>
               </li>

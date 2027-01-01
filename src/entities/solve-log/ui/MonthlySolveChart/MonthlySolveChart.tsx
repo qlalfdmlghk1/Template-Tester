@@ -13,7 +13,7 @@ export function MonthlySolveChart({ logs, todayKey }: { logs: SolveLog[]; todayK
   }, [months]);
 
   return (
-    <ChartCard title="월별 푼 문제" description="진한 막대가 이번 달이에요">
+    <ChartCard title="월별 학습량" description="진한 막대가 이번 달이에요">
       <AppChart label="월별 푼 문제 수" height={180} getOption={getOption} rows={months.map(({ label, count }) => [label, `${count}문제`])} />
     </ChartCard>
   );

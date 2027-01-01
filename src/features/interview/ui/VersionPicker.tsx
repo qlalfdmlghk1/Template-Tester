@@ -12,7 +12,7 @@ interface VersionPickerProps {
 export function VersionPicker({ versions, value, disabled = false, onChange }: VersionPickerProps) {
   if (versions.length === 0) return null;
   return (
-    <div role="group" aria-label="어느 회사 답변을 볼까요?" className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label="어느 기업 답변을 볼까요?" className="flex flex-wrap gap-1.5">
       {versions.map((name) => (
         <button
           key={name}

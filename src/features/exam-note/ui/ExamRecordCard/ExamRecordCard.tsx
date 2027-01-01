@@ -28,7 +28,7 @@ export function ExamRecordCard({ record }: { record: ExamRecord }) {
           </p>
           {weakTopics.length > 0 && (
             <p className="mt-1 text-sm font-semibold text-red-600">
-              {weakTopics.map((topic) => topic.name).join(", ")} 약해요
+              {weakTopics.map((topic) => topic.name).join(", ")} 취약
             </p>
           )}
         </div>

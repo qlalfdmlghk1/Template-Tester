@@ -43,7 +43,7 @@ export function CommuteRow({ items }: { items: CommuteQuestion[] }) {
       </span>
       <span className={cn("flex-1 min-w-0 py-2", isDone ? "line-through" : "font-semibold")}>
         이동할 때 면접 질문 {items.length > 1 ? `${items.length}개` : "하나"} 보기
-        {doneCount > 0 && !isDone && <span className="ml-1 font-normal whitespace-nowrap">({doneCount}개 봤어요)</span>}
+        {doneCount > 0 && !isDone && <span className="ml-1 font-normal whitespace-nowrap">({doneCount}개 확인)</span>}
         {isDone && <span className="sr-only">, 했어요</span>}
       </span>
       <Link to={getPath(items)} className="shrink-0 py-3 text-sm font-bold underline underline-offset-4">

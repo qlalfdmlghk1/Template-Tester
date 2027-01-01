@@ -18,14 +18,14 @@ interface TestResultProps {
   onRestart: () => void;
 }
 
-/** 진단 점수와 유형별 실력, 지난 점수 */
+/** 진단 점수와 유형별 성취도, 지난 점수 */
 export function TestResult({ state, today, unsolvedCount, onSolveAdded, onOpenNote, onFocusTopic, onReview, onStudy, onRestart }: TestResultProps) {
   const { test, history } = state;
   const weakCount = getWeakIds(state).length;
 
   return (
-    <section aria-label="진단 결과" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
-      <h2 className="text-lg font-bold tracking-tight text-text">진단 결과</h2>
+    <section aria-label="진단평가 결과" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
+      <h2 className="text-lg font-bold tracking-tight text-text">진단평가 결과</h2>
       <p className="mt-1 text-base text-textSecondary">
         <span className="text-3xl font-bold text-primary tabular-nums">{getCorrectCount(test)}</span> / {test.ids.length}문제 맞았어요
       </p>
@@ -44,18 +44,18 @@ export function TestResult({ state, today, unsolvedCount, onSolveAdded, onOpenNo
       <div className="flex flex-wrap gap-2 mt-5">
         {weakCount > 0 && <AppButton className="flex-1 whitespace-nowrap" onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}
         <AppButton className="flex-1 whitespace-nowrap" variant="outline" color="gray" onClick={onRestart}>
-          다른 문제로 다시 진단
+          다른 문제로 다시 응시
         </AppButton>
       </div>
 
-      <h3 className="mt-7 mb-1 text-base font-bold text-text">지난 점수</h3>
+      <h3 className="mt-7 mb-1 text-base font-bold text-text">성적 기록</h3>
       <ul className="list-none divide-y divide-border">
         {[...history].reverse().map(({ dateKey, kind, correct, total }, index) => {
           const { month, day } = parseDateKey(dateKey);
           return (
             <li key={`${dateKey}-${index}`} className="flex justify-between gap-3 py-2.5 text-base text-text">
               <span>
-                {month}월 {day}일 {kind === "test" ? "진단" : "재시험"}
+                {month}월 {day}일 {kind === "test" ? "진단평가" : "재시험"}
               </span>
               <span className="tabular-nums">
                 {correct} / {total}

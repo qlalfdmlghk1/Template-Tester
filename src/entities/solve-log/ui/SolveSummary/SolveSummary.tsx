@@ -13,7 +13,7 @@ interface SolveSummaryProps {
   isLoading?: boolean;
 }
 
-/** 코테 달력 위의 요약 — 쉬는 날이 있어도 괜찮도록 연속 기록 대신 이번 주에 푼 날을 앞세운다 */
+/** 코테 달력 위의 요약 — 쉬는 날이 있어도 괜찮도록 연속 기록 대신 이번 주 학습일을 앞세운다 */
 export function SolveSummary({ todayKey, total, monthCount, hasLog, isLoading = false }: SolveSummaryProps) {
   const week = getWeek(todayKey).map((dateKey) => ({
     dateKey,
@@ -29,12 +29,12 @@ export function SolveSummary({ todayKey, total, monthCount, hasLog, isLoading = 
         className="col-span-2 lg:col-span-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-lg shadow-card bg-hero text-hero-ink"
       >
         <div>
-          <p className="text-sm font-medium">이번 주에 푼 날</p>
+          <p className="text-sm font-medium">이번 주 학습일</p>
           <p className="mt-1 text-4xl leading-none font-bold tracking-tight tabular-nums">
             {isLoading ? "–" : solvedDays}
             <span className="ml-1 text-xl font-bold tracking-tight">일</span>
           </p>
-          <p className="mt-2 text-sm">{isLoading ? "기록을 불러오는 중이에요" : hasLog(todayKey) ? "오늘도 풀었어요" : "한 문제부터 시작해 보세요"}</p>
+          <p className="mt-2 text-sm">{isLoading ? "기록을 불러오는 중이에요" : hasLog(todayKey) ? "오늘 학습을 완료했어요" : "한 문제부터 시작해 보세요"}</p>
         </div>
 
         <ol aria-label="이번 주" className="flex justify-between sm:justify-start sm:gap-2 list-none">

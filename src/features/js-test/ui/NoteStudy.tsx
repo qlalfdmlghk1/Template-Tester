@@ -177,7 +177,7 @@ export function NoteStudy({ state, topic, onPass, onToggleHard, onFocus, onRetes
               question={getJsQuestion(currentId, getVariant(state.test, currentId))}
               myAnswer={state.test.results[currentId]?.isCorrect ? null : (state.test.answers[currentId] ?? "")}
               isPassed={isPassed(currentId)}
-              nextLabel={nextId ? "다음 것 외우기" : hardView ? "다 봤어요" : `${day + 1}일차 끝내기`}
+              nextLabel={nextId ? "다음 것 외우기" : hardView ? "다 봤어요" : `${day + 1}일차 완료`}
               onPass={() => onPass(currentId)}
               onNext={next}
               onFocus={() => onFocus(currentId)}

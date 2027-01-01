@@ -56,9 +56,9 @@ export function ExamTrend({ records }: { records: ExamRecord[] }) {
   }, [trend]);
 
   return (
-    <ChartCard title="점수 변화" description={trends.length === 1 ? trend.title : undefined}>
+    <ChartCard title="성적 추이" description={trends.length === 1 ? trend.title : undefined}>
       {!trend ? (
-        <p className="py-6 text-sm text-textSecondary">같은 시험을 한 번 더 보면 점수가 어떻게 변했는지 보여요.</p>
+        <p className="py-6 text-sm text-textSecondary">같은 시험을 한 번 더 보면 성적 추이를 볼 수 있어요.</p>
       ) : (
         <>
           {trends.length > 1 && (
@@ -71,7 +71,7 @@ export function ExamTrend({ records }: { records: ExamRecord[] }) {
             />
           )}
           <AppChart
-            label={`${trend.title} 정답률 변화`}
+            label={`${trend.title} 정답률 추이`}
             height={200}
             getOption={getOption}
             rows={trend.attempts.map(({ label, correct, total, rate }) => [label, `${rate}% (${correct}/${total})`])}

@@ -16,7 +16,7 @@ interface AnswerPanelProps {
   onSave: (answer: string) => Promise<void>;
   /** 질문을 함께 보여준다. 줄을 펼친 자리라면 이미 보이니 끈다 */
   showsQuestion?: boolean;
-  /** 넘기면 "봤어요"가 보인다. 고치기만 해서는 본 것으로 치지 않고, 잘못 눌렀으면 되돌린다 */
+  /** 넘기면 "확인 완료"가 보인다. 고치기만 해서는 본 것으로 치지 않고, 잘못 눌렀으면 되돌린다 */
   onReview?: (isRead: boolean) => void;
   isReviewed?: boolean;
 }
@@ -42,7 +42,7 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
 
   const editButton = !isEditing && (
     <AppButton size={showsQuestion ? "md" : "sm"} variant="outline" className="shrink-0" onClick={() => onDraftChange(item.answer)}>
-      {item.answer ? "고치기" : "답변 적기"}
+      {item.answer ? "수정" : "답변 작성"}
     </AppButton>
   );
 
@@ -77,11 +77,11 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
           <div className="mt-4 text-sm leading-relaxed text-textSecondary">
             {item.previousAnswer && (
               <AppButton size="sm" variant="ghost" color="gray" className="-ml-3" aria-expanded={showsPrevious} onClick={() => setShowsPrevious((prev) => !prev)}>
-                {showsPrevious ? "예전 답변 접기" : "예전 답변 보기"}
+                {showsPrevious ? "이전 답변 접기" : "이전 답변 보기"}
               </AppButton>
             )}
             <AppButton size="sm" variant="ghost" color="gray" className={item.previousAnswer ? undefined : "-ml-3"} onClick={() => versionActions.onAdd(item)}>
-              다른 회사 답변 더하기
+              기업별 답변 추가
             </AppButton>
             {item.previousAnswer && showsPrevious && <p className="mt-1 whitespace-pre-line">{item.previousAnswer}</p>}
           </div>
@@ -89,10 +89,10 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
             <ActionBar>
               {isReviewed ? (
                 <AppButton variant="outline" color="gray" onClick={() => onReview(false)}>
-                  아직 안 봤어요
+                  확인 취소
                 </AppButton>
               ) : (
-                <AppButton onClick={() => onReview(true)}>봤어요</AppButton>
+                <AppButton onClick={() => onReview(true)}>확인 완료</AppButton>
               )}
             </ActionBar>
           )}

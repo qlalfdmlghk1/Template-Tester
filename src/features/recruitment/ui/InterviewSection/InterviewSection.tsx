@@ -47,7 +47,7 @@ export function InterviewSection({ company, onSave, onSchedule }: InterviewSecti
   const schedule = async (dateKey: string) => {
     try {
       await onSchedule(dateKey || undefined);
-      showToast(dateKey ? "면접에서 회사별 답변이 먼저 나와요." : "면접 날짜를 지웠어요.", "success");
+      showToast(dateKey ? "면접에서 기업별 답변이 먼저 나와요." : "면접 날짜를 지웠어요.", "success");
     } catch {
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     }
@@ -68,7 +68,7 @@ export function InterviewSection({ company, onSave, onSchedule }: InterviewSecti
           <h3 id="next-interview" className="text-lg font-bold text-text">
             면접 날짜
           </h3>
-          <p className="mt-1 text-sm text-textSecondary">잡히면 적어 두세요. 자기소개처럼 회사마다 다른 답변을 먼저 연습해요.</p>
+          <p className="mt-1 text-sm text-textSecondary">잡히면 적어 두세요. 자기소개처럼 기업마다 다른 답변을 먼저 연습해요.</p>
         </div>
         <AppDatePicker className="w-full sm:w-56" ariaLabelledby="next-interview" placeholder="아직 없어요" align="end" clearable min={getTodayKey()} value={company.nextInterviewOn ?? ""} onChange={schedule} />
       </div>
@@ -77,7 +77,7 @@ export function InterviewSection({ company, onSave, onSchedule }: InterviewSecti
         <h3 className="text-lg font-bold text-text">
           면접 후기 {reviews.length > 0 && <span className="text-primary">{reviews.length}</span>}
         </h3>
-        <AppButton onClick={() => setEditing(createInterviewReview(getTodayKey()))}>후기 쓰기</AppButton>
+        <AppButton onClick={() => setEditing(createInterviewReview(getTodayKey()))}>후기 작성</AppButton>
       </div>
 
       {reviews.length === 0 && (

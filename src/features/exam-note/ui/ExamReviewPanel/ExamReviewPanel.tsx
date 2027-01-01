@@ -79,7 +79,7 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
         {isGraded ? (
           <div className="flex flex-col gap-3 mt-5" role="status">
             <p className={cn("text-xl font-bold tracking-tight", isCorrect ? "text-primary" : isSkipped ? "text-text" : "text-error")}>
-              {isCorrect ? "맞았어요" : isSkipped ? "괜찮아요, 지금 익혀 두면 돼요" : "아직 틀렸어요"}
+              {isCorrect ? "정답이에요" : isSkipped ? "괜찮아요, 지금 복습하면 돼요" : "오답이에요"}
             </p>
             <AnswerExplanation note={note} myAnswer={answer} />
           </div>
@@ -123,7 +123,7 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
           </AppButton>
           {note.type === "short" && !isSkipped && (
             <AppButton variant="ghost" color="gray" disabled={isSaving} onClick={() => setIsAccepted(true)}>
-              표기만 달라요, 맞은 걸로 할게요
+              표기만 달라요, 정답으로 처리할게요
             </AppButton>
           )}
         </div>

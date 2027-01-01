@@ -49,7 +49,7 @@ import { TestResult } from "@/features/js-test/ui/TestResult";
 type Tab = "test" | "note" | "retest" | "warmup" | "book";
 
 const TABS: { value: Tab; label: string }[] = [
-  { value: "test", label: "진단" },
+  { value: "test", label: "진단평가" },
   { value: "note", label: "약점 노트" },
   { value: "retest", label: "재시험" },
   { value: "warmup", label: "훈련" },
@@ -135,8 +135,8 @@ export default function JsTest() {
   );
 
   const needsTest = (
-    <Notice title="진단을 먼저 풀어 주세요" detail="틀리거나 헷갈린 문법만 여기에 모여요.">
-      <AppButton onClick={() => setTab("test")}>진단 풀기</AppButton>
+    <Notice title="진단평가를 먼저 응시해 주세요" detail="틀리거나 헷갈린 문법만 여기에 모여요.">
+      <AppButton onClick={() => setTab("test")}>진단평가 응시</AppButton>
     </Notice>
   );
 
@@ -150,7 +150,7 @@ export default function JsTest() {
     if (!state) {
       return (
         <Notice title={`기본 문법 ${JS_IDS.length}문제`} detail="쓴 코드를 실제로 실행해서 채점해요. 모범 답안과 달라도 결과가 맞으면 정답이에요. 3분 넘게 막히면 모르겠어요를 누르고, 중간에 나가도 이어서 풀 수 있어요.">
-          <AppButton onClick={() => save((prev) => prev)}>진단 시작</AppButton>
+          <AppButton onClick={() => save((prev) => prev)}>진단평가 시작</AppButton>
           {importButton}
         </Notice>
       );
@@ -158,7 +158,7 @@ export default function JsTest() {
     if (!state.test.isFinished) {
       return (
         <>
-          {renderRunner("test", "JS 문법 진단", state.test)}
+          {renderRunner("test", "JS 문법 진단평가", state.test)}
           <div className="flex justify-center mt-4">{importButton}</div>
         </>
       );
@@ -235,7 +235,7 @@ export default function JsTest() {
               setTab("test");
             }}
           >
-            유형별 실력 보기
+            유형별 성취도 보기
           </AppButton>
         </Notice>
       );
@@ -257,8 +257,8 @@ export default function JsTest() {
     }
     if (finishedTopic !== null) {
       return (
-        <Notice title={`${JS_TOPICS[finishedTopic]} 집중 훈련 끝!`} detail="내일 한 번 더 나와요. 그때도 맞히면 정말 외운 거예요.">
-          <AppButton onClick={() => setTab("test")}>유형별 실력 보기</AppButton>
+        <Notice title={`${JS_TOPICS[finishedTopic]} 집중 훈련 완료!`} detail="내일 한 번 더 나와요. 그때도 맞히면 정말 외운 거예요.">
+          <AppButton onClick={() => setTab("test")}>유형별 성취도 보기</AppButton>
           <AppButton variant="outline" color="gray" onClick={() => setFinishedTopic(null)}>
             오늘의 훈련 보기
           </AppButton>
@@ -268,7 +268,7 @@ export default function JsTest() {
     const warmup = state?.warmup?.dateKey === today() ? state.warmup : null;
     const doneCount = state ? getFocusDoneCount(state, today()) : 0;
     if (!state?.test.isFinished) {
-      return doneCount > 0 ? <Notice title="집중 훈련 통과!" detail="다음 문법은 암기장에서 골라요. 진단을 풀면 취약한 문법을 알아서 골라 줘요." /> : needsTest;
+      return doneCount > 0 ? <Notice title="집중 훈련 통과!" detail="다음 문법은 암기장에서 골라요. 진단평가를 보면 취약한 문법을 알아서 골라 줘요." /> : needsTest;
     }
     if (warmup && !warmup.isFinished) return renderRunner("warmup", "오늘의 문제", warmup);
 
@@ -287,7 +287,7 @@ export default function JsTest() {
       const isEnough = doneCount >= FOCUS_PER_DAY;
       return (
         <Notice
-          title={isEnough ? `오늘 집중 훈련 ${doneCount}개 끝!` : `집중 훈련할 문법 ${focusIds.length}개`}
+          title={isEnough ? `오늘 집중 훈련 ${doneCount}개 완료!` : `집중 훈련할 문법 ${focusIds.length}개`}
           detail={`${warmupResult}${isEnough ? `남은 ${focusIds.length}개는 내일 해도 돼요. 이제 코테를 시작해요.` : `다시 보려고 표시했거나 두 번 이상 틀린 문법이에요. 하루에 ${FOCUS_PER_DAY}개씩만 해요.`}`}
         >
           <AppButton {...(isEnough && { variant: "outline", color: "gray" })} onClick={() => focusOn(focusIds[0])}>
@@ -296,10 +296,10 @@ export default function JsTest() {
         </Notice>
       );
     }
-    if (warmup) return <Notice title="오늘 훈련 끝!" detail={`${warmupResult}이제 코테를 시작해요.`} />;
+    if (warmup) return <Notice title="오늘의 훈련 완료!" detail={`${warmupResult}이제 코테를 시작해요.`} />;
     if (doneCount > 0) {
       return (
-        <Notice title="오늘 훈련 끝!" detail={`집중 훈련을 ${doneCount}개 통과했어요. 내일 한 번 더 확인해요.`}>
+        <Notice title="오늘의 훈련 완료!" detail={`집중 훈련을 ${doneCount}개 통과했어요. 내일 한 번 더 확인해요.`}>
           <AppButton variant="outline" color="gray" onClick={openToday}>
             5문제 더 풀기
           </AppButton>
@@ -319,7 +319,7 @@ export default function JsTest() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="max-w-[800px] mx-auto px-4 py-6 sm:px-6 sm:py-8">
-        <PageHeader title="JS 문법" description="코테에 필요한 기본 문법만 점검하고, 틀린 것만 외워요." />
+        <PageHeader title="JS 문법" description="코테에 필요한 기본 문법을 진단하고, 취약한 것만 외워요." />
         {isLoading && <p className="p-5 text-base bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
         {hasError && (
           <p role="alert" className="p-5 text-base bg-surface rounded-lg shadow-card text-error">
@@ -347,9 +347,9 @@ export default function JsTest() {
       )}
       <AppConfirmDialog
         open={isRestarting}
-        title="새로 진단할까요?"
-        description="지금 답안과 약점 노트가 비워지고, 같은 문법을 다른 문제로 처음부터 풀어요. 지난 점수는 남아요."
-        confirmText="새로 진단"
+        title="진단평가를 다시 볼까요?"
+        description="지금 답안과 약점 노트가 비워지고, 같은 문법을 다른 문제로 처음부터 풀어요. 성적 기록은 남아요."
+        confirmText="다시 응시"
         onConfirm={() => {
           save((prev) => createJsTest(JS_IDS, prev));
           setIsRestarting(false);

@@ -22,7 +22,7 @@ interface PracticeCardProps {
   onSkip: () => void;
 }
 
-const STEPS = ["말하기", "비교하고 고치기", "세 번 더 말하기"];
+const STEPS = ["말하기", "비교하고 수정하기", "세 번 더 말하기"];
 
 function Steps({ current }: { current: number }) {
   return (
@@ -75,11 +75,11 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
         <span className="px-2.5 py-1 rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
         {typeof item.askedBy === "string" && <span className="px-2.5 py-1 rounded-sm bg-green-100 text-green-800">{getAskedLabel(item.askedBy)}</span>}
         {item.isMissed ? (
-          <span className="px-2.5 py-1 rounded-sm bg-brand-soft text-brand-ink">면접에서 막힌 질문</span>
+          <span className="px-2.5 py-1 rounded-sm bg-brand-soft text-brand-ink">취약 질문</span>
         ) : (
           item.isCore && <span className="px-2.5 py-1 rounded-sm bg-brand-soft text-brand-ink">핵심 질문</span>
         )}
-        {item.result === "fix" && <span className="px-2.5 py-1 rounded-sm bg-yellow-100 text-yellow-800">지난번에 고친 답변</span>}
+        {item.result === "fix" && <span className="px-2.5 py-1 rounded-sm bg-yellow-100 text-yellow-800">지난번에 수정한 답변</span>}
       </p>
       <h2 className="mt-3 text-2xl font-bold leading-snug tracking-tight text-text">{item.question}</h2>
       {item.versions.length > 0 && (
@@ -102,7 +102,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             }
           >
             <AppButton size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
-              {item.answer ? "내 답변과 비교하기" : "답변 적기"}
+              {item.answer ? "내 답변과 비교하기" : "답변 작성"}
             </AppButton>
           </ActionBar>
         </>
@@ -116,7 +116,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
           {draft === null ? (
             <ActionBar>
               <AppButton size="lg" variant="outline" onClick={() => setDraft(item.answer)}>
-                고칠래요
+                수정하기
               </AppButton>
               <AppButton size="lg" onClick={() => setStep(2)}>
                 세 번 더 말하기
@@ -163,7 +163,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             }
           >
             <AppButton size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
-              {repeats >= REPEAT_COUNT ? "이 질문 끝내기" : "여기까지만 하기"}
+              {repeats >= REPEAT_COUNT ? "연습 완료" : "여기까지만 하기"}
             </AppButton>
           </ActionBar>
         </>

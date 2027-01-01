@@ -13,7 +13,7 @@ export function WeakCategoryChart({ notes }: { notes: WrongNote[] }) {
   }, [categories]);
 
   return (
-    <ChartCard title="자주 틀린 유형" description="오답노트에서 못 푼 문제를 셌어요">
+    <ChartCard title="취약 유형" description="오답노트에서 못 푼 문제를 셌어요">
       {categories.length === 0 ? (
         <p className="py-6 text-sm text-textSecondary">오답노트에 유형을 적으면 여기에 모여요.</p>
       ) : (

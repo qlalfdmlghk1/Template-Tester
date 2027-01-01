@@ -13,9 +13,9 @@ interface ExamNoteRowProps {
 }
 
 function getStatus(note: ExamNote) {
-  if (isLearned(note)) return { label: "익힘", mark: "✓", className: "bg-brand-soft text-brand-ink" };
+  if (isLearned(note)) return { label: "학습 완료", mark: "✓", className: "bg-brand-soft text-brand-ink" };
   return note.reason === "wrong"
-    ? { label: "틀림", mark: "✕", className: "bg-red-50 text-red-600" }
+    ? { label: "오답", mark: "✕", className: "bg-red-50 text-red-600" }
     : { label: "헷갈림", mark: "?", className: "bg-yellow-100 text-yellow-700" };
 }
 

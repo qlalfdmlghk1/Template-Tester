@@ -115,7 +115,7 @@ export default function InterviewPractice() {
       await editAnswer(source, getEditPatch(source, addVersion(source.answer, name, text)));
       pickVersion(source.id, name);
       setAddingItem(null);
-      showToast(`${name} 답변을 더했어요.`, "success");
+      showToast(`${name} 답변을 추가했어요.`, "success");
     } catch (error) {
       console.error("회사별 답변 저장 실패:", error);
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
@@ -157,7 +157,7 @@ export default function InterviewPractice() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
-        <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 이상하면 바로 고쳐요." actions={repoAction} />
+        <PageHeader title="면접" description="준비한 답변을 소리 내어 연습하고, 어색하면 바로 수정해요." actions={repoAction} />
 
         {!repo && !isRepoLoading && !isLoading && !hasError && answers.length > 0 && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-3 text-sm rounded-md bg-brand-soft text-text">
@@ -216,7 +216,7 @@ export default function InterviewPractice() {
                   ))}
                 </ul>
                 <div className="contents lg:flex lg:flex-col lg:gap-4">
-                  <WeekPanel items={weekly} doneLabel="봤어요" isDone={(item) => isReviewed(item, todayKey)} guide="하루에 하나씩 읽고 어색한 곳을 고쳐 두면, 주말에 소리 내어 연습해요." />
+                  <WeekPanel items={weekly} doneLabel="확인 완료" isDone={(item) => isReviewed(item, todayKey)} guide="하루에 하나씩 읽고 어색한 곳을 수정해 두면, 주말에 소리 내어 연습해요." />
                   {companyAnswers}
                 </div>
               </div>
@@ -227,12 +227,12 @@ export default function InterviewPractice() {
                 {current ? (
                   <PracticeCard key={current.id} item={toView(current)} onPickVersion={(name) => pickVersion(current.id, name)} isSaving={isSaving} isRecording={isRecording} onRecordingChange={setIsRecording} onEdit={(answer) => handlePracticeEdit(toView(current), answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
                 ) : (
-                  <p className="py-12 text-center text-textSecondary">이번 주에 모든 질문을 연습했어요!</p>
+                  <p className="py-12 text-center text-textSecondary">이번 주 연습을 모두 완료했어요!</p>
                 )}
                 <div className="flex flex-col gap-4">
                   <WeekPanel
                     items={weekly}
-                    doneLabel="연습했어요"
+                    doneLabel="연습 완료"
                     isDone={(item) => !queueIds.has(item.id)}
                     currentId={current?.id}
                     guide="토요일과 일요일에 두 개씩, 하나에 20분이면 돼요."

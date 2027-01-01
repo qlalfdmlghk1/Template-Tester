@@ -206,7 +206,7 @@ interface TopicSkillProps {
   onReview: (ids: string[]) => void;
 }
 
-/** 유형별 실력을 팔각형(밸런스), 막대(약한 순), 블록(채우기)으로 바꿔 본다. 유형을 누르면 그 유형만 훈련할 수 있다 */
+/** 유형별 성취도을 팔각형(밸런스), 막대(약한 순), 블록(채우기)으로 바꿔 본다. 유형을 누르면 그 유형만 훈련할 수 있다 */
 export function TopicSkill({ state, today, onOpenNote, onFocusTopic, onReview }: TopicSkillProps) {
   const [view, setView] = useState<View>("radar");
   const [topic, setTopic] = useState<number | null>(null);
@@ -222,7 +222,7 @@ export function TopicSkill({ state, today, onOpenNote, onFocusTopic, onReview }:
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
         <h3 className="text-base font-bold text-text">
-          유형별 실력 <span className="ml-1 font-normal text-textSecondary">{VIEWS.find(({ value }) => value === view)!.label}</span>
+          유형별 성취도 <span className="ml-1 font-normal text-textSecondary">{VIEWS.find(({ value }) => value === view)!.label}</span>
         </h3>
         <div role="group" aria-label="보는 모양" className="flex gap-0.5 p-1 ml-auto rounded-md bg-gray-100">
           {VIEWS.map(({ value, label }) => (

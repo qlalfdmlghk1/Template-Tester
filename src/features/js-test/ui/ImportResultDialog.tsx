@@ -29,7 +29,7 @@ export function ImportResultDialog({ answeredCount, onImport, onClose }: ImportR
     <AppModal
       onClose={onClose}
       title="시험지 결과 가져오기"
-      description="JS 문법 시험지를 이미 풀었으면 진단을 다시 풀지 않아도 돼요."
+      description="JS 문법 시험지를 이미 풀었으면 진단평가를 다시 보지 않아도 돼요."
       formId={FORM_ID}
       onSubmit={submit}
       footer={

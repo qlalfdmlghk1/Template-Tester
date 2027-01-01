@@ -29,7 +29,7 @@ export function InterviewFormDialog({ companyName, initial, isNew, isSaving, onS
 
   return (
     <AppModal
-      title={isNew ? "면접 후기 쓰기" : "면접 후기 고치기"}
+      title={isNew ? "면접 후기 작성" : "면접 후기 수정"}
       description={companyName}
       onClose={onClose}
       // 길게 쓴 내용이 바깥을 잘못 눌러 사라지지 않게 한다
@@ -100,7 +100,7 @@ export function InterviewFormDialog({ companyName, initial, isNew, isSaving, onS
           />
           <AppCheckbox
             label="다시 연습하기"
-            description="Daily 할 일에 나와요"
+            description="Daily 학습에 나와요"
             checked={item.isPracticing}
             onChange={(event) => editQuestion(item.id, { isPracticing: event.target.checked })}
           />
@@ -113,7 +113,7 @@ export function InterviewFormDialog({ companyName, initial, isNew, isSaving, onS
         fullWidth
         onClick={() => setForm((prev) => ({ ...prev, questions: [...prev.questions, createInterviewQuestion()] }))}
       >
-        + 질문 더하기
+        + 질문 추가
       </AppButton>
 
       <AppTextarea
