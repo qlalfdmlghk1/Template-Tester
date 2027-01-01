@@ -36,6 +36,19 @@ export function PaceCard({ pace, outlook, progress, todayKey, points, isWide = f
   const badge = BADGES[status];
   const lateText = lateDays > 0 ? `${lateDays}일 늦게 끝나요` : lateDays < 0 ? `${-lateDays}일 일찍 끝나요` : "딱 맞게 끝나요";
 
+  const summary = (
+    <dl className="divide-y divide-border border-t border-border text-base text-text">
+      <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
+        <dt>목표 {formatDay(CODING_END)}</dt>
+        <dd className="font-semibold">{finishOn ? lateText : "다 끝났어요"}</dd>
+      </div>
+      <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
+        <dt>최근 2주</dt>
+        <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `하기로 한 ${attendance.planned}일 중 ${attendance.done}일 했어요` : "오늘부터 세요"}</dd>
+      </div>
+    </dl>
+  );
+
   return (
     <section aria-label="계획과 비교" className="p-5 bg-surface rounded-lg shadow-card">
       <div className="flex items-start justify-between gap-3">
@@ -44,26 +57,19 @@ export function PaceCard({ pace, outlook, progress, todayKey, points, isWide = f
       </div>
 
       <div className={cn("grid items-start gap-6 mt-5", isWide && "lg:grid-cols-2 lg:gap-10")}>
-        <GoalJourney progress={progress} todayKey={todayKey} onCodingDetail={() => setIsChartOpen(true)} />
+        <div className="min-w-0">
+          <GoalJourney progress={progress} todayKey={todayKey} onCodingDetail={() => setIsChartOpen(true)} />
+          {isWide && <div className="mt-5">{summary}</div>}
+        </div>
         <div className="min-w-0">
           <DailyGains progress={progress} todayKey={todayKey} />
           {outlook && <PaceOutlook outlook={outlook} className="mt-5 pt-5 border-t border-border" />}
-
-          <dl className="mt-4 divide-y divide-border border-t border-border text-base text-text">
-            <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-              <dt>목표 {formatDay(CODING_END)}</dt>
-              <dd className="font-semibold">{finishOn ? lateText : "다 끝났어요"}</dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-              <dt>최근 2주</dt>
-              <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `하기로 한 ${attendance.planned}일 중 ${attendance.done}일 했어요` : "오늘부터 세요"}</dd>
-            </div>
-          </dl>
+          {!isWide && <div className="mt-4">{summary}</div>}
         </div>
       </div>
 
       {isChartOpen && (
-        <AppModal title="코드트리 진도" description="실제 선이 계획 선보다 위에 있으면 앞서 있는 거예요" onClose={() => setIsChartOpen(false)}>
+        <AppModal title="코드트리 진도" onClose={() => setIsChartOpen(false)}>
           <PaceChart points={points} />
         </AppModal>
       )}

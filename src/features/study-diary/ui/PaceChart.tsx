@@ -17,11 +17,16 @@ const toLabel = (dateKey: string) => {
   return `${month}/${day}`;
 };
 
+/** 아직 계획과 달라진 것이 없으면 두 계획 선이 똑같이 겹친다 */
+const isOnlyPlan = (points: PacePoint[]) => points.every(({ plan, actual, forecast }) => !actual && (forecast === null || forecast === plan));
+
 /** 코드트리를 날마다 몇 문제까지 했는지. 실제 선이 계획 선보다 위면 앞선 것이다 */
 export function PaceChart({ points }: { points: PacePoint[] }) {
+  const series = useMemo(() => (isOnlyPlan(points) ? [{ ...SERIES[1], key: "plan" as const, label: "앞으로 할 계획" }] : SERIES), [points]);
+  const isPlanOnly = series.length === 1;
   const getOption = useMemo(
     () => (theme: ChartTheme) => {
-      const colors = { plan: theme.textMuted, actual: theme.primary, forecast: theme.primary };
+      const colors = { plan: isPlanOnly ? theme.primary : theme.textMuted, actual: theme.primary, forecast: theme.primary };
       return {
         grid: { left: 4, right: 12, top: 24, bottom: 4, containLabel: true },
         tooltip: {
@@ -39,14 +44,15 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
           axisLabel: { color: theme.textMuted, interval: (index: number) => index % 14 === 0 },
         },
         yAxis: { type: "value", splitNumber: 3, axisLabel: { color: theme.textMuted }, splitLine: { lineStyle: { color: theme.line } } },
-        series: SERIES.map(({ key, label }) => ({
+        series: series.map(({ key, label }) => ({
           name: label,
           type: "line",
           data: points.map((point) => point[key]),
           symbol: "none",
           color: colors[key],
           z: key === "actual" ? 3 : 2,
-          lineStyle: { width: key === "actual" ? 3 : 2, type: key === "forecast" ? "dashed" : "solid", opacity: key === "plan" ? 0.6 : 1 },
+          lineStyle: { width: key === "actual" ? 3 : 2, type: key === "forecast" || isPlanOnly ? "dashed" : "solid", opacity: key === "plan" && !isPlanOnly ? 0.6 : 1 },
+          ...((key === "actual" || isPlanOnly) && { areaStyle: { opacity: 0.1 } }),
           ...(key === "plan" && {
             markLine: {
               silent: true,
@@ -59,7 +65,7 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
         })),
       };
     },
-    [points],
+    [points, series, isPlanOnly],
   );
 
   const last = <Key extends "actual" | "forecast">(key: Key) => points.filter((point) => point[key] !== null).at(-1);
@@ -67,8 +73,9 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
 
   return (
     <div>
+      <p className="mb-4 text-sm text-textSecondary">{isPlanOnly ? `${formatDay(points[0].dateKey)}부터 시작해요. 문제를 풀면 실제로 한 선이 생겨요` : "실제로 한 선이 계획 선보다 위에 있으면 앞서 있는 거예요"}</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2 list-none text-sm text-textSecondary">
-        {SERIES.map(({ key, label, swatch }) => (
+        {series.map(({ key, label, swatch }) => (
           <li key={key} className="flex items-center gap-1.5">
             <span aria-hidden="true" className={`w-5 ${swatch}`} />
             {label}
@@ -77,7 +84,7 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
       </ul>
       <AppChart
         label="코드트리에서 한 문제 수"
-        height={220}
+        height={260}
         getOption={getOption}
         rows={[
           ["실제로 한 것", `${actual?.actual ?? 0}문제`],

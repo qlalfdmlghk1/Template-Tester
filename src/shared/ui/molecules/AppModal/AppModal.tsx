@@ -71,7 +71,8 @@ function AppModalAdapter({
       {children}
     </>
   );
-  const bodyClass = cn("flex flex-col gap-3", bodyClassName);
+  // DS 본문은 아래 여백이 없고 버튼 영역이 대신한다. 버튼이 없으면 내용이 창 바닥에 붙으므로 여백을 준다
+  const bodyClass = cn("flex flex-col gap-3", !footer && "pb-6", bodyClassName);
 
   return (
     <AppModal
