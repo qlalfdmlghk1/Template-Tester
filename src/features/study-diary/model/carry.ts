@@ -97,6 +97,29 @@ export function getCarriedSteps({ days, todayKey, answers, getPlannedSteps }: Ca
   return open.filter((step) => !dropped.has(getCarryKey(step)));
 }
 
+/** 그날 하기로 한 면접, AICE, CS 필기와 끝낸 날. 나중에 했지만 언제인지 모르면 그날 한 것으로 본다 */
+export function getDaySteps(dateKey: string, source: CarrySource & { carried: StudyStep[] }): { step: StudyStep; doneOn: string | null }[] {
+  const { days, todayKey, answers, getPlannedSteps, carried } = source;
+  const day = days.get(dateKey);
+  const sessions = day?.sessions ?? [];
+  const all = sessions.length > 0 ? sessions.flatMap(({ steps }) => steps) : dateKey < CARRY_START ? [] : getPlannedSteps(dateKey);
+  const activity = getDayActivity({ dateKey, solvedUrls: new Set(), jsTest: null, answers, day, csDueCount: 0 });
+  const open = new Set(carried.map(getCarryKey));
+  const dropped = new Set([...days.values()].flatMap(({ droppedSteps }) => droppedSteps));
+
+  return checkSteps(all, activity)
+    .filter((step) => !step.from && isCarried(step) && !dropped.has(getCarryKey({ from: dateKey, label: step.label })))
+    .map((step) => {
+      const key = getCarryKey({ from: dateKey, label: step.label });
+      const later = [...days.values()]
+        .filter((each) => each.dateKey > dateKey && each.sessions.some(({ steps }) => steps.some((item) => item.isDone && item.from === dateKey && getCarryKey(item) === key)))
+        .map((each) => each.dateKey)
+        .sort()[0];
+      const isOpen = dateKey >= todayKey || open.has(key) || dateKey < addDaysToDateKey(todayKey, -CARRY_DAYS);
+      return { step, doneOn: step.isDone ? dateKey : (later ?? (isOpen ? null : dateKey)) };
+    });
+}
+
 /** 오늘의 학습을 하고 남는 시간에 들어갈 만큼만 오래된 것부터 고른다 */
 export function pickCarried(steps: StudyStep[], minutes: number): StudyStep[] {
   return steps.reduce<StudyStep[]>((picked, step) => (getTotalMinutes(picked) + step.minutes <= minutes ? [...picked, step] : picked), []);

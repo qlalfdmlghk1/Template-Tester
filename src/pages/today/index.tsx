@@ -28,7 +28,7 @@ import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/features/interview/model/practice";
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
-import { getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
+import { PLAN_START, getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
 import { getClimb, getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { applyOutlook, getOutlook } from "@/features/study-diary/model/outlook";
@@ -77,7 +77,9 @@ import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
 import { DayPlanCard } from "@/features/study-diary/ui/DayPlanCard";
 import { MemoField } from "@/features/study-diary/ui/MemoField";
 import { GoalPlan } from "@/features/study-diary/ui/GoalPlan";
-import { getCarriedSteps } from "@/features/study-diary/model/carry";
+import { getCarriedSteps, getDaySteps } from "@/features/study-diary/model/carry";
+import { compareWeek } from "@/features/study-diary/model/weekCompare";
+import { WeekCompare } from "@/features/study-diary/ui/WeekCompare";
 import { PaceCard } from "@/features/study-diary/ui/PaceCard";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
@@ -246,7 +248,20 @@ export default function Today() {
     const choice = getAvailability(dateKey, daysByDate);
     return choice === "ok" ? getWeekendBlock(dateKey, source).steps : choice === "plans" && home !== null ? getPlansBlock(dateKey, getMinutesAfterHome(home), "new", source, true).steps : [];
   };
-  const carried = getCarriedSteps({ days: daysByDate, todayKey, answers, getPlannedSteps: getUnstartedSteps });
+  const carrySource = { days: daysByDate, todayKey, answers, getPlannedSteps: getUnstartedSteps };
+  const carried = getCarriedSteps(carrySource);
+  // 계획을 세운 주부터 이번 주까지만 견줄 것이 있다
+  const canCompare = planWeek[6] >= PLAN_START && planWeek[0] <= thisWeek[0];
+  const getComparison = () =>
+    compareWeek({
+      week: planWeek,
+      todayKey,
+      isTodayOver: isBedtime(todayKey, now),
+      jsTest: jsTest.state,
+      solved: codingProgress,
+      skippedUrls,
+      getDaySteps: (dateKey) => getDaySteps(dateKey, { ...carrySource, carried }),
+    });
   const doneTasks = getDoneTasks({ jsLog, solves: codetreeSolves ?? [], answers, days });
   const getPlannedFor = (dateKey: string) => {
     if (isFreeDay(dateKey, daysByDate.get(dateKey))) return getPlannedStudy(dateKey, { kind: "weekend", label: getWeekendBlock(dateKey, { ...taskSource, jsStep: undefined }).title });
@@ -401,6 +416,11 @@ export default function Today() {
               </p>
             )}
             {!isReady && !hasError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
+            {isReady && canCompare && (
+              <div className="mb-3 sm:mb-4">
+                <WeekCompare days={getComparison()} todayKey={todayKey} />
+              </div>
+            )}
             {isReady && (
               <WeekPlan
                 plans={getPlans(planWeek)}
