@@ -36,10 +36,11 @@ export function formatFrom(from: string, todayKey: string): string {
 
 const CODING_DATES: ReadonlyMap<string, string> = new Map([...ORIGINAL_SCHEDULE.byDate].flatMap(([dateKey, problems]) => problems.map(({ url }) => [url, dateKey] as const)));
 
-/** JS 문법을 처음 계획에서 하기로 한 날. 여러 날치를 묶었으면 가장 이른 날 */
-function getJsDate({ stage, detail }: JsStudyStep): string | undefined {
+/** JS 문법을 처음 계획에서 하기로 한 날. 여러 날치를 묶었으면 가장 이른 날. 나중에 더한 문법이거나 며칠째인지 모르면 없다 */
+function getJsDate({ stage, detail, isAdded }: JsStudyStep): string | undefined {
   const dates = [...JS_PLAN].filter(([, each]) => each === stage).map(([dateKey]) => dateKey);
-  const first = Number(detail?.match(/^(\d+)(?:, \d+)*일차/)?.[1] ?? 1);
+  const first = stage === "note" ? Number(detail?.match(/^(\d+)(?:, \d+)*일차/)?.[1]) : 1;
+  if (isAdded || !first) return undefined;
   return dates[Math.min(first, dates.length) - 1];
 }
 

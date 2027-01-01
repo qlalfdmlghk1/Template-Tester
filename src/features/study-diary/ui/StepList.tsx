@@ -94,26 +94,23 @@ function StepRow({ step, todayKey, isCurrent, onToggle, onDrop }: StepRowProps) 
   );
 }
 
-/** 학습 순서를 하나씩 체크한다. 밀린 것이나 미리 하는 것이 섞이면 칸을 나눈다. 오늘의 학습 카드 안에서만 쓴다 */
+/** 학습 순서를 하나씩 체크한다. 밀린 학습, 오늘의 학습, 선행 학습으로 칸을 나눈다. 오늘의 학습 카드 안에서만 쓴다 */
 export function StepList({ steps, todayKey, onToggle, onDrop, isRunning = false, next }: StepListProps) {
   const current = isRunning ? steps.findIndex((step) => !step.isDone) : -1;
   const rows = steps.map((step, index) => ({ step, index, group: getStepGroup(step, todayKey) }));
   const groups = GROUPS.map((group) => ({ ...group, rows: rows.filter((row) => row.group === group.id) })).filter((group) => group.rows.length > 0);
-  const hasTitle = groups.some(({ id }) => id !== "today");
 
   return (
     <>
       {groups.map(({ id, title, note, rows: items }, order) => (
         <div key={id} className="mt-4">
-          {hasTitle && (
-            <h3 className="flex items-baseline gap-2 mb-1.5 text-base font-bold">
-              {title}
-              <span className="text-sm font-semibold tabular-nums">
-                {items.filter(({ step }) => step.isDone).length}/{items.length}
-              </span>
-              {note && <span className="text-sm font-normal">{note}</span>}
-            </h3>
-          )}
+          <h3 className="flex items-baseline gap-2 mb-1.5 text-base font-bold">
+            {title}
+            <span className="text-sm font-semibold tabular-nums">
+              {items.filter(({ step }) => step.isDone).length}/{items.length}
+            </span>
+            {note && <span className="text-sm font-normal">{note}</span>}
+          </h3>
           <div className={cn("p-1.5 rounded-md", id === "early" ? "border-2 border-dashed border-hero-ink" : "bg-hero-soft", id === "late" && "ring-2 ring-hero-ink")}>
             <ul className="list-none">
               {items.map(({ step, index }) => (

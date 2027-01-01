@@ -47,6 +47,8 @@ describe("처음 계획과 견준 구분", () => {
   it("처음 계획한 날을 적는다", () => {
     expect(markOrigins([js, coding, aice], SAT, { stage: "retest" }).map(({ from }) => from)).toEqual([undefined, codingDay, undefined]);
     expect(markOrigins([js], SAT, { stage: "note", detail: "3, 4일차 배열 6개" })[0].from).toBe("2026-12-31");
+    expect(markOrigins([js], SAT, { stage: "note", detail: "1, 2일차 정렬 6개", isAdded: true })[0].from).toBeUndefined();
+    expect(markOrigins([js], SAT, { stage: "note", detail: "정렬 6개" })[0].from).toBeUndefined();
   });
   it("밀린 것, 오늘 것, 미리 하는 것 순서로 놓고, 미리 하는 것은 꼭 할 것에서 뺀다", () => {
     const steps = sortSteps([{ ...coding, from: codingDay }, done(js), { ...aice, from: FRI }], SAT);

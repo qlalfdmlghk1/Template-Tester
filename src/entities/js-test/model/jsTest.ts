@@ -90,6 +90,8 @@ export interface JsStudyStep {
   stage: JsStudyStage;
   /** 외울 주제나 풀 문제 수 */
   detail?: string;
+  /** 계획을 세운 뒤에 더한 문법만 남았는지. 처음 계획에는 없던 것이다 */
+  isAdded?: boolean;
 }
 
 /** 앞으로 하루에 하나씩 할 점검. 외울 것이 많으면 여러 날로 나눈다 */
@@ -112,7 +114,7 @@ export function getStudySteps(state: JsTest | null): JsStudyStep[] {
     }, []);
   // 약점 노트의 어느 칸을 하면 되는지 알 수 있게 며칠째인지 적는다
   const getDayName = (ids: string[]) => `${days.flatMap((group, index) => (group.some((id) => ids.includes(id)) ? [index + 1] : [])).join(", ")}일차`;
-  const notes = left.map((ids): JsStudyStep => ({ stage: "note", detail: `${getDayName(ids)} ${getTopicNames(ids).join(", ")} ${ids.length}개` }));
+  const notes = left.map((ids): JsStudyStep => ({ stage: "note", detail: `${getDayName(ids)} ${getTopicNames(ids).join(", ")} ${ids.length}개`, ...(ids.every((id) => state.addedIds?.includes(id)) && { isAdded: true }) }));
   return [...notes, retest];
 }
 
