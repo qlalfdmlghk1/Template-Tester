@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
-import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
-import { WEEKDAY_LABELS, addDaysToDateKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
+import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { getHolidayName } from "@/shared/lib/holidays";
 import type { DayPlan } from "../model/routine";
 import type { CommuteQuestion } from "../model/commute";
@@ -26,16 +24,7 @@ interface WeekPlanProps {
   codingProgress: ReactNode;
   /** 이번 주에만 넘긴다 */
   weekProgress?: ReactNode;
-  /** 앞뒤 주로 옮긴다 (-1, 1) */
-  onMove: (amount: number) => void;
-  /** 지난 주는 바꿀 수 없어 넘기지 않는다 */
-  onEdit?: () => void;
 }
-
-const formatDay = (dateKey: string) => {
-  const { month, day } = parseDateKey(dateKey);
-  return `${month}월 ${day}일`;
-};
 
 const isResting = ({ status }: DayPlan) => status === "missed" || status === "off";
 
@@ -101,40 +90,14 @@ function DayCell({ plan, commute, isToday, isReviewLeft, solvedUrls }: { plan: D
 }
 
 /** 한 주 동안 요일마다 무엇을 할지. 넓은 화면에서는 요일을 옆으로 늘어놓는다 */
-export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isReviewLeft, codingProgress, weekProgress, onMove, onEdit }: WeekPlanProps) {
-  const [monday, sunday] = [plans[0].dateKey, plans[6].dateKey];
-  const thisMonday = getWeek(todayKey)[0];
-  const title = monday === thisMonday ? "이번 주" : monday === addDaysToDateKey(thisMonday, 7) ? "다음 주" : monday === addDaysToDateKey(thisMonday, -7) ? "지난주" : null;
-  const range = `${formatDay(monday)} ~ ${formatDay(sunday)}`;
+export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isReviewLeft, codingProgress, weekProgress }: WeekPlanProps) {
+  const monday = plans[0].dateKey;
   // 쉬어 간 날은 좁게 두고 남는 자리를 할 일이 있는 날에 준다
   const columns = plans.map((plan) => (isResting(plan) && !commuteQuestions.has(plan.dateKey) ? "minmax(56px, 0.4fr)" : "minmax(0, 1fr)")).join(" ");
-  const arrowClass = "flex items-center justify-center w-11 h-11 rounded-full text-textSecondary hover:bg-gray-100";
 
   return (
     <section aria-label="주간 계획" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
-      <div className="flex items-center justify-between gap-3">
-        <div aria-live="polite">
-          <h2 className="text-xl font-bold tracking-tight text-text">{title ?? range}</h2>
-          {title && <p className="mt-0.5 text-sm text-textSecondary">{range}</p>}
-        </div>
-        <div className="flex shrink-0 items-center">
-          {/* DS 버튼의 display가 hidden보다 우선해 감싸서 숨긴다 */}
-          {onEdit && (
-            <div className="hidden sm:block">
-              <AppButton variant="outline" color="gray" className="mr-1" onClick={onEdit}>
-                계획 바꾸기
-              </AppButton>
-            </div>
-          )}
-          <button type="button" aria-label="이전 주" className={arrowClass} onClick={() => onMove(-1)}>
-            <AppIcon name="chevron-left" size={18} />
-          </button>
-          <button type="button" aria-label="다음 주" className={cn(arrowClass, "-mr-2")} onClick={() => onMove(1)}>
-            <AppIcon name="chevron-right" size={18} />
-          </button>
-        </div>
-      </div>
-
+      <h2 className="text-lg font-bold tracking-tight text-text">날마다 할 일</h2>
       {weekProgress}
       <WeekStack key={monday} plans={plans} todayKey={todayKey} commuteQuestions={commuteQuestions} isReviewLeft={isReviewLeft} columns={columns} />
 
@@ -145,14 +108,6 @@ export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isRevi
       </ol>
 
       {codingProgress}
-
-      {onEdit && (
-        <div className="mt-4 sm:hidden">
-          <AppButton variant="outline" color="gray" size="lg" className="w-full" onClick={onEdit}>
-            계획 바꾸기
-          </AppButton>
-        </div>
-      )}
     </section>
   );
 }

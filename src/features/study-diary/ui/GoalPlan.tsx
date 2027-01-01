@@ -1,42 +1,44 @@
 import { useId, useState } from "react";
-import AppProgressRing from "@/shared/ui/atoms/AppProgressRing/AppProgressRing";
+import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { cn } from "@/shared/lib/cn";
+import { addDaysToDateKey } from "@/shared/lib/date";
 import type { Goal } from "@/entities/goal/model/goal.type";
 import { formatPercent } from "../model/dailyProgress";
-import type { Climb, Horizon, HorizonStatus, MidItem } from "../model/horizon";
-import type { WeekProgressItem } from "../model/weekProgress";
-import { GoalScene } from "./GoalScene";
+import { MILESTONES } from "../model/horizon";
+import type { Climb, MidItem } from "../model/horizon";
+import { PLAN_START, formatDay } from "../model/pace";
+import type { Pace } from "../model/pace";
+import type { RoadmapWeek } from "../model/roadmap";
 import { ProgressTiles } from "./ProgressTiles";
-import { WeekProgress } from "./WeekProgress";
-import { useRingMotion } from "./useRingMotion";
+import { PhaseCard, RoadmapWeeks } from "./Roadmap";
 
 interface GoalPlanProps {
   climb: Climb;
   goal: Goal;
-  horizons: Horizon[];
-  weekItems: WeekProgressItem[];
+  pace: Pace;
+  weeks: RoadmapWeek[];
   midItems: MidItem[];
   onChangeGoal: (patch: Partial<Goal>) => Promise<void>;
 }
 
-const BADGES: Record<HorizonStatus, { label: string; className: string }> = {
-  onTrack: { label: "잘 가고 있어요", className: "bg-brand-soft text-brand-ink" },
-  ahead: { label: "빨라요", className: "bg-green-100 text-green-800" },
-  behind: { label: "밀렸어요", className: "bg-yellow-100 text-yellow-800" },
-  done: { label: "완료", className: "bg-green-100 text-green-800" },
+/** 단계마다 하는 일. 지원 준비는 주차별 계획으로 보여준다 */
+const PHASES: Record<(typeof MILESTONES)[number]["id"], { title: string; works: string[] }> = {
+  apply: { title: "지원 준비", works: [] },
+  aice: { title: "AICE 시험 준비", works: ["주말마다 모델링과 전처리 연습", "평일에는 코테와 면접 이어서 하기", "공고가 뜨면 지원하기"] },
+  offer: { title: "지원과 면접", works: ["공고가 뜨면 지원하기", "면접이 잡히면 기업별 답변 연습", "코테와 CS 감 유지하기"] },
 };
 
 function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Promise<void> }) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
 
-  if (draft === null && text) {
+  if (draft === null) {
     return (
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 text-2xl sm:text-3xl font-bold leading-snug tracking-tight break-keep">{text}</h2>
-        <button type="button" onClick={() => setDraft(text)} className="shrink-0 min-h-[44px] px-4 text-sm font-semibold rounded-md bg-[#FFFFFF33]">
-          수정
-        </button>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={cn("min-w-0 text-xl sm:text-2xl font-bold leading-snug tracking-tight break-keep", text ? "text-text" : "text-textSecondary")}>{text || "목표를 아직 적지 않았어요"}</h2>
+        <AppButton variant="outline" color="gray" size="sm" className="shrink-0" onClick={() => setDraft(text)}>
+          {text ? "수정" : "목표 작성"}
+        </AppButton>
       </div>
     );
   }
@@ -44,7 +46,7 @@ function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Pr
     <form
       onSubmit={async (event) => {
         event.preventDefault();
-        const next = (draft ?? "").trim();
+        const next = draft.trim();
         if (!next) return;
         try {
           await onSave(next);
@@ -54,100 +56,95 @@ function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Pr
         }
       }}
     >
-      <label htmlFor={id} className="block text-lg font-bold">
+      <label htmlFor={id} className="block text-base font-bold text-text">
         언제까지, 어디에 가고 싶어요?
       </label>
-      <div className="flex flex-col sm:flex-row gap-2 mt-3">
+      <div className="flex gap-2 mt-2">
         <input
           id={id}
-          value={draft ?? ""}
+          autoFocus
+          value={draft}
           maxLength={60}
           placeholder="예: 상반기 안에 목표 기업 합격"
           onChange={(event) => setDraft(event.target.value)}
-          className="flex-1 min-w-0 min-h-[48px] px-4 text-base rounded-md bg-surface text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex-1 min-w-0 min-h-[44px] px-4 text-base rounded-md border border-border bg-surface text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
-        <button type="submit" disabled={!draft?.trim()} className="min-h-[48px] px-6 text-base font-bold rounded-md bg-surface text-primary disabled:opacity-60">
+        <AppButton type="submit" disabled={!draft.trim()}>
           저장
-        </button>
+        </AppButton>
       </div>
     </form>
   );
 }
 
-function HorizonCard({ horizon }: { horizon: Horizon }) {
-  const { label, title, period, percent, target, status, note } = horizon;
-  const badge = BADGES[status];
+/** 지금 몇 단계이고, 얼마나 왔고, 며칠 남았는지 */
+function GoalSummary({ climb, pace }: { climb: Climb; pace: Pace }) {
+  const { index, milestone, isAllDone, percent, target, daysLeft } = climb;
+  if (isAllDone) return <p className="mt-4 text-lg font-bold text-primary">모든 단계를 완료했어요!</p>;
+  const days = daysLeft === 0 ? "D-Day" : daysLeft > 0 ? `D-${daysLeft}` : `D+${-daysLeft}`;
   return (
-    <li className="flex sm:flex-col items-center gap-4 sm:gap-0 p-4 sm:p-6 bg-surface rounded-lg shadow-card sm:text-center">
-      <AppProgressRing value={percent} total={100} target={target} className="order-first sm:order-none w-24 h-24 sm:w-32 sm:h-32 sm:my-5">
-        <strong data-motion="count" className="text-xl sm:text-3xl leading-none tracking-tight text-text tabular-nums">{`${formatPercent(Math.round(percent))}%`}</strong>
-      </AppProgressRing>
-      <div className="min-w-0 sm:order-first">
-        <p className="text-sm font-semibold text-primary">{label}</p>
-        <h3 className="text-xl font-bold tracking-tight text-text">{title}</h3>
-        <p className="text-sm text-textSecondary tabular-nums">{period}</p>
-        <div className="mt-2 sm:hidden">
-          <span className={cn("inline-block px-2.5 py-1 text-sm font-semibold rounded-sm", badge.className)}>{badge.label}</span>
-          <p className="mt-1 text-sm text-text">{note}</p>
-        </div>
+    <div className="mt-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <p className="text-base text-text">
+          {index + 1}단계 <strong>{PHASES[milestone.id].title}</strong> <strong className="text-2xl text-primary tabular-nums">{formatPercent(percent)}%</strong>
+        </p>
+        <p className="text-base text-textSecondary tabular-nums">
+          {milestone.label}까지 <strong className="text-2xl text-text">{days}</strong>
+        </p>
       </div>
-      <div className="hidden sm:block">
-        <span className={cn("inline-block px-2.5 py-1 text-sm font-semibold rounded-sm", badge.className)}>{badge.label}</span>
-        <p className="mt-2 text-base text-text">{note}</p>
+      {/* 진한 색은 한 만큼, 세로줄은 계획대로라면 오늘까지 할 만큼 */}
+      <div role="img" aria-label={`달성률 ${formatPercent(percent)}%, 오늘까지 계획 ${formatPercent(target)}%`} className="relative h-3 mt-3 rounded-full bg-gray-200">
+        <span className="block h-full rounded-full bg-hero" style={{ width: `${percent}%` }} />
+        <span className="absolute -inset-y-1 w-0.5 rounded-full bg-text" style={{ left: `${target}%` }} />
       </div>
-    </li>
+      <p className="mt-2.5 text-sm text-textSecondary">
+        {index === 0 ? `${pace.title}. ` : ""}세로줄은 오늘까지의 계획이에요.
+      </p>
+    </div>
   );
 }
 
-const getHeadline = (horizons: Horizon[]) => {
-  const late = horizons.filter(({ status }) => status === "behind").map(({ id }) => id);
-  if (late.length === 0) return "목표를 향해 잘 가고 있어요";
-  return late.includes("mid") || late.includes("long") ? "조금 더 서둘러야 해요" : "이번 주만 따라잡으면 돼요";
-};
-
-/** 단기, 중기, 장기 목표를 향해 잘 가고 있는지 한 화면에서 본다 */
-export function GoalPlan({ climb, goal, horizons, weekItems, midItems, onChangeGoal }: GoalPlanProps) {
-  const isBehind = horizons.some(({ status }) => status === "behind");
-  const { rootRef, isWaiting, finish } = useRingMotion();
-
+/** 합격까지 무엇을 언제 하는지, 지금 어디까지 왔는지 */
+export function GoalPlan({ climb, goal, pace, weeks, midItems, onChangeGoal }: GoalPlanProps) {
   const toggle = (id: string) => {
     const isDone = goal.doneIds.includes(id);
-    finish();
     onChangeGoal({ doneIds: isDone ? goal.doneIds.filter((each) => each !== id) : [...goal.doneIds, id] }).catch(() => undefined);
   };
 
   return (
-    <div
-      ref={rootRef}
-      className={cn("flex flex-col gap-3 sm:gap-4", isWaiting && "[&_[data-ring=value]]:opacity-0 [&_[data-motion=count]]:opacity-0")}
-    >
-      <GoalScene climb={climb} doneIds={goal.doneIds} isBehind={isBehind} onToggle={toggle}>
-        <p className="mb-1 text-sm font-semibold">장기 목표</p>
+    <div className="flex flex-col gap-3 sm:gap-4">
+      <section aria-label="나의 목표" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
+        <p className="mb-1 text-sm font-semibold text-primary">나의 목표</p>
         <GoalText text={goal.text} onSave={(text) => onChangeGoal({ text })} />
-      </GoalScene>
-
-      <section aria-label="단기, 중기, 장기">
-        <h2 className="mt-3 mb-3 text-xl font-bold tracking-tight text-text">{getHeadline(horizons)}</h2>
-        <ol data-motion="rings" className="grid sm:grid-cols-3 gap-3 sm:gap-4 list-none">
-          {horizons.map((horizon) => (
-            <HorizonCard key={horizon.id} horizon={horizon} />
-          ))}
-        </ol>
-        <p className="mt-3 text-sm text-textSecondary">진한 색은 지금까지의 학습량, 연한 색은 오늘까지의 계획이에요.</p>
+        <GoalSummary climb={climb} pace={pace} />
       </section>
 
-      <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">
-        {weekItems.length > 0 && (
-          <div data-motion="rings" className="p-5 bg-surface rounded-lg shadow-card">
-            <h2 className="text-lg font-bold tracking-tight text-text">단기: 이번 주에 할 것</h2>
-            <WeekProgress items={weekItems} className="mt-4" />
-          </div>
-        )}
-        <div data-motion="rings" className="p-5 bg-surface rounded-lg shadow-card">
-          <h2 className="text-lg font-bold tracking-tight text-text">중기: 지원 준비로 할 것</h2>
-          <ProgressTiles label="중기 진도" items={midItems} className="mt-4" />
-        </div>
-      </div>
+      <ol aria-label="합격까지의 단계" className="flex flex-col gap-3 sm:gap-4 list-none">
+        {MILESTONES.map(({ id, label, dateKey }, index) => {
+          const { title, works } = PHASES[id];
+          const from = index === 0 ? PLAN_START : index === 1 ? MILESTONES[0].dateKey : addDaysToDateKey(MILESTONES[index - 1].dateKey, 1);
+          const to = index === 0 ? addDaysToDateKey(dateKey, -1) : dateKey;
+          const isCurrent = !climb.isAllDone && index === climb.index;
+          return (
+            <PhaseCard key={id} order={index + 1} title={title} period={`${formatDay(from)} ~ ${formatDay(to)}`} goal={label} isDone={goal.doneIds.includes(id)} isCurrent={isCurrent} onToggle={() => toggle(id)}>
+              {id === "apply" ? (
+                <>
+                  {isCurrent && <ProgressTiles label="지원 준비 진도" items={midItems} isCompact className="mt-4" />}
+                  <RoadmapWeeks weeks={weeks} />
+                </>
+              ) : (
+                <ul className="flex flex-col sm:flex-row sm:flex-wrap gap-2 mt-4 list-none">
+                  {works.map((work) => (
+                    <li key={work} className="px-3.5 py-2.5 text-base rounded-md bg-gray-50 text-text">
+                      {work}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PhaseCard>
+          );
+        })}
+      </ol>
     </div>
   );
 }

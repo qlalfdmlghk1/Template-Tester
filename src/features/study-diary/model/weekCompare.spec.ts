@@ -45,8 +45,8 @@ describe("계획과 실제", () => {
     const added = groups[0].slice(0, 2);
     const state = pass([TUE, WED, WED, THU]);
     const days = compare({ ...state, addedIds: added, passedOn: { ...state.passedOn, ...Object.fromEntries(added.map((id) => [id, FRI])) } });
-    expect(days[1].done[0]).toEqual({ label: "JS 외우기 1일차", lead: 0 });
-    expect(days[4].done).toEqual([{ label: "JS 추가 문제 2개", lead: null }]);
+    expect(days[1].done[0]).toMatchObject({ label: "JS 외우기 1일차", lead: 0 });
+    expect(days[4].done).toMatchObject([{ label: "JS 추가 문제 2개", lead: null }]);
   });
   it("점검을 시작하지 않았으면 모두 남은 것이다", () => {
     expect(compare(null)[0]).toMatchObject({ status: "left", planned: [{ label: "JS 진단평가" }] });

@@ -4,10 +4,12 @@ import type { StudyStep } from "@/entities/study-day/model/study-day.type";
 import { getPracticeCount } from "./activity";
 import { JS_PLAN, getDaysBetween } from "./pace";
 import { ORIGINAL_SCHEDULE } from "./routine";
+import type { StudyArea } from "./routine";
 
 /** 처음 계획에 있던 학습 하나와 그것을 끝낸 날 */
 export interface PlanUnit {
   label: string;
+  area: StudyArea;
   plannedOn: string;
   /** 끝낸 날. 아직이면 null */
   doneOn: string | null;
@@ -15,6 +17,7 @@ export interface PlanUnit {
 
 export interface DoneItem {
   label: string;
+  area: StudyArea;
   /** 계획보다 빨리 끝낸 날 수. 늦었으면 음수, 계획에 없던 것이면 null */
   lead: number | null;
 }
@@ -50,18 +53,18 @@ function getNoteDates(state: JsTest): (string | null)[] {
   });
 }
 
-function getJsUnits(state: JsTest | null): PlanUnit[] {
+export function getJsUnits(state: JsTest | null): PlanUnit[] {
   const findLog = (stage: "test" | "retest") => state?.log?.filter((entry) => entry.stage === stage).map(({ dateKey }) => dateKey).sort()[0] ?? null;
   const isTested = state?.test.isFinished ?? false;
   const noteDates = state && isTested ? getNoteDates(state) : [];
   let order = 0;
   return [...JS_PLAN].flatMap(([plannedOn, stage]): PlanUnit[] => {
-    if (stage === "test") return [{ label: JS_NAMES.test, plannedOn, doneOn: findLog("test") ?? (isTested ? plannedOn : null) }];
-    if (stage === "retest") return [{ label: JS_NAMES.retest, plannedOn, doneOn: findLog("retest") }];
+    if (stage === "test") return [{ area: "coding", label: JS_NAMES.test, plannedOn, doneOn: findLog("test") ?? (isTested ? plannedOn : null) }];
+    if (stage === "retest") return [{ area: "coding", label: JS_NAMES.retest, plannedOn, doneOn: findLog("retest") }];
     order += 1;
     // 외울 것이 계획보다 적은 날로 나뉘었으면 그날 것은 없다
     if (isTested && order > noteDates.length) return [];
-    return [{ label: `${JS_NAMES.note} ${order}일차`, plannedOn, doneOn: noteDates[order - 1] ?? null }];
+    return [{ area: "coding", label: `${JS_NAMES.note} ${order}일차`, plannedOn, doneOn: noteDates[order - 1] ?? null }];
   });
 }
 
@@ -80,6 +83,11 @@ function getStepName(step: Pick<StudyStep, "label">): string {
   const count = getPracticeCount(step);
   if (count > 0) return `면접 ${count}개`;
   return step.label.startsWith("AICE") ? "AICE" : step.label.startsWith("CS") ? "CS 필기" : step.label;
+}
+
+function getStepArea(step: Pick<StudyStep, "label">): StudyArea {
+  if (step.label.startsWith("CS")) return "cs";
+  return step.label.startsWith("면접") ? "interview" : "aice";
 }
 
 interface CompareSource {
@@ -101,7 +109,7 @@ function getCodingUnits(solved: CompareSource["solved"], skippedUrls: ReadonlySe
   return [...ORIGINAL_SCHEDULE.byDate].flatMap(([plannedOn, problems]) => {
     const groups = new Map<string | null, number>();
     problems.filter(({ url }) => doneOn.has(url) || !skippedUrls.has(url)).forEach(({ url }) => groups.set(doneOn.get(url) ?? null, (groups.get(doneOn.get(url) ?? null) ?? 0) + 1));
-    return [...groups].map(([date, count]) => ({ label: `코드트리 ${count}문제`, plannedOn, doneOn: date }));
+    return [...groups].map(([date, count]) => ({ area: "coding" as const, label: `코드트리 ${count}문제`, plannedOn, doneOn: date }));
   });
 }
 
@@ -111,7 +119,7 @@ export function compareWeek({ week, todayKey, isTodayOver, jsTest, solved, skipp
   const units: PlanUnit[] = [
     ...getJsUnits(jsTest),
     ...getCodingUnits(solved, skippedUrls),
-    ...week.flatMap((dateKey) => getDaySteps(dateKey).map(({ step, doneOn }) => ({ label: getStepName(step), plannedOn: dateKey, doneOn }))),
+    ...week.flatMap((dateKey) => getDaySteps(dateKey).map(({ step, doneOn }) => ({ area: getStepArea(step), label: getStepName(step), plannedOn: dateKey, doneOn }))),
   ];
 
   return week.map((dateKey): CompareDay => {
@@ -119,8 +127,8 @@ export function compareWeek({ week, todayKey, isTodayOver, jsTest, solved, skipp
     const planned = units.filter(({ plannedOn }) => plannedOn === dateKey).map((unit) => ({ ...unit, isLeft: isOver && unit.doneOn === null }));
     const extra = added.get(dateKey);
     const done: DoneItem[] = [
-      ...units.filter(({ doneOn }) => doneOn === dateKey).map(({ label, plannedOn }) => ({ label, lead: getDaysBetween(dateKey, plannedOn) })),
-      ...(extra ? [{ label: `JS 추가 문제 ${extra}개`, lead: null }] : []),
+      ...units.filter(({ doneOn }) => doneOn === dateKey).map(({ label, area, plannedOn }) => ({ label, area, lead: getDaysBetween(dateKey, plannedOn) })),
+      ...(extra ? [{ area: "coding" as const, label: `JS 추가 문제 ${extra}개`, lead: null }] : []),
     ];
     const leftCount = planned.filter(({ isLeft }) => isLeft).length;
     const getStatus = (): CompareStatus => {

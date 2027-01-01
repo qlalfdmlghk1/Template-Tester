@@ -30,7 +30,7 @@ import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/feature
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
 import { PLAN_START, getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
-import { getClimb, getCodingCount, getHorizons, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
+import { getClimb, getCodingCount, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { applyOutlook, getOutlook } from "@/features/study-diary/model/outlook";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions, getReviewTarget } from "@/features/study-diary/model/commute";
@@ -79,6 +79,8 @@ import { MemoField } from "@/features/study-diary/ui/MemoField";
 import { GoalPlan } from "@/features/study-diary/ui/GoalPlan";
 import { getCarriedSteps, getDaySteps } from "@/features/study-diary/model/carry";
 import { compareWeek } from "@/features/study-diary/model/weekCompare";
+import { WeekHeader } from "@/features/study-diary/ui/WeekHeader";
+import { getRoadmap } from "@/features/study-diary/model/roadmap";
 import { WeekCompare } from "@/features/study-diary/ui/WeekCompare";
 import { PaceCard } from "@/features/study-diary/ui/PaceCard";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
@@ -312,11 +314,7 @@ export default function Today() {
   };
 
   const reviewTarget = getReviewTarget(getCommute(thisWeek), todayKey, interviewReview.total);
-  const getWeekItems = (dateKey: string) =>
-    // 못 본 질문은 다음 날로 넘어가, 어제까지는 밀린 것이 없다
-    getWeekProgress({ week: thisWeek, todayKey: dateKey, jsTest: jsTest.state, progressDates, answers, review: { ...interviewReview, target: dateKey === todayKey ? reviewTarget : interviewReview.reviewed } });
-  const weekItems = getWeekItems(todayKey);
-  const horizons = getHorizons({ todayKey, weekItems, yesterdayItems: getWeekItems(addDaysToDateKey(todayKey, -1)), pace, progress: dailyProgress, answers, doneIds: goal?.doneIds ?? [] });
+  const weekItems = getWeekProgress({ week: thisWeek, todayKey, jsTest: jsTest.state, progressDates, answers, review: { ...interviewReview, target: reviewTarget } });
   const midItems = getMidItems({ todayKey, ...getJsCount(jsTest.state, todayKey), coding: getCodingCount(codingProgress, skippedUrls, todayKey), answers });
 
   const handleGoalChange = async (patch: Partial<Goal>) => {
@@ -403,13 +401,18 @@ export default function Today() {
               </p>
             )}
             {(!isReady || !goal) && !hasError && !hasGoalError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
-            {isReady && goal && <GoalPlan climb={getClimb({ todayKey, progress: dailyProgress, doneIds: goal.doneIds, studied })} goal={goal} horizons={horizons} weekItems={weekItems} midItems={midItems} onChangeGoal={handleGoalChange} />}
+            {isReady && goal && <GoalPlan climb={getClimb({ todayKey, progress: dailyProgress, doneIds: goal.doneIds, studied })} goal={goal} pace={pace} weeks={getRoadmap({ todayKey, jsTest: jsTest.state, solved: codingProgress, skippedUrls })} midItems={midItems} onChangeGoal={handleGoalChange} />}
           </div>
         )}
 
         {tab === "week" && (
           <div className="mt-4">
-            <h1 className="sr-only">주간 계획</h1>
+            <WeekHeader
+              week={planWeek}
+              todayKey={todayKey}
+              onMove={(amount) => setPlanDate(addDaysToDateKey(planWeek[0], amount * 7))}
+              onEdit={isReady && planWeek[0] >= thisWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
+            />
             {hasError && (
               <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
                 계획을 불러오지 못했어요. 새로고침해 주세요.
@@ -444,8 +447,6 @@ export default function Today() {
                     />
                   )
                 }
-                onMove={(amount) => setPlanDate(addDaysToDateKey(planWeek[0], amount * 7))}
-                onEdit={planWeek[0] >= thisWeek[0] && planWeek[0] <= addDaysToDateKey(thisWeek[0], 7) ? () => setEditingWeek(planWeek) : undefined}
               />
             )}
           </div>
