@@ -15,16 +15,16 @@ export default function Navbar() {
 
   return (
     <nav aria-label="주요 메뉴" className="sticky top-0 z-navbar bg-surface border-b border-border">
-      <div className="flex items-center gap-4 max-w-[1120px] mx-auto px-4 sm:px-6 py-1.5 sm:py-4">
-        <Link to="/" className="flex items-center shrink-0 gap-2 mr-auto">
+      <div className="flex items-center gap-6 lg:gap-12 max-w-[1120px] h-14 sm:h-[72px] mx-auto px-4 sm:px-6">
+        <Link to="/" className="flex items-center shrink-0 gap-2">
           <img src="/build-up.svg" alt="" className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
           <span className="text-xl md:text-2xl font-bold leading-tight tracking-[-0.045em] whitespace-nowrap text-text">Build-UP</span>
         </Link>
         <NavMenu />
-        <div className="flex items-center shrink-0 gap-1 sm:gap-4">
+        <div className="flex items-center shrink-0 gap-1 ml-auto">
           {/* 좁은 폭에서는 MobileNavMenu 안에 있다. DS 버튼의 display가 hidden보다 우선해 감싸서 숨긴다 */}
-          <div className="hidden lg:block shrink-0">
-            <InstallAppButton />
+          <div className="hidden md:block">
+            <InstallAppButton isIconOnly />
           </div>
           <AppIconButton icon={isDark ? <SunIcon /> : <MoonIcon />} label={isDark ? "라이트 모드로 전환" : "다크 모드로 전환"} tooltipPlacement="bottom" onClick={toggleTheme} />
           {user && <UserMenu user={user} />}

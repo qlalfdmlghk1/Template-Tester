@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 /** 헤더는 화면을 열자마자 보여야 해서, 따로 불러오는 AppIcon 대신 바로 그린다 */
-function LineIcon({ className, children }: { className?: string; children: ReactNode }) {
+function LineIcon({ children }: { children: ReactNode }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
     </svg>
   );
@@ -24,11 +24,5 @@ export const MoonIcon = () => (
 export const MenuIcon = () => (
   <LineIcon>
     <path d="M4 6h16M4 12h16M4 18h16" />
-  </LineIcon>
-);
-
-export const ChevronIcon = ({ className }: { className?: string }) => (
-  <LineIcon className={className}>
-    <path d="M19 9l-7 7-7-7" />
   </LineIcon>
 );

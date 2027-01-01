@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/shared/lib/cn";
+import { AppIcon } from "@/shared/ui/atoms/AppIcon";
 import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
 import { AppDrawer } from "@/shared/ui/molecules/AppDrawer";
 import { InstallAppButton } from "@/features/install-app/ui/InstallAppButton";
@@ -29,8 +30,9 @@ export default function MobileNavMenu() {
                     to={page.path}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => setIsOpen(false)}
-                    className={cn("flex items-center min-h-[48px] px-3 text-base rounded-md", isActive ? "bg-brand-soft font-medium text-brand-ink" : "text-text")}
+                    className={cn("flex items-center gap-3 min-h-[48px] px-3 text-base rounded-md", isActive ? "bg-brand-soft font-medium text-brand-ink" : "text-text")}
                   >
+                    <AppIcon name={page.icon} className={cn("shrink-0", !isActive && "text-textSecondary")} />
                     {page.label}
                   </Link>
                 );

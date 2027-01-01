@@ -1,6 +1,8 @@
 /** 화면 안의 탭(?tab=). 메뉴에서 바로 열 수 있다 */
 export interface NavTab {
   label: string;
+  /** 펼친 목록에서 이름 앞에 붙는 heroicons 이름 */
+  icon: string;
   tab: string;
   /** 주소에 탭이 없을 때 열리는 탭 */
   isFirst?: boolean;
@@ -8,6 +10,7 @@ export interface NavTab {
 
 export interface NavPage {
   label: string;
+  icon: string;
   path: string;
   /** 하위 경로를 다른 화면으로 둔 경우, 주소가 똑같을 때만 보고 있는 것으로 친다 */
   exact?: boolean;
@@ -28,12 +31,13 @@ export const navMenu: NavSection[] = [
     pages: [
       {
         label: "Daily",
+        icon: "sun",
         path: "/today",
         tabs: [
-          { label: "오늘", tab: "today", isFirst: true },
-          { label: "주간 계획", tab: "week" },
-          { label: "전체 계획", tab: "goal" },
-          { label: "학습 기록", tab: "record" },
+          { label: "오늘", icon: "sun", tab: "today", isFirst: true },
+          { label: "주간 계획", icon: "calendar-days", tab: "week" },
+          { label: "전체 계획", icon: "flag", tab: "goal" },
+          { label: "학습 기록", icon: "chart-bar", tab: "record" },
         ],
       },
     ],
@@ -42,10 +46,10 @@ export const navMenu: NavSection[] = [
     id: "coding-test",
     label: "코딩테스트",
     pages: [
-      { label: "JS 문법", path: "/js-test" },
-      { label: "템플릿", path: "/templates" },
-      { label: "오답노트", path: "/wrong-notes" },
-      { label: "코테 달력", path: "/coding-calendar" },
+      { label: "JS 문법", icon: "code-bracket", path: "/js-test" },
+      { label: "템플릿", icon: "document-duplicate", path: "/templates" },
+      { label: "오답노트", icon: "pencil-square", path: "/wrong-notes" },
+      { label: "코테 달력", icon: "calendar", path: "/coding-calendar" },
     ],
   },
   {
@@ -54,19 +58,21 @@ export const navMenu: NavSection[] = [
     pages: [
       {
         label: "CS",
+        icon: "academic-cap",
         path: "/theory",
         tabs: [
-          { label: "복습", tab: "review", isFirst: true },
-          { label: "오답", tab: "notes" },
-          { label: "통계", tab: "records" },
+          { label: "복습", icon: "arrow-path", tab: "review", isFirst: true },
+          { label: "오답", icon: "bookmark", tab: "notes" },
+          { label: "통계", icon: "chart-pie", tab: "records" },
         ],
       },
       {
         label: "AICE",
+        icon: "cpu-chip",
         path: "/aice",
         tabs: [
-          { label: "오늘의 코드", tab: "today", isFirst: true },
-          { label: "암기장", tab: "book" },
+          { label: "오늘의 코드", icon: "command-line", tab: "today", isFirst: true },
+          { label: "암기장", icon: "book-open", tab: "book" },
         ],
       },
     ],
@@ -77,12 +83,13 @@ export const navMenu: NavSection[] = [
     pages: [
       {
         label: "면접",
+        icon: "chat-bubble-left-right",
         path: "/interview",
         // 평일에는 이번 주 질문, 주말에는 연습이 먼저 열려서 처음 탭을 정해 두지 않는다
         tabs: [
-          { label: "이번 주", tab: "week" },
-          { label: "연습", tab: "practice" },
-          { label: "내 답변", tab: "answers" },
+          { label: "이번 주", icon: "chat-bubble-left-right", tab: "week" },
+          { label: "연습", icon: "microphone", tab: "practice" },
+          { label: "내 답변", icon: "clipboard-document-list", tab: "answers" },
         ],
       },
     ],
@@ -91,8 +98,8 @@ export const navMenu: NavSection[] = [
     id: "company",
     label: "기업",
     pages: [
-      { label: "기업 조사", path: "/companies/research" },
-      { label: "지원 현황", path: "/companies", exact: true },
+      { label: "기업 조사", icon: "building-office-2", path: "/companies/research" },
+      { label: "지원 현황", icon: "paper-airplane", path: "/companies", exact: true },
     ],
   },
 ];
@@ -116,6 +123,7 @@ function isTabActive({ pathname, search }: CurrentLocation, page: NavPage, { tab
 
 export interface NavLinkItem {
   label: string;
+  icon: string;
   to: string;
   isActive: boolean;
 }
@@ -128,9 +136,9 @@ export interface NavLinkGroup {
 
 /** 펼쳤을 때 보일 것. 탭이 있는 화면은 탭을, 없으면 화면을 늘어놓는다 */
 export function getLinkGroups({ pages }: NavSection, location: CurrentLocation): NavLinkGroup[] {
-  const plain = pages.filter(({ tabs }) => !tabs).map((page) => ({ label: page.label, to: page.path, isActive: isPageActive(location.pathname, page) }));
+  const plain = pages.filter(({ tabs }) => !tabs).map((page) => ({ label: page.label, icon: page.icon, to: page.path, isActive: isPageActive(location.pathname, page) }));
   const tabbed = pages.flatMap((page): NavLinkGroup[] =>
-    page.tabs ? [{ title: pages.length > 1 ? page.label : null, links: page.tabs.map((tab) => ({ label: tab.label, to: `${page.path}?tab=${tab.tab}`, isActive: isTabActive(location, page, tab) })) }] : [],
+    page.tabs ? [{ title: pages.length > 1 ? page.label : null, links: page.tabs.map((tab) => ({ label: tab.label, icon: tab.icon, to: `${page.path}?tab=${tab.tab}`, isActive: isTabActive(location, page, tab) })) }] : [],
   );
   return [...(plain.length > 0 ? [{ title: null, links: plain }] : []), ...tabbed];
 }

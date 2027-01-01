@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
 import { AppModal } from "@/shared/ui/molecules/AppModal";
 import { getInstallGuide } from "../../model/installGuide";
 import { getIsInstalled, openInstallPrompt, subscribeInstall } from "../../model/installPrompt";
@@ -13,11 +14,13 @@ const downloadIcon = (
 interface InstallAppButtonProps {
   size?: "sm" | "lg";
   fullWidth?: boolean;
+  /** 헤더처럼 좁은 곳에서는 아이콘만 보인다 */
+  isIconOnly?: boolean;
   className?: string;
 }
 
 /** 앱 설치 버튼. 설치 창을 띄울 수 없는 브라우저(아이폰 등)에서는 방법을 보여준다. 설치한 앱 안에서는 숨긴다 */
-export function InstallAppButton({ size = "sm", fullWidth = false, className }: InstallAppButtonProps) {
+export function InstallAppButton({ size = "sm", fullWidth = false, isIconOnly = false, className }: InstallAppButtonProps) {
   const isInstalled = useSyncExternalStore(subscribeInstall, getIsInstalled);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
@@ -32,17 +35,21 @@ export function InstallAppButton({ size = "sm", fullWidth = false, className }: 
 
   return (
     <>
-      <AppButton
-        variant="outline"
-        color="gray"
-        size={size}
-        fullWidth={fullWidth}
-        iconLeft={downloadIcon}
-        className={className}
-        onClick={handleClick}
-      >
-        앱 설치
-      </AppButton>
+      {isIconOnly ? (
+        <AppIconButton icon={downloadIcon} label="앱 설치" tooltipPlacement="bottom" onClick={handleClick} />
+      ) : (
+        <AppButton
+          variant="outline"
+          color="gray"
+          size={size}
+          fullWidth={fullWidth}
+          iconLeft={downloadIcon}
+          className={className}
+          onClick={handleClick}
+        >
+          앱 설치
+        </AppButton>
+      )}
 
       {isGuideOpen && (
         <AppModal

@@ -6,7 +6,6 @@ import { usePendingRequestCount } from "@/entities/friend/model/usePendingReques
 import { cn } from "@/shared/lib/cn";
 import { AppAvatar } from "@/shared/ui/atoms/AppAvatar";
 import { useToast } from "@/shared/ui/molecules/AppToast";
-import { ChevronIcon } from "./icons";
 
 const itemClass = "flex items-center justify-between gap-2 w-full px-3 py-2.5 text-left text-sm rounded-md text-text hover:bg-brand-soft transition-colors";
 
@@ -51,22 +50,21 @@ export default function UserMenu({ user }: { user: User }) {
   };
 
   return (
-    <div ref={containerRef} className="relative flex items-center shrink-0 pr-1 sm:pr-0 sm:pl-4 sm:border-l border-border">
+    <div ref={containerRef} className="relative flex items-center shrink-0">
       <button
         type="button"
         aria-label={`${name} 메뉴${pendingRequestCount > 0 ? `, 친구 요청 ${pendingRequestCount}개` : ""}`}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex items-center gap-1 sm:gap-2 min-h-[44px] sm:min-h-0 hover:opacity-80 transition-opacity"
+        className="relative flex items-center justify-center w-11 h-11 rounded-full hover:opacity-80 transition-opacity"
       >
         <AppAvatar src={user.photoURL ?? undefined} name={name} size="sm" />
-        {!isOpen && pendingRequestCount > 0 && <CountBadge count={pendingRequestCount} className="absolute top-1 left-5 sm:-top-1 ring-2 ring-surface" />}
-        <span className="hidden min-[1180px]:block max-w-[100px] text-sm text-textSecondary truncate">{name}</span>
-        <ChevronIcon className="hidden sm:block w-4 h-4 text-textSecondary" />
+        {!isOpen && pendingRequestCount > 0 && <CountBadge count={pendingRequestCount} className="absolute top-0 right-0 ring-2 ring-surface" />}
       </button>
 
       {isOpen && (
         <div className="absolute top-full right-0 z-dropdown min-w-[140px] mt-2 p-2 rounded-lg bg-surface shadow-raised whitespace-nowrap">
+          <p className="max-w-[200px] px-3 pt-1.5 pb-2 text-sm font-semibold text-text truncate">{name}</p>
           <Link to="/templates/my" className={itemClass} onClick={() => setIsOpen(false)}>
             내 템플릿
           </Link>
