@@ -95,7 +95,7 @@ export function WeekStack({ plans, todayKey, commuteQuestions, isReviewLeft, col
         </p>
         {minutes > 0 && !isPast && (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 list-none text-sm">
-            <li className="w-full sm:w-auto font-bold">남은 공부 {formatMinutes(minutes)}</li>
+            <li className="w-full sm:w-auto font-bold">남은 학습 {formatMinutes(minutes)}</li>
             {planned.map(({ area, minutes: each }) => (
               <li key={area ?? "other"} className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: getArea(area).block }} />

@@ -31,7 +31,7 @@ describe("이번 주 상태", () => {
     ["쉬기로 한 날은 계획에서 뺀다", MON, [], [off(THU)], 4, "4일 더 하면 이번 주 계획을 다 해요"],
     ["못 한 화요일은 금요일에 채운다", WED, [MON], [], 5, "못 한 날은 금요일에 채워요"],
     ["금요일을 쉬면 채울 수 없다", WED, [MON], [off(FRI)], 4, "이번 주 3일까지 할 수 있어요"],
-    ["다 한 금요일", FRI, [MON, TUE, WED, THU, FRI], [], 5, "이번 주 계획을 다 했어요!"],
+    ["다 한 금요일", FRI, [MON, TUE, WED, THU, FRI], [], 5, "이번 주 평일 5일을 모두 학습했어요"],
     ["하나도 못 하고 맞은 주말", SAT, [], [], 5, "월요일에 새로 시작해요"],
   ])("%s", (_, today, studied, days, goal, message) => {
     const result = status(today, studied, days);

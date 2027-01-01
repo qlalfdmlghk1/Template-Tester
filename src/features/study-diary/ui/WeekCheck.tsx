@@ -117,7 +117,7 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, clos
         ))}
       </div>
 
-      <h3 className="mt-3 text-base font-bold text-text">평일에 할 공부</h3>
+      <h3 className="mt-3 text-base font-bold text-text">평일 학습</h3>
       <p className="mt-0.5 mb-1 text-sm text-textSecondary">하루에 하나씩 나와요. 못 한 날이 있으면 금요일에 하나 채워요.</p>
       <div className="flex flex-col">
         {TASK_KINDS.map((kind) => (

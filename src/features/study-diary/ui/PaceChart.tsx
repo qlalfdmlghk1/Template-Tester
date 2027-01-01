@@ -7,7 +7,7 @@ import { formatDay } from "../model/pace";
 import type { PacePoint } from "../model/pace";
 
 const SERIES: { key: "plan" | "actual" | "forecast"; label: string; swatch: string }[] = [
-  { key: "actual", label: "실제로 한 것", swatch: "border-t-[3px] border-solid border-primary" },
+  { key: "actual", label: "학습한 문제", swatch: "border-t-[3px] border-solid border-primary" },
   { key: "forecast", label: "계획만큼 하면", swatch: "border-t-2 border-dashed border-primary" },
   { key: "plan", label: "처음 계획", swatch: "border-t-2 border-solid border-gray-400" },
 ];
@@ -73,7 +73,7 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
 
   return (
     <div>
-      <p className="mb-4 text-sm text-textSecondary">{isPlanOnly ? `${formatDay(points[0].dateKey)}부터 시작해요. 문제를 풀면 실제로 한 선이 생겨요` : "실제로 한 선이 계획 선보다 위에 있으면 앞서 있는 거예요"}</p>
+      <p className="mb-4 text-sm text-textSecondary">{isPlanOnly ? `${formatDay(points[0].dateKey)}부터 시작해요. 문제를 풀면 내 진도가 그려져요` : "내 진도가 계획보다 위에 있으면 앞서 있는 거예요"}</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2 list-none text-sm text-textSecondary">
         {series.map(({ key, label, swatch }) => (
           <li key={key} className="flex items-center gap-1.5">
@@ -87,9 +87,9 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
         height={260}
         getOption={getOption}
         rows={[
-          ["실제로 한 것", `${actual?.actual ?? 0}문제`],
+          ["학습한 문제", `${actual?.actual ?? 0}문제`],
           ["처음 계획", `${formatDay(points.find(({ plan }) => plan === points.at(-1)?.plan)?.dateKey ?? CODING_END)}까지 ${points.at(-1)?.plan ?? 0}문제`],
-          ["계획만큼 하면", forecast ? `${formatDay(forecast.dateKey)}까지 ${forecast.forecast}문제` : "다 했어요"],
+          ["계획만큼 하면", forecast ? `${formatDay(forecast.dateKey)}까지 ${forecast.forecast}문제` : "완료"],
         ]}
       />
     </div>

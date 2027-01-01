@@ -36,7 +36,7 @@ export function CodingProgress({ solvedCount, totalCount, paceTitle, finishOn, w
       <div aria-hidden="true" className="h-2 mt-2 overflow-hidden rounded-full bg-gray-100">
         <div className="h-full rounded-full bg-hero" style={{ width: `${(solvedCount / totalCount) * 100}%` }} />
       </div>
-      <p className="mt-2 text-sm text-textSecondary">{finishOn ? `${paceTitle}. 이 페이스면 ${formatDay(finishOn)}에 끝나요.` : "계획한 문제를 한 번씩 다 봤어요."}</p>
+      <p className="mt-2 text-sm text-textSecondary">{finishOn ? `${paceTitle}. 지금 진도라면 ${formatDay(finishOn)}에 끝나요.` : "계획한 문제를 한 번씩 다 봤어요."}</p>
 
       {isLate && trim.count > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 p-4 rounded-md bg-brand-soft">

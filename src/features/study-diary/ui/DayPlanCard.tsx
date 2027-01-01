@@ -43,9 +43,9 @@ interface DayView {
 }
 
 const PAST_VIEWS: Record<Exclude<DayPlan["status"], "planned">, DayView> = {
-  done: { mood: "done", tone: "solid", eyebrow: "공부한 날", title: "해냈어요!" },
+  done: { mood: "done", tone: "solid", eyebrow: "학습한 날", title: "해냈어요!" },
   madeUp: { mood: "done", tone: "solid", eyebrow: "채운 날", title: "금요일에 채웠어요!" },
-  missed: { mood: "rest", tone: "muted", eyebrow: "공부하지 않은 날", title: "쉬어 갔어요", detail: "했는데 못 적었으면 지금 적어도 돼요" },
+  missed: { mood: "rest", tone: "muted", eyebrow: "학습하지 않은 날", title: "쉬어 갔어요", detail: "했는데 못 적었으면 지금 적어도 돼요" },
   off: { mood: "rest", tone: "muted", eyebrow: "쉬는 날", title: "푹 쉬는 날이에요" },
 };
 
@@ -56,7 +56,7 @@ function getView({ dateKey, status, isLight, tasks, time }: DayPlan): DayView {
     mood: "ready",
     tone: "soft",
     eyebrow: `${time}, 모두 ${formatMinutes(total)}`,
-    title: `${WEEKDAY_LABELS[getWeekday(dateKey)]}요일에 할 일`,
+    title: `${WEEKDAY_LABELS[getWeekday(dateKey)]}요일 학습`,
     detail: isLight ? "10분만 해도 돼요" : undefined,
   };
 }
@@ -72,7 +72,7 @@ export function DayPlanCard({ plan, solvedUrls, onBackToToday, planned, onRecord
   return (
     <Hero
       {...view}
-      ariaLabel={`${parseDateKey(plan.dateKey).day}일 할 일`}
+      ariaLabel={`${parseDateKey(plan.dateKey).day}일 학습`}
       steps={
         plan.tasks.length > 0 ? (
           <ul className={cn("mt-4 p-1.5 rounded-md list-none", isDone ? "bg-hero-soft" : "bg-surface")}>

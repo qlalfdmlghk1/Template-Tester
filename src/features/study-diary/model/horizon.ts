@@ -95,9 +95,9 @@ function getShort(items: WeekProgressItem[], yesterdayItems: WeekProgressItem[],
   const isAllDone = items.length > 0 && items.every(({ done, total }) => done >= total);
   const isTodayDone = items.every((item) => item.done >= item.target);
   const base = { id: "short" as const, label: "단기", title: "이번 주", period: `${formatDay(week[0])} ~ ${formatDay(week[6])}`, percent, target };
-  if (isAllDone) return { ...base, status: "done", note: "이번 주 것을 다 했어요" };
+  if (isAllDone) return { ...base, status: "done", note: "이번 주 학습을 완료했어요" };
   if (late.length > 0) return { ...base, status: "behind", note: `${late[0]}가 밀렸어요` };
-  if (isTodayDone) return { ...base, status: percent > target + 0.5 ? "ahead" : "onTrack", note: "오늘 몫까지 했어요" };
+  if (isTodayDone) return { ...base, status: percent > target + 0.5 ? "ahead" : "onTrack", note: "오늘 학습까지 완료했어요" };
   return { ...base, status: "onTrack", note: "오늘 것만 하면 돼요" };
 }
 
@@ -182,7 +182,7 @@ interface MidItemSource {
 /** 지원을 시작하기 전까지 채울 것 */
 export function getMidItems({ todayKey, js, jsTarget, coding, answers }: MidItemSource): MidItem[] {
   const core = getCoreProgress(answers, todayKey);
-  const getNote = ({ done, total, target, unit }: WeekProgressItem) => (done >= total ? "다 했어요!" : done >= target ? "계획대로" : `${target - done}${unit} 더`);
+  const getNote = ({ done, total, target, unit }: WeekProgressItem) => (done >= total ? "완료!" : done >= target ? "계획대로" : `${target - done}${unit} 더`);
   const withNote = (item: WeekProgressItem): MidItem => ({ ...item, note: getNote(item) });
   const aiceDays = getDaysBetween(todayKey, AICE_EXAM);
 

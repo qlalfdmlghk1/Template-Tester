@@ -62,8 +62,8 @@ export function TodoList({ todos, onChange }: TodoListProps) {
         }}
       >
         <AppTextInput
-          aria-label="할 공부"
-          placeholder="할 공부를 적어 보세요"
+          aria-label="추가할 학습"
+          placeholder="추가할 학습을 적어 보세요"
           maxLength={100}
           value={text}
           onChange={(event) => setText(event.target.value)}

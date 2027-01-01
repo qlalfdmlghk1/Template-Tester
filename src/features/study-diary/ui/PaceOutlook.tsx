@@ -7,19 +7,19 @@ export function PaceOutlook({ outlook, className }: { outlook: Outlook; classNam
   const { leadDays, planEnd, finishOn, rows, boostOn } = outlook;
   const diff = getDaysBetween(finishOn, planEnd);
   const isSame = rows.every(({ plan, pace }) => plan === pace);
-  const all = [...rows, { label: "끝나는 날", plan: formatDay(planEnd), pace: formatDay(finishOn) }];
+  const all = [...rows, { label: "완료 예정일", plan: formatDay(planEnd), pace: formatDay(finishOn) }];
 
   return (
-    <section aria-label="지금 페이스" className={className}>
+    <section aria-label="예상 진도" className={className}>
       <h3 className="text-base font-bold text-text">
         {diff > 0 ? (
           <>
-            이 페이스면 <span className="text-primary">{diff}일 일찍</span> 끝나요
+            지금 진도라면 <span className="text-primary">{diff}일 일찍</span> 끝나요
           </>
         ) : diff < 0 ? (
-          `이 페이스면 ${-diff}일 늦게 끝나요`
+          `지금 진도라면 ${-diff}일 늦게 끝나요`
         ) : (
-          "원래 계획과 같은 페이스예요"
+          "계획대로 진도를 나가고 있어요"
         )}
       </h3>
       <table className="w-full mt-3 text-sm sm:text-base border-collapse">
@@ -33,7 +33,7 @@ export function PaceOutlook({ outlook, className }: { outlook: Outlook; classNam
             </th>
             {!isSame && (
               <th scope="col" className="pb-2 font-bold text-center text-brand-ink">
-                이 페이스면
+                예상 진도
               </th>
             )}
           </tr>
@@ -54,7 +54,7 @@ export function PaceOutlook({ outlook, className }: { outlook: Outlook; classNam
       </table>
       {boostOn && (
         <p className="mt-3 text-sm text-textSecondary">
-          오늘 하루치를 더 하면 <strong className="text-primary">{formatDay(boostOn)}에 끝나는 페이스</strong>가 돼요.
+          오늘 하루치를 더 하면 <strong className="text-primary">{formatDay(boostOn)} 완료</strong>로 당겨져요.
         </p>
       )}
       {!boostOn && leadDays > 0 && <p className="mt-3 text-sm text-textSecondary">지금까지처럼 계속했을 때예요.</p>}

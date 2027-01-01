@@ -57,6 +57,9 @@ export const DEFAULT_HOME_AT = 23 * 60;
 
 const toTime = (dateKey: string, minutes: number) => Date.parse(`${dateKey}T00:00:00+09:00`) + minutes * MINUTE_MS;
 
+/** 늦어도 이때까지 끝낸다 */
+export const getDeadline = (dateKey: string) => toTime(dateKey, DEADLINE);
+
 /** 약속이 있는 날 집에 와서 공부할 수 있는 시간 */
 export function getMinutesAfterHome(homeAt: number): number {
   return Math.max(0, DEADLINE - homeAt - SETTLE_MINUTES);
@@ -176,9 +179,9 @@ export function isFillOver(todayKey: string, days: DayMap, now: number): boolean
 /** 놓친 날을 탓하지 않고 지금부터 할 수 있는 만큼을 알려 준다 */
 export function getWeekMessage({ goal, filled, remaining, canFill }: WeekStatus): string {
   if (goal === 0) return "이번 주 평일은 쉬어 가요";
-  if (filled >= goal) return "이번 주 계획을 다 했어요!";
+  if (filled >= goal) return `이번 주 평일 ${goal}일을 모두 학습했어요`;
   if (canFill) return "못 한 날은 금요일에 채워요";
-  if (remaining === 0) return filled > 0 ? `평일에 ${filled}일 공부했어요` : "월요일에 새로 시작해요";
+  if (remaining === 0) return filled > 0 ? `평일에 ${filled}일 학습했어요` : "월요일에 새로 시작해요";
   if (filled + remaining < goal) return `이번 주 ${filled + remaining}일까지 할 수 있어요`;
   return `${remaining}일 더 하면 이번 주 계획을 다 해요`;
 }
@@ -322,7 +325,7 @@ function getInterviewTasks({ done, answers, questions, topics, days, monday }: T
 }
 
 /** 준비한 답변 하나를 연습하는 시간 */
-const ANSWER_MINUTES = 20;
+export const ANSWER_MINUTES = 20;
 /** 주말 하루에 연습할 답변 수 */
 const WEEKEND_ANSWERS = 2;
 

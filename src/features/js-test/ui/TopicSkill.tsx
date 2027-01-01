@@ -18,7 +18,7 @@ type View = "radar" | "bar" | "block";
 const VIEWS: { value: View; label: string }[] = [
   { value: "radar", label: "밸런스" },
   { value: "block", label: "채우기" },
-  { value: "bar", label: "약한 순" },
+  { value: "bar", label: "취약한 순" },
 ];
 /** 보는 모양을 그대로 본뜬 아이콘 */
 const VIEW_ICONS: Record<View, ReactNode> = {
@@ -173,8 +173,8 @@ function BlockView({ state, today, scores, onPick }: ViewProps & { state: JsTest
 function WeakTopics({ items, onStart }: { items: WeakTopic[]; onStart: (topic: number) => void }) {
   if (items.length === 0) return <p className="mt-5 p-4 text-base font-semibold text-center rounded-md bg-brand-soft text-brand-ink">모든 유형이 {GOAL}%를 넘었어요! 이제 잊지 않게 지켜요.</p>;
   return (
-    <section aria-label="먼저 보완할 유형" className="mt-5 p-4 rounded-md bg-gray-50">
-      <h3 className="text-base font-bold text-text">여기부터 보완해요</h3>
+    <section aria-label="취약 유형" className="mt-5 p-4 rounded-md bg-gray-50">
+      <h3 className="text-base font-bold text-text">취약 유형부터 보완해요</h3>
       <ol className="mt-1 list-none divide-y divide-border">
         {items.map(({ topic, name, left }, index) => (
           <li key={topic} className="flex items-center gap-3 py-3 last:pb-0">

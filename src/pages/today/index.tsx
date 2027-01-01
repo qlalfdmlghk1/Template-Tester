@@ -77,6 +77,7 @@ import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
 import { DayPlanCard } from "@/features/study-diary/ui/DayPlanCard";
 import { MemoField } from "@/features/study-diary/ui/MemoField";
 import { GoalPlan } from "@/features/study-diary/ui/GoalPlan";
+import { getCarriedSteps } from "@/features/study-diary/model/carry";
 import { PaceCard } from "@/features/study-diary/ui/PaceCard";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
@@ -238,6 +239,14 @@ export default function Today() {
     attendance: getAttendance(daysByDate, filledDates, todayKey),
   }), outlook);
   const activity = getDayActivity({ dateKey: todayKey, solvedUrls: solvedUrls ?? NO_SOLVES, jsTest: jsTest.state, answers, day: daysByDate.get(todayKey), csDueCount: dueCount });
+  const getUnstartedSteps = (dateKey: string) => {
+    if (!isFreeDay(dateKey, daysByDate.get(dateKey))) return [];
+    const source = { ...taskSource, jsStep: undefined, needsReview: false };
+    const home = getHomeAt(dateKey, daysByDate);
+    const choice = getAvailability(dateKey, daysByDate);
+    return choice === "ok" ? getWeekendBlock(dateKey, source).steps : choice === "plans" && home !== null ? getPlansBlock(dateKey, getMinutesAfterHome(home), "new", source, true).steps : [];
+  };
+  const carried = getCarriedSteps({ days: daysByDate, todayKey, answers, getPlannedSteps: getUnstartedSteps });
   const doneTasks = getDoneTasks({ jsLog, solves: codetreeSolves ?? [], answers, days });
   const getPlannedFor = (dateKey: string) => {
     if (isFreeDay(dateKey, daysByDate.get(dateKey))) return getPlannedStudy(dateKey, { kind: "weekend", label: getWeekendBlock(dateKey, { ...taskSource, jsStep: undefined }).title });
@@ -338,7 +347,7 @@ export default function Today() {
             { value: "today", label: "오늘" },
             { value: "week", label: "주간 계획" },
             { value: "goal", label: "전체 계획" },
-            { value: "record", label: "기록" },
+            { value: "record", label: "학습 기록" },
           ]}
           value={tab}
           onChange={setTab}
@@ -346,7 +355,7 @@ export default function Today() {
 
         {tab === "record" && (
           <div className="mt-4">
-            <h1 className="sr-only">공부 기록</h1>
+            <h1 className="sr-only">학습 기록</h1>
             {hasError && (
               <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
                 기록을 불러오지 못했어요. 새로고침해 주세요.
@@ -462,6 +471,7 @@ export default function Today() {
                             canLighten={canLighten(thisWeek, daysByDate, todayKey)}
                             isStudied={studied.has(todayKey)}
                             weekMessage={thisWeekMessage}
+                            carried={carried}
                             activity={activity}
                             commute={todayCommute}
                             doneTasks={doneTasks.get(todayKey) ?? []}
@@ -518,7 +528,7 @@ export default function Today() {
                 )}
 
                 {!isDiaryLoading && !hasError && (
-                  <Card title="따로 적은 할 일">
+                  <Card title="나의 추가 학습">
                     <TodoList key={selected} todos={diary?.todos ?? []} onChange={(todos) => save(selected, { todos })} />
                   </Card>
                 )}
@@ -526,11 +536,11 @@ export default function Today() {
 
               <div className="flex flex-col min-w-0 gap-3 sm:gap-4">
                 {isReady && isToday && <div className="hidden lg:block">{paceCard}</div>}
-                <Card title="공부한 것">
+                <Card title="학습 내역">
                   {isLogsLoading || isExamLoading ? (
                     <p className="py-2 text-sm text-textSecondary">불러오는 중...</p>
                   ) : done.length === 0 ? (
-                    <p className="py-2 text-sm text-textSecondary">공부를 마치거나 문제를 풀면 자동으로 기록돼요.</p>
+                    <p className="py-2 text-sm text-textSecondary">학습을 마치거나 문제를 풀면 자동으로 기록돼요.</p>
                   ) : (
                     <ul className="list-none">
                       {done.map((item) => (

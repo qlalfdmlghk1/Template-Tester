@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/shared/lib/cn";
-import type { DayAvailability, StudyDay, StudySession } from "@/entities/study-day/model/study-day.type";
-import { DEFAULT_HOME_AT, fitSteps, formatClock, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isFreeDay, isSessionDone, isWrapUpTime, refreshJsStep, toggleStep } from "../model/routine";
+import type { DayAvailability, StudyDay, StudySession, StudyStep } from "@/entities/study-day/model/study-day.type";
+import { DEFAULT_HOME_AT, fitSteps, formatClock, getDeadline, getSessionEnd, getStudyHours, getTotalMinutes, isBedtime, isFreeDay, isSessionDone, isWrapUpTime, refreshJsStep, toggleStep } from "../model/routine";
 import type { JsStudyStep } from "@/entities/js-test/model/jsTest";
 import { checkSteps } from "../model/activity";
+import { countRequired, getCarryKey, getStepGroup, markOrigins, pickCarried, sortSteps } from "../model/carry";
 import type { DayActivity } from "../model/activity";
 import type { StudyBlock } from "../model/routine";
 import type { CommuteQuestion } from "../model/commute";
@@ -41,22 +42,28 @@ interface TodayPlanProps {
   doneTasks: DayPlanTask[];
   /** 오늘 할 JS 문법 점검 */
   jsStep?: JsStudyStep;
-  onChange: (patch: Partial<Pick<StudyDay, "sessions" | "isRested" | "availability" | "homeAt" | "isLightened">>) => void;
+  /** 어제까지 못 한 학습. 오래된 순서 */
+  carried: StudyStep[];
+  onChange: (patch: Partial<Pick<StudyDay, "sessions" | "droppedSteps" | "isRested" | "availability" | "homeAt" | "isLightened">>) => void;
 }
 
 const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md bg-white text-primary";
 const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
-export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, activity, commute, doneTasks, jsStep, onChange }: TodayPlanProps) {
+export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, activity, commute, doneTasks, jsStep, carried, onChange }: TodayPlanProps) {
   const [pickedKind, setPickedKind] = useState<StudyBlock["kind"] | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [wantsMore, setWantsMore] = useState(false);
   const [skipsFill, setSkipsFill] = useState(false);
+  const [showsAllCarried, setShowsAllCarried] = useState(false);
 
-  const sessions = (day?.sessions ?? []).map((session) => {
-    const fresh = isSessionDone(session, now) ? session : refreshJsStep(session, jsStep);
-    return { ...fresh, steps: checkSteps(fresh.steps, activity) };
+  const fresh = (day?.sessions ?? []).map((session) => (isSessionDone(session, now) ? session : refreshJsStep(session, jsStep)));
+  // 연습한 수를 공부마다 겹쳐 세지 않게 한꺼번에 체크한다
+  const checkedSteps = checkSteps(fresh.flatMap(({ steps }) => steps), activity);
+  const sessions = fresh.map((session, index) => {
+    const start = fresh.slice(0, index).reduce((sum, { steps }) => sum + steps.length, 0);
+    return { ...session, steps: checkedSteps.slice(start, start + session.steps.length) };
   });
   const running = sessions.find((session) => !isSessionDone(session, now));
   // 다른 화면에서 남은 순서까지 다 하고 돌아오면 마치기를 누르지 않아도 끝난 것으로 적는다
@@ -76,19 +83,27 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
     replaceSession(session.id, [toggleStep(session, index, now)]);
   };
 
+  const drop = (step: StudyStep) => ({ droppedSteps: [...(day?.droppedSteps ?? []), getCarryKey(step)] });
+  const dropFrom = (session: StudySession, index: number) => {
+    const steps = session.steps.filter((_, order) => order !== index);
+    const next = steps.length === 0 ? [] : [{ ...session, steps, endedAt: session.endedAt ?? (steps.every(({ isDone }) => isDone) ? now : null) }];
+    onChange({ ...drop(session.steps[index]), sessions: sessions.flatMap((item) => (item.id === session.id ? next : [item])) });
+  };
+
   const commuteRow = commute && <CommuteRow items={commute} />;
 
   if (running) {
-    const doneCount = running.steps.filter((step) => step.isDone).length;
+    const { done: doneCount, total } = countRequired(running.steps, todayKey);
+    const isOnlyEarly = total > 0 && doneCount === total;
     return (
       <Hero
         mood="focus"
         eyebrow={isWrapUpTime(todayKey, now) ? `이제 마무리해요, ${formatClock(running.endsAt)}에 끝나요` : `${formatClock(running.endsAt)}에 끝나요`}
         title={`${Math.ceil((running.endsAt - now) / MINUTE_MS)}분 남았어요`}
-        detail={running.steps.length > 0 ? `${running.label}, ${running.steps.length}개 중 ${doneCount}개 했어요` : running.label}
+        detail={isOnlyEarly ? "오늘의 학습은 완료했어요. 남은 것은 선행 학습이에요" : total > 0 ? `${running.label}, ${total}개 중 ${doneCount}개 완료` : running.label}
         steps={
           <>
-            {running.steps.length > 0 && <StepList steps={running.steps} isRunning onToggle={(index) => toggle(running, index)} />}
+            {running.steps.length > 0 && <StepList steps={running.steps} todayKey={todayKey} isRunning onToggle={(index) => toggle(running, index)} onDrop={(index) => dropFrom(running, index)} />}
             {commuteRow}
           </>
         }
@@ -101,11 +116,14 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
             replaceSession(running.id, [{ ...running, endedAt: now }]);
           }}
         >
-          마치기
+          학습 종료
         </button>
-        <button type="button" className={subButton} onClick={() => replaceSession(running.id, [])}>
-          시작 취소
-        </button>
+        {/* 이미 한 것까지 지워지지 않게, 하나라도 했으면 취소하지 못한다 */}
+        {running.steps.every((step) => !step.isDone) && (
+          <button type="button" className={subButton} onClick={() => replaceSession(running.id, [])}>
+            시작 취소
+          </button>
+        )}
       </Hero>
     );
   }
@@ -124,13 +142,51 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
   const nextFill = hours && now < hours.endsAt ? fill : null;
   const isFilling = isStudied && !wantsMore && nextFill !== null && !skipsFill;
 
-  if (isStudied && !wantsMore && !isFilling) {
+  const options = fixedBlock && (!isStudied || (sessions.length === 0 && !wantsMore)) ? [fixedBlock] : taskBlocks;
+  const block = isFilling ? nextFill : (options.find((option) => option.kind === pickedKind) ?? options[0]);
+  const ownEnd = getSessionEnd(todayKey, availability, getTotalMinutes(block.steps), now, isFree);
+  const ownSteps = markOrigins(fitSteps(block.steps, Math.round((ownEnd - now) / MINUTE_MS)), todayKey, jsStep);
+  // 밀린 학습은 오늘의 학습을 하고 남는 시간만큼 보여준다. 가볍게 하는 날에는 펼쳤을 때만 보인다
+  const offered = sessions.length === 0 && !isFilling && !wantsMore ? carried : [];
+  const spare = availability === "ok" ? (getDeadline(todayKey) - now) / MINUTE_MS - getTotalMinutes(ownSteps) : 0;
+  const shownCarried = showsAllCarried ? offered : pickCarried(offered, spare);
+  const hiddenCount = offered.length - shownCarried.length;
+  const steps = checkSteps(sortSteps([...shownCarried, ...ownSteps], todayKey), activity);
+  const endsAt = getSessionEnd(todayKey, availability, getTotalMinutes(steps), now, isFree);
+
+  // 시작을 누르지 않고 일부만 한 쉬는 날에는, 남은 것을 계속 보여준다
+  const isLoose = isStudied && sessions.length === 0 && fixedBlock?.kind === "weekend" && !wantsMore;
+  const required = countRequired(isLoose ? steps : sessions.flatMap((session) => session.steps), todayKey);
+  const leftCount = required.total - required.done;
+  const isPartlyDone = isLoose && leftCount > 0 && !isBedtime(todayKey, now);
+
+  /** 시작 버튼을 누르지 않고 바로 체크해도 그때부터 시작한 것으로 본다 */
+  const start = (checked?: number) => {
+    const session: StudySession = {
+      id: `${now}-${sessions.length}`,
+      kind: block.kind,
+      label: block.detail && block.target ? `${block.title}: ${block.detail}` : block.title,
+      target: block.target,
+      startedAt: now,
+      endsAt,
+      endedAt: null,
+      steps,
+      isFill: isFilling,
+      makeupFor: isFilling ? nextFill.makeupFor : null,
+    };
+    setIsPicking(false);
+    if (checked !== undefined) setWantsMore(false);
+    onChange({ sessions: [...sessions, checked === undefined ? session : toggleStep(session, checked, now)] });
+  };
+
+  if (isStudied && !wantsMore && !isFilling && !isPartlyDone) {
     const stepped = sessions.filter((session) => session.steps.length > 0);
-    const steps = (
+    const list = (
       <>
+        {isLoose && leftCount > 0 && <StepList steps={steps} todayKey={todayKey} onToggle={(index) => start(index)} />}
         {stepped.map((session) => (
           // 순서가 하나뿐이면 무엇을 한 것인지 알 수 있게 공부 이름으로 보여준다
-          <StepList key={session.id} steps={session.steps.length === 1 ? [{ ...session.steps[0], label: session.label }] : session.steps} onToggle={(index) => toggle(session, index)} />
+          <StepList key={session.id} steps={session.steps.length === 1 ? [{ ...session.steps[0], label: session.label }] : session.steps} todayKey={todayKey} onToggle={(index) => toggle(session, index)} onDrop={(index) => dropFrom(session, index)} />
         ))}
         {(doneTasks.length > 0 || commute) && (
           <div className="mt-4">
@@ -142,24 +198,46 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
         )}
       </>
     );
+    if (leftCount > 0) {
+      const title = `오늘의 학습 ${required.total}개 중 ${required.done}개 완료`;
+      if (isBedtime(todayKey, now)) {
+        return (
+          <Hero mood="rest" eyebrow="오늘 학습 종료" title={title} detail="푹 자고 내일 이어서 해요" steps={list}>
+            {null}
+          </Hero>
+        );
+      }
+      const unfinished = sessions.find(({ steps }) => countRequired(steps, todayKey).done < countRequired(steps, todayKey).total)!;
+      const minutes = getTotalMinutes(unfinished.steps.filter((step) => !step.isDone && getStepGroup(step, todayKey) !== "early"));
+      return (
+        <Hero mood="ready" eyebrow="학습 시간이 끝났어요" title={title} detail={`남은 ${leftCount}개는 지금 이어서 할 수 있어요`} steps={list}>
+          <button type="button" className={mainButton} onClick={() => replaceSession(unfinished.id, [{ ...unfinished, endedAt: null, endsAt: getSessionEnd(todayKey, availability, minutes, now, isFree) }])}>
+            이어서 학습하기
+          </button>
+          <button type="button" className={subButton} onClick={() => setWantsMore(true)}>
+            학습 추가하기
+          </button>
+        </Hero>
+      );
+    }
     // 못 본 질문은 내일로 넘어가니, 잘 시간이 지나면 남았다고 하지 않는다
     const left = isBedtime(todayKey, now) ? [] : (commute ?? []).filter((item) => !item.isDone);
     if (left.length > 0) {
       return (
-        <Hero mood="ready" eyebrow="공부는 끝났어요" title={`면접 질문 ${left.length}개만 더 보면 오늘 끝!`} detail="집에 갈 때 보면 돼요. 못 보면 다음 날로 넘어가요." steps={steps}>
+        <Hero mood="ready" eyebrow="오늘의 학습" title={`면접 질문 ${left.length}개만 더 보면 오늘의 학습 완료!`} detail="집에 갈 때 보면 돼요. 못 보면 다음 날로 넘어가요." steps={list}>
           <Link to={`/interview?read=${encodeURIComponent(left[0].id)}`} className={cn(mainButton, "inline-flex items-center justify-center")}>
             면접 질문 보기
           </Link>
           <button type="button" className={subButton} onClick={() => setWantsMore(true)}>
-            할 일 추가하기
+            학습 추가하기
           </button>
         </Hero>
       );
     }
     return (
-      <Hero mood="done" eyebrow="오늘 할 일 끝" title="오늘 할 일을 다 했어요!" detail={weekMessage} steps={steps}>
+      <Hero mood="done" eyebrow="학습 완료" title="오늘의 학습을 모두 완료했어요!" detail={weekMessage} steps={list}>
         <button type="button" className={mainButton} onClick={() => setWantsMore(true)}>
-          할 일 추가하기
+          학습 추가하기
         </button>
       </Hero>
     );
@@ -186,32 +264,9 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
     );
   }
 
-  const options = fixedBlock && !isStudied ? [fixedBlock] : taskBlocks;
-  const block = isFilling ? nextFill : (options.find((option) => option.kind === pickedKind) ?? options[0]);
-  const endsAt = getSessionEnd(todayKey, availability, getTotalMinutes(block.steps), now, isFree);
-  const steps = checkSteps(fitSteps(block.steps, Math.round((endsAt - now) / MINUTE_MS)), activity);
   // 순서 목록에 이미 나온 내용은 제목 아래에 다시 적지 않는다
   const detail = steps.some((step) => block.detail && step.label.includes(block.detail)) ? null : block.detail;
   const canPick = !isFilling && options.length > 1;
-
-  /** 시작 버튼을 누르지 않고 바로 체크해도 그때부터 시작한 것으로 본다 */
-  const start = (checked?: number) => {
-    const session: StudySession = {
-      id: `${now}-${sessions.length}`,
-      kind: block.kind,
-      label: block.detail && block.target ? `${block.title}: ${block.detail}` : block.title,
-      target: block.target,
-      startedAt: now,
-      endsAt,
-      endedAt: null,
-      steps,
-      isFill: isFilling,
-      makeupFor: isFilling ? nextFill.makeupFor : null,
-    };
-    setIsPicking(false);
-    if (checked !== undefined) setWantsMore(false);
-    onChange({ sessions: [...sessions, checked === undefined ? session : toggleStep(session, checked, now)] });
-  };
 
   return (
     <Hero
@@ -225,13 +280,18 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
       detail={detail}
       steps={
         <>
-          <StepList steps={steps} onToggle={start} next={!isStudied && nextFill ? { label: nextFill.title, minutes: getTotalMinutes(nextFill.steps) } : undefined} />
+          <StepList steps={steps} todayKey={todayKey} onToggle={start} onDrop={(index) => onChange(drop(steps[index]))} next={!isStudied && nextFill ? { label: nextFill.title, minutes: getTotalMinutes(nextFill.steps) } : undefined} />
+          {hiddenCount > 0 && (
+            <button type="button" className="flex items-center w-full min-h-[48px] mt-2 px-4 text-base font-semibold text-left rounded-md bg-hero-soft" onClick={() => setShowsAllCarried(true)}>
+              밀린 학습 {hiddenCount}개 더 보기
+            </button>
+          )}
           {commuteRow}
         </>
       }
     >
       <button type="button" className={mainButton} onClick={() => start()}>
-        시작
+        {steps.some(({ isDone }) => isDone) ? "이어서 학습하기" : "학습 시작"}
       </button>
       {isFilling && (
         <button type="button" className={subButton} onClick={() => setSkipsFill(true)}>

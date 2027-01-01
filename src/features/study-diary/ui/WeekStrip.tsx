@@ -38,14 +38,14 @@ export function WeekStrip({ selected, todayKey, studied, status, message, filled
     const isHoliday = holidays.has(dateKey) || (index < 5 && getHolidayName(dateKey) !== null);
     const isStudied = studied.has(dateKey);
     const isMadeUp = !isStudied && filledDates.has(dateKey);
-    const state = isStudied ? "공부함" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : isHoliday ? "휴일" : null;
+    const state = isStudied ? "학습 완료" : isMadeUp ? "금요일에 채움" : availability === "off" ? "쉬는 날" : availability === "light" ? "가벼운 날" : availability === "plans" ? "약속 있는 날" : isHoliday ? "휴일" : null;
     const caption = isMadeUp ? "채움" : availability === "light" ? "가볍게" : availability === "plans" ? "약속" : isHoliday ? "휴일" : null;
     return { dateKey, isStudied, isMadeUp, isOff: state === "쉬는 날", state, caption, isPast: dateKey < todayKey };
   });
   const hasCaption = days.some((day) => day.caption);
 
   return (
-    <section aria-label="이번 주 공부 기록" className="p-5 bg-surface rounded-lg shadow-card">
+    <section aria-label="이번 주 학습 기록" className="p-5 bg-surface rounded-lg shadow-card">
       <div className="flex items-start justify-between gap-3">
         <h2 className="min-w-0 text-lg font-bold leading-snug tracking-tight text-text">
           {message ?? `${first.month}월 ${first.day}일 ~ ${last.month}월 ${last.day}일`}

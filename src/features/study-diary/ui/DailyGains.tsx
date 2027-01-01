@@ -13,7 +13,7 @@ export function DailyGains({ progress, todayKey }: { progress: DailyProgress; to
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h3 className="text-base font-bold text-text">이번 주에 한 만큼</h3>
+        <h3 className="text-base font-bold text-text">주간 학습량</h3>
         {today && today.gain > 0 && <p className="px-3 py-1 text-base font-bold rounded-full bg-hero text-hero-ink tabular-nums">오늘 +{formatPercent(today.gain)}%</p>}
         {today && today.gain === 0 && today.target > 0 && <p className="text-sm text-textSecondary tabular-nums">오늘 것을 하면 +{formatPercent(today.target)}%</p>}
       </div>
@@ -43,7 +43,7 @@ export function DailyGains({ progress, todayKey }: { progress: DailyProgress; to
       </ol>
       <ul className="flex justify-center gap-4 mt-3 list-none text-sm text-textSecondary">
         <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-hero" />한 만큼
+          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-hero" />학습량
         </li>
         <li className="flex items-center gap-1.5">
           <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-gray-200" />

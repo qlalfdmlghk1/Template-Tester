@@ -42,7 +42,7 @@ export const navMenu: NavMenuEntry[] = [
       { label: "오늘", tab: "today", isFirstTab: true },
       { label: "주간 계획", tab: "week" },
       { label: "전체 계획", tab: "goal" },
-      { label: "기록", tab: "record" },
+      { label: "학습 기록", tab: "record" },
     ],
   },
   {

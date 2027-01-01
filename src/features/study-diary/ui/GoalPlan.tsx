@@ -23,7 +23,7 @@ const BADGES: Record<HorizonStatus, { label: string; className: string }> = {
   onTrack: { label: "잘 가고 있어요", className: "bg-brand-soft text-brand-ink" },
   ahead: { label: "빨라요", className: "bg-green-100 text-green-800" },
   behind: { label: "밀렸어요", className: "bg-yellow-100 text-yellow-800" },
-  done: { label: "다 했어요", className: "bg-green-100 text-green-800" },
+  done: { label: "완료", className: "bg-green-100 text-green-800" },
 };
 
 function GoalText({ text, onSave }: { text: string; onSave: (text: string) => Promise<void> }) {
@@ -133,7 +133,7 @@ export function GoalPlan({ climb, goal, horizons, weekItems, midItems, onChangeG
             <HorizonCard key={horizon.id} horizon={horizon} />
           ))}
         </ol>
-        <p className="mt-3 text-sm text-textSecondary">진한 색은 지금까지 한 만큼, 연한 색은 오늘까지 할 만큼이에요.</p>
+        <p className="mt-3 text-sm text-textSecondary">진한 색은 지금까지의 학습량, 연한 색은 오늘까지의 계획이에요.</p>
       </section>
 
       <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">

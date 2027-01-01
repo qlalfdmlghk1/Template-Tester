@@ -43,7 +43,7 @@ export function StudyHeatmap({ counts, todayKey }: { counts: ReadonlyMap<string,
         backgroundColor: theme.surface,
         borderColor: theme.line,
         textStyle: { color: theme.text, fontSize: 13 },
-        formatter: ({ value }: { value: [string, number] }) => `${formatDate(value[0])}<br/>${value[1] ? `공부 ${value[1]}개` : "쉰 날"}`,
+        formatter: ({ value }: { value: [string, number] }) => `${formatDate(value[0])}<br/>${value[1] ? `학습 ${value[1]}개` : "쉰 날"}`,
       },
       series: [
         {
@@ -72,17 +72,17 @@ export function StudyHeatmap({ counts, todayKey }: { counts: ReadonlyMap<string,
 
   return (
     <ChartCard
-      title="공부한 날"
+      title="학습한 날"
       description={
         <>
-          최근 1년 동안 <span className="font-bold text-primary">{studiedDays.length}일</span> 공부했어요
+          최근 1년 동안 <span className="font-bold text-primary">{studiedDays.length}일</span> 학습했어요
         </>
       }
     >
       <div ref={scrollRef} tabIndex={0} role="group" aria-label="1년 달력, 옆으로 밀어 보기" className="overflow-x-auto -mx-5 px-5">
         <div style={{ width: MIN_WIDTH }}>
           <AppChart
-            label="최근 1년 동안 공부한 날과 개수"
+            label="최근 1년 동안 학습한 날과 개수"
             height={7 * CELL + 26}
             getOption={getOption}
             rows={studiedDays.map(([dateKey, count]) => [formatDate(dateKey), `${count}개`])}

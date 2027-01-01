@@ -11,9 +11,9 @@ export function WeeklyGoalChart({ results }: { results: WeeklyResult[] }) {
   }, [results]);
 
   return (
-    <ChartCard title="주별 공부한 평일" description="진한 막대는 목표를 채운 주예요">
+    <ChartCard title="주별 학습일" description="진한 막대는 목표를 채운 주예요">
       <AppChart
-        label="주별로 공부한 평일 수"
+        label="주별로 학습한 평일 수"
         height={180}
         getOption={getOption}
         rows={results.map(({ label, filled, goal, isReached }) => [`${label} 주`, `${filled}일, 목표 ${goal}일${isReached ? " 달성" : ""}`])}

@@ -28,7 +28,7 @@ export function getWeekStacks({ plans, commuteQuestions }: WeekStackSource): Day
       ...(commute ? [{ area: "interview" as const, label: "면접 질문 보기", isDone: commute.every(({ isDone }) => isDone) }] : []),
     ];
     // 무엇을 했는지 남지 않은 날도 공부한 날이면 하나를 쌓는다
-    if (blocks.length === 0 && (status === "done" || status === "madeUp")) blocks.push({ area: null, label: "공부했어요", isDone: true });
+    if (blocks.length === 0 && (status === "done" || status === "madeUp")) blocks.push({ area: null, label: "학습 완료", isDone: true });
     // 한 것부터 아래에 쌓는다
     blocks.sort((a, b) => Number(b.isDone) - Number(a.isDone));
     return { dateKey, blocks, isComplete: blocks.length > 0 && blocks.every(({ isDone }) => isDone), isRest: status === "missed" || status === "off" };

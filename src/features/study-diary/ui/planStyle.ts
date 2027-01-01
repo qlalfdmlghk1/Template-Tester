@@ -21,7 +21,7 @@ const OTHER: AreaStyle = { label: "가볍게·채우기", card: "bg-gray-100", t
 export const getArea = (area: StudyArea | null) => (area ? AREAS[area] : OTHER);
 
 export const EMPTY_TEXT: Record<DayPlan["status"], string> = {
-  done: "공부했어요",
+  done: "학습 완료",
   madeUp: "금요일에 채웠어요",
   missed: "쉬어 갔어요",
   off: "쉬는 날",

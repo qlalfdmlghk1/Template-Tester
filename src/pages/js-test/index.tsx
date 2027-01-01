@@ -268,7 +268,7 @@ export default function JsTest() {
     const warmup = state?.warmup?.dateKey === today() ? state.warmup : null;
     const doneCount = state ? getFocusDoneCount(state, today()) : 0;
     if (!state?.test.isFinished) {
-      return doneCount > 0 ? <Notice title="집중 훈련 통과!" detail="다음 문법은 암기장에서 골라요. 진단을 풀면 약한 문법을 알아서 골라 줘요." /> : needsTest;
+      return doneCount > 0 ? <Notice title="집중 훈련 통과!" detail="다음 문법은 암기장에서 골라요. 진단을 풀면 취약한 문법을 알아서 골라 줘요." /> : needsTest;
     }
     if (warmup && !warmup.isFinished) return renderRunner("warmup", "오늘의 문제", warmup);
 

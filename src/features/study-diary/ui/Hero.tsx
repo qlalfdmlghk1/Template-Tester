@@ -25,7 +25,7 @@ interface HeroProps {
 }
 
 /** 고른 날의 할 일 카드. 어느 날을 골라도 같은 자리에서 색과 표정만 바뀐다 */
-export function Hero({ mood, tone = "solid", ariaLabel = "오늘 할 일", eyebrow, title, detail, steps, children }: HeroProps) {
+export function Hero({ mood, tone = "solid", ariaLabel = "오늘의 학습", eyebrow, title, detail, steps, children }: HeroProps) {
   return (
     <section aria-label={ariaLabel} className={cn("relative flex flex-col flex-1 p-5 sm:p-6 rounded-lg shadow-card", TONES[tone])}>
       {/* 카드 위에 올라앉는다 */}

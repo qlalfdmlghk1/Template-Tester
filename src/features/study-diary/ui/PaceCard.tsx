@@ -26,7 +26,7 @@ const BADGES: Record<PaceStatus, { label: string; className: string }> = {
   onTrack: { label: "계획대로", className: "bg-brand-soft text-brand-ink" },
   ahead: { label: "빨라요", className: "bg-green-100 text-green-800" },
   behind: { label: "느려요", className: "bg-yellow-100 text-yellow-800" },
-  done: { label: "다 했어요", className: "bg-green-100 text-green-800" },
+  done: { label: "완료", className: "bg-green-100 text-green-800" },
 };
 
 /** 1차 목표까지 얼마나 왔는지 보여주고, 이대로 가면 언제 끝나는지 알려준다 */
@@ -40,11 +40,11 @@ export function PaceCard({ pace, outlook, progress, todayKey, points, isWide = f
     <dl className="divide-y divide-border border-t border-border text-base text-text">
       <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
         <dt>목표 {formatDay(CODING_END)}</dt>
-        <dd className="font-semibold">{finishOn ? lateText : "다 끝났어요"}</dd>
+        <dd className="font-semibold">{finishOn ? lateText : "완료했어요"}</dd>
       </div>
       <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-        <dt>최근 2주</dt>
-        <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `하기로 한 ${attendance.planned}일 중 ${attendance.done}일 했어요` : "오늘부터 세요"}</dd>
+        <dt>최근 2주 출석</dt>
+        <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `${attendance.planned}일 중 ${attendance.done}일` : "오늘부터 세요"}</dd>
       </div>
     </dl>
   );

@@ -46,6 +46,9 @@ export function getDayActivity({ dateKey, solvedUrls, jsTest, answers, day, csDu
   };
 }
 
+/** "내 답변 2개 연습하기"에서 연습할 수. 답변 연습이 아니면 0 */
+export const getPracticeCount = ({ label }: Pick<StudyStep, "label">) => Number(label.match(/내 답변 (\d+)개/)?.[1] ?? 0);
+
 function isStepDone({ path, label }: StudyStep, activity: DayActivity): boolean {
   if (!path) return false;
   if (activity.solvedUrls.has(path)) return true;
@@ -56,13 +59,18 @@ function isStepDone({ path, label }: StudyStep, activity: DayActivity): boolean 
   if (path === JS_WARMUP_PATH) return activity.didJsWarmup;
   if (path === "/theory/review") return activity.didCs;
   if (path !== "/interview") return false;
-  const count = label.match(/내 답변 (\d+)개/)?.[1];
-  return count ? activity.practiced >= Number(count) : activity.didReview;
+  const count = getPracticeCount({ label });
+  return count > 0 ? activity.practiced >= count : activity.didReview;
 }
 
-/** 한 기록이 있는 순서는 누르지 않아도 체크된 것으로 보인다 */
+/** 한 기록이 있는 순서는 누르지 않아도 체크된 것으로 보인다. 밀린 연습과 오늘 연습이 함께 있으면 연습한 수를 나눠 센다 */
 export function checkSteps(steps: StudyStep[], activity: DayActivity): StudyStep[] {
-  return steps.map((step) => (!step.isDone && isStepDone(step, activity) ? { ...step, isDone: true } : step));
+  let practiced = activity.practiced - steps.reduce((sum, step) => sum + (step.isDone ? getPracticeCount(step) : 0), 0);
+  return steps.map((step) => {
+    if (step.isDone || !isStepDone(step, { ...activity, practiced })) return step;
+    practiced -= getPracticeCount(step);
+    return { ...step, isDone: true };
+  });
 }
 
 interface DoneTaskSource {

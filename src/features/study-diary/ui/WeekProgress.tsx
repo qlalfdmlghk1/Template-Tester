@@ -2,9 +2,9 @@ import type { WeekProgressItem } from "../model/weekProgress";
 import { ProgressTiles } from "./ProgressTiles";
 
 function getNote({ done, total, target, unit }: WeekProgressItem): string {
-  if (done >= total) return "다 했어요!";
+  if (done >= total) return "완료!";
   if (target === 0) return "주말에 해요";
-  return done >= target ? "오늘 몫 끝" : `오늘 ${target - done}${unit} 더`;
+  return done >= target ? "오늘 학습 완료" : `오늘 ${target - done}${unit} 더`;
 }
 
 /** 이번 주에 하기로 한 것을 얼마나 했는지 한 줄로 */

@@ -20,6 +20,8 @@ export interface StudyStep {
   path: string | null;
   /** 체크했는지 */
   isDone?: boolean;
+  /** 처음 계획에서 하기로 한 날. 그날이 오늘이면 적지 않는다 */
+  from?: string;
   /** 연습한 면접 질문. 다음에 다른 질문을 고를 때 쓴다 */
   target?: string | null;
   /** 답에 꼭 넣을 것 — 면접 연습에만 있다 */
@@ -74,11 +76,13 @@ export interface StudyDay {
   plan: TaskKind[] | null;
   /** 시간이 모자라 이날 계획에서 뺀 코드트리 문제 주소 */
   skippedProblems: string[];
+  /** 밀린 학습 가운데 하지 않기로 한 것 */
+  droppedSteps: string[];
 }
 
 /** 화면에서 고칠 수 있는 칸 (CS 복습 수는 따로 센다) */
 export type StudyDayPatch = Partial<Omit<StudyDay, "dateKey" | "csReviewed">>;
 
 export function createStudyDay(dateKey: string): StudyDay {
-  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isHoliday: false, homeAt: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [] };
+  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isHoliday: false, homeAt: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [], droppedSteps: [] };
 }

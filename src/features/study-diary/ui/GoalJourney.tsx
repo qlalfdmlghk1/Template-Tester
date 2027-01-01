@@ -94,10 +94,10 @@ export function GoalJourney({ progress, todayKey, onCodingDetail }: { progress: 
         </ol>
         <p className="mt-4 text-base text-center text-text">
           {currentIndex < 0 ? (
-            "1차 목표를 다 이뤘어요!"
+            "1차 목표를 달성했어요!"
           ) : (
             <>
-              1차 목표까지 <strong className="text-xl text-primary tabular-nums">{formatPercent(percent)}%</strong> 왔어요
+              1차 목표 달성률 <strong className="text-xl text-primary tabular-nums">{formatPercent(percent)}%</strong>
             </>
           )}
         </p>
