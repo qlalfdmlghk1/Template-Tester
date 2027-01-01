@@ -75,7 +75,7 @@ function RadarView({ scores, onPick }: ViewProps) {
       <Legend isLine />
       {/* 키보드로는 다른 두 모양과 아래의 보완할 유형에서 고른다 */}
       <div
-        className="-mx-3 sm:mx-0 cursor-pointer"
+        className="-mx-3 sm:mx-0 cursor-pointer [&_*]:!cursor-pointer"
         onClick={(event) => {
           const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
           const index = getTopicAt(event.clientX - left, event.clientY - top, width, height, scores.length);
