@@ -2,7 +2,8 @@ import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { countCompare } from "../model/weekCompare";
-import type { CompareDay, CompareStatus, DoneItem } from "../model/weekCompare";
+import type { StudyArea } from "../model/routine";
+import type { CompareDay, CompareStatus } from "../model/weekCompare";
 import { getArea } from "./planStyle";
 
 const BADGES: Record<CompareStatus, { label: string; className: string; icon?: string } | null> = {
@@ -16,69 +17,81 @@ const BADGES: Record<CompareStatus, { label: string; className: string; icon?: s
 
 const toDays = (count: number) => (count === 1 ? "하루" : `${count}일`);
 
-function getLeadText({ lead }: DoneItem): string | null {
-  if (lead === null) return "추가";
-  if (lead === 0) return null;
-  return lead > 0 ? `${toDays(lead)} 빨리` : `${toDays(-lead)} 늦게`;
+type ChipTone = "same" | "early" | "missing" | "extra";
+
+interface Chip {
+  label: string;
+  area: StudyArea;
+  tone: ChipTone;
+  /** 계획과 달라진 점. 그대로 했으면 없다 */
+  note?: string;
 }
 
-const chipClass = "flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 text-base leading-snug rounded-sm break-keep";
+/** 실제로 한 것을 계획과 같은 순서로 놓고, 그 뒤에 계획에 없던 것을 붙인다 */
+function getResultChips({ dateKey, planned, done }: CompareDay): Chip[] {
+  const own = planned.flatMap(({ label, area, doneOn, isLeft }): Chip[] => {
+    if (doneOn === dateKey) return [{ label, area, tone: "same" }];
+    if (doneOn) return [{ label, area, tone: "early", note: doneOn < dateKey ? "미리 완료" : "나중에 완료" }];
+    return isLeft ? [{ label, area, tone: "missing", note: "아직" }] : [];
+  });
+  const others = done.flatMap(({ label, area, lead }): Chip[] => {
+    if (lead === 0) return [];
+    return [{ label, area, tone: "extra", note: lead === null ? "추가" : lead > 0 ? `${toDays(lead)} 빨리` : `${toDays(-lead)} 늦게` }];
+  });
+  return [...own, ...others];
+}
+
 const cellLabel = "shrink-0 w-8 pt-1 text-sm text-textSecondary sm:hidden";
-const columns = "sm:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_92px]";
+const columns = "sm:grid-cols-[44px_minmax(0,2fr)_minmax(0,3fr)_92px]";
+
+/** 계획과 실제가 똑같은 모양이어서, 다르게 보이는 것만 살피면 된다 */
+function ChipList({ label, chips }: { label: string; chips: Chip[] }) {
+  return (
+    <div className={cn("flex min-w-0 gap-1", chips.length === 0 && "hidden sm:flex")}>
+      <span className={cellLabel}>{label}</span>
+      <ul className="flex flex-wrap min-w-0 gap-1.5 list-none">
+        {chips.map(({ label: name, area, tone, note }) => {
+          const { card, text, icon } = getArea(area);
+          const isMissing = tone === "missing";
+          return (
+            <li
+              key={`${name}-${note}`}
+              className={cn(
+                "flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 text-base leading-snug rounded-sm break-keep border",
+                isMissing ? "border-dashed border-gray-400" : cn("border-transparent", card),
+                // 그날 한 것이 아니면 글자를 흐리게 해 한 것과 헷갈리지 않게 한다
+                isMissing || tone === "early" ? "text-textSecondary" : "font-semibold text-text",
+              )}
+            >
+              <AppIcon name={icon} size={14} className={cn("shrink-0", isMissing ? "text-textSecondary" : text)} />
+              <span>
+                {name}
+                {note && <span className={cn("ml-1.5 text-sm whitespace-nowrap", isMissing ? "font-bold text-primary" : note.endsWith("빨리") ? "text-green-800" : "font-normal")}>{note}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 function CompareRow({ day, isToday }: { day: CompareDay; isToday: boolean }) {
-  const { dateKey, planned, done, status, leftCount } = day;
+  const { dateKey, planned, status, leftCount } = day;
   const badge = BADGES[status];
   return (
     <li
       aria-current={isToday ? "date" : undefined}
-      className={cn("grid grid-cols-[40px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-3 py-3 border-t border-border first:border-t-0 sm:first:border-t", columns, isToday && "rounded-md border-transparent bg-brand-soft [&+li]:border-transparent")}
+      className={cn("grid grid-cols-[40px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-3 py-3 border-t border-border first:border-t-0 sm:first:border-t", columns, isToday && "rounded-md border-transparent ring-2 ring-inset ring-primary [&+li]:border-transparent")}
     >
       <span className={cn("row-span-3 sm:row-span-1 pt-0.5 text-center text-base font-bold leading-tight", isToday ? "text-primary" : "text-text")}>
         {isToday ? "오늘" : WEEKDAY_LABELS[getWeekday(dateKey)]}
         <span className="block text-sm font-normal tabular-nums">{parseDateKey(dateKey).day}일</span>
       </span>
-
-      <div className="flex min-w-0 gap-1">
-        <span className={cellLabel}>계획</span>
-        <ul className="flex flex-wrap min-w-0 gap-1.5 list-none">
-          {planned.map(({ label, area, doneOn, isLeft }) => (
-            <li key={`${label}-${doneOn}`} className={cn(chipClass, "border", doneOn ? "border-transparent text-textSecondary" : isLeft ? "border-dashed border-primary font-semibold bg-surface text-text" : "border-border bg-surface text-text")}>
-              {doneOn ? <AppIcon name="check" size={14} className="shrink-0 text-primary" /> : <AppIcon name={getArea(area).icon} size={14} className={cn("shrink-0", getArea(area).text)} />}
-              <span>
-                {label}
-                {(doneOn || isLeft) && <span className="sr-only">, {doneOn ? "완료" : "남음"}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {done.length === 0 ? (
-        <span className="hidden sm:block" />
-      ) : (
-        <div className="flex min-w-0 gap-1">
-          <span className={cellLabel}>한 것</span>
-          <ul className="flex flex-wrap min-w-0 gap-1.5 list-none">
-            {done.map((item) => {
-              const lead = getLeadText(item);
-              const { card, text, icon } = getArea(item.area);
-              return (
-                <li key={`${item.label}-${item.lead}`} className={cn(chipClass, "font-semibold text-text", isToday ? "bg-surface" : card)}>
-                  <AppIcon name={icon} size={14} className={cn("shrink-0", text)} />
-                  <span>
-                    {item.label}
-                    {lead && <span className={cn("ml-1.5 text-sm whitespace-nowrap", item.lead !== null && item.lead > 0 ? "text-green-800" : "font-normal text-textSecondary")}>{lead}</span>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
+      <ChipList label="계획" chips={planned.map(({ label, area }) => ({ label, area, tone: "same" }))} />
+      <ChipList label="한 것" chips={getResultChips(day)} />
       {badge && (
-        <p className={cn("flex items-center justify-self-start sm:justify-self-end gap-1 ml-9 sm:ml-0 sm:mt-1 text-sm font-semibold whitespace-nowrap", badge.className)}>
+        <p className={cn("flex items-center justify-self-start sm:justify-self-end gap-1 ml-9 sm:ml-0 sm:mt-1.5 text-sm font-semibold whitespace-nowrap", badge.className)}>
           {badge.icon && <AppIcon name={badge.icon} size={14} />}
           {status === "left" ? `${leftCount}개 남음` : badge.label}
         </p>
