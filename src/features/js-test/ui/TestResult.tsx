@@ -35,8 +35,9 @@ export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onF
         </div>
       )}
 
-      <h3 className="mt-7 mb-3 text-base font-bold text-text">유형별 실력</h3>
-      <TopicSkill state={state} onOpenNote={onOpenNote} onFocusTopic={onFocusTopic} />
+      <div className="mt-7">
+        <TopicSkill state={state} onOpenNote={onOpenNote} onFocusTopic={onFocusTopic} />
+      </div>
 
       <div className="flex flex-wrap gap-2 mt-5">
         {weakCount > 0 && <AppButton onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}

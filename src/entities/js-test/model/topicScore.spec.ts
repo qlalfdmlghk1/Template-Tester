@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answerFocus, createJsTest, startFocus, startRetest, submitJsAnswer } from "./jsTest";
-import { getItemSkills, getRate, getTopicScores, pickTopics } from "./topicScore";
+import { getItemSkills, getRate, getTopicScores, pickWeakTopics } from "./topicScore";
 import type { JsRunKind } from "./jsTest";
 import type { JsTest } from "./js-test.type";
 
@@ -20,17 +20,15 @@ describe("유형별 실력", () => {
     expect(getRate(scores[2].test)).toBeNull();
     expect(scores.every(({ retest }) => retest.solved === 0)).toBe(true);
   });
-  it("재시험을 푼 유형은 재시험으로 강점과 약점을 고른다", () => {
-    const state = tested({ in1: false, ou1: false, ou2: true, lo1: true, ar1: false, ar2: false, ar3: true, so1: true });
-    const before = pickTopics(getTopicScores(state));
-    expect(before.weak.map(({ name, rate }) => [name, rate])).toEqual([["입력", 0], ["배열 기본", 33]]);
-    const after = pickTopics(getTopicScores(solve(startRetest(state), "retest", { in1: true })));
-    expect(after.weak.map(({ name }) => name)).toEqual(["배열 기본", "출력·숫자"]);
-    expect(after.strong).toHaveLength(2);
-    expect(after.strong.every(({ rate }) => rate === 100)).toBe(true);
+  it("약한 유형부터 셋을 고르고, 다 맞힌 유형은 뺀다", () => {
+    const state = tested({ in1: false, ou1: false, ou2: false, lo1: true, ar1: false, ar2: true, so1: false, so2: true, so3: true });
+    const names = (each: JsTest) => pickWeakTopics(each, Object.keys(state.test.results)).map(({ name }) => name);
+    expect(names(state)).toEqual(["출력·숫자", "입력", "배열 기본"]);
+    const trained = [1, 2, 3, 4, 5].reduce((prev) => answerFocus(prev, true, "2027-01-01"), startFocus(state, "in1"));
+    expect(names(trained)).toEqual(["출력·숫자", "배열 기본", "정렬"]);
   });
-  it("다 맞히면 약점이 없다", () => {
-    expect(pickTopics(getTopicScores(tested({ in1: true }))).weak).toEqual([]);
+  it("다 맞히면 보완할 유형이 없다", () => {
+    expect(pickWeakTopics(tested({ in1: true }), ["in1", "in2"])).toEqual([]);
   });
 });
 

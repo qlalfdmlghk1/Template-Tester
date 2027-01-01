@@ -19,7 +19,7 @@ export interface TopicScore {
 
 /** 이보다 적은 유형만 풀었으면 도형이 되지 않아 점만 찍는다 */
 export const MIN_SHAPE_TOPICS = 3;
-const PICK_COUNT = 2;
+const PICK_COUNT = 3;
 
 /** 맞힌 비율(%). 한 문제도 안 풀었으면 null */
 export const getRate = ({ correct, solved }: TopicCount): number | null => (solved > 0 ? Math.round((correct / solved) * 100) : null);
@@ -48,26 +48,22 @@ export function getItemSkills(state: JsTest, ids: string[]): { id: string; topic
   });
 }
 
-export interface TopicPick {
+export interface WeakTopic {
   topic: number;
   name: string;
-  rate: number;
+  /** 시험이나 훈련에서 맞힌 수 */
+  done: number;
+  total: number;
 }
 
-/** 강점과 약점. 재시험을 푼 유형은 재시험, 아니면 진단으로 고른다. 다 맞힌 유형은 약점이 아니다 */
-export function pickTopics(scores: TopicScore[]): { strong: TopicPick[]; weak: TopicPick[] } {
-  const rated = scores
-    .map(({ topic, name, test, retest }) => ({ topic, name, count: retest.solved > 0 ? retest : test }))
-    .filter(({ count }) => count.solved > 0)
-    .map(({ topic, name, count }) => ({ topic, name, rate: getRate(count)!, solved: count.solved, missed: count.solved - count.correct }));
-  const toPick = ({ topic, name, rate }: TopicPick): TopicPick => ({ topic, name, rate });
-  const weak = rated
-    .filter(({ missed }) => missed > 0)
-    .sort((a, b) => a.rate - b.rate || b.missed - a.missed)
+/** 먼저 보완할 유형. 훈련에서 맞힌 것도 쳐서, 보완하고 나면 다음으로 약한 유형이 올라온다 */
+export function pickWeakTopics(state: JsTest, ids: string[]): WeakTopic[] {
+  const skills = getItemSkills(state, ids).filter(({ skill }) => skill !== "unsolved");
+  return JS_TOPICS.map((name, topic) => {
+    const items = skills.filter((item) => item.topic === topic);
+    return { topic, name, done: items.filter(({ skill }) => skill !== "wrong").length, total: items.length };
+  })
+    .filter(({ done, total }) => done < total)
+    .sort((a, b) => a.done / a.total - b.done / b.total || b.total - b.done - (a.total - a.done))
     .slice(0, PICK_COUNT);
-  const strong = rated
-    .filter(({ topic, rate }) => rate > 0 && !weak.some((each) => each.topic === topic))
-    .sort((a, b) => b.rate - a.rate || b.solved - a.solved)
-    .slice(0, PICK_COUNT);
-  return { strong: strong.map(toPick), weak: weak.map(toPick) };
 }
