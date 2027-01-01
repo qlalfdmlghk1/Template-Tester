@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { cn } from "@/shared/lib/cn";
-import { navMenu, isNavMenuGroup, isEntryActive, isPathActive, getEntryItems } from "./model/navMenu";
+import { navMenu, isNavMenuGroup, isEntryActive, isItemActive, getEntryItems, getItemPath } from "./model/navMenu";
 
 const TRIGGER_CLASS =
   "flex items-center gap-1 px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 border-none bg-transparent text-xs sm:text-sm lg:text-base font-medium cursor-pointer rounded-md transition-colors duration-200 whitespace-nowrap hover:text-primary";
@@ -192,26 +192,26 @@ export default function NavMenu() {
         >
           <div className="flex gap-1 sm:gap-2 py-3" style={{ paddingLeft: columnLayout?.left }}>
             {navMenu.map((entry, index) => (
-              // 트리거 너비는 컬럼의 하한일 뿐이다. width 로 고정하면 트리거 라벨이 짧은 그룹
-              // 의 컬럼이 항목 라벨보다 좁아져 글자가 줄바꿈된다.
+              // 컬럼을 트리거 너비로 고정해야 뒤쪽 컬럼이 밀리지 않는다.
+              // 라벨이 더 긴 항목은 줄을 바꾸지 않고 컬럼 밖으로 조금 넘긴다.
               <div
                 key={entry.id}
-                className="flex flex-col gap-0.5"
-                style={{ minWidth: columnLayout?.widths[index] }}
+                className="flex flex-col items-start shrink-0 gap-0.5"
+                style={{ width: columnLayout?.widths[index] }}
               >
                 {getEntryItems(entry).map((item) => {
-                  const isItemActive = isPathActive(location.pathname, item.path, item.exact);
+                  const isCurrent = isItemActive(location, item);
 
                   return (
                     <button
-                      key={item.path}
+                      key={getItemPath(item)}
                       type="button"
                       role="menuitem"
-                      onClick={(event) => handleNavigate(item.path, event)}
+                      onClick={(event) => handleNavigate(getItemPath(item), event)}
                       className={cn(
-                        "w-full px-2 sm:px-3 md:px-4 py-2 text-left text-xs sm:text-sm rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
+                        "min-w-full px-2 sm:px-3 lg:px-4 py-2 text-left text-xs sm:text-sm rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
                         // 준비 중인 메뉴는 별도 라벨 없이 색만 연하게 두어 구분한다
-                        isItemActive ? "bg-brand-soft text-brand-ink font-medium" : item.comingSoon ? "text-gray-400" : "text-text",
+                        isCurrent ? "bg-brand-soft text-brand-ink font-medium" : item.comingSoon ? "text-gray-400" : "text-text",
                       )}
                     >
                       {item.label}

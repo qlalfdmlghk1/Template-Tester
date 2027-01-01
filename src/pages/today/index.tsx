@@ -9,6 +9,7 @@ import { useToast } from "@/shared/ui/molecules/AppToast";
 import { WEEKDAY_LABELS, addDaysToDateKey, getStudyDateKey, getTodayKey, getWeek, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { cn } from "@/shared/lib/cn";
 import { useNow } from "@/shared/lib/useNow";
+import { useTabParam } from "@/shared/lib/useTabParam";
 import { useSolveLogs } from "@/entities/solve-log/model/useSolveLogs";
 import type { Goal } from "@/entities/goal/model/goal.type";
 import { useGoal } from "@/entities/goal/model/useGoal";
@@ -100,6 +101,8 @@ const NO_SOLVES: ReadonlySet<string> = new Set();
 /** 나중에를 누른 주. 앱을 다시 열기 전까지는 다른 화면에 다녀와도 묻지 않는다 */
 let snoozedWeek: string | null = null;
 
+const TABS = ["today", "week", "goal", "record"] as const;
+
 export default function Today() {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -108,7 +111,7 @@ export default function Today() {
   const calendarKey = getTodayKey(new Date(now));
   // null이면 오늘을 본다 — 켜 둔 채 날이 바뀌어도 따라간다
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<"today" | "week" | "goal" | "record">("today");
+  const [tab, setTab] = useTabParam(TABS, "today");
   const [editingWeek, setEditingWeek] = useState<string[] | null>(null);
   const [snoozed, setSnoozed] = useState(snoozedWeek);
   const [planDate, setPlanDate] = useState<string | null>(null);

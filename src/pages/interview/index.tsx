@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
+import { useTabParam } from "@/shared/lib/useTabParam";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import { useToast } from "@/shared/ui/molecules/AppToast";
@@ -27,6 +28,8 @@ import { RepoStatus } from "@/features/interview/ui/RepoStatus";
 import { TargetSelect } from "@/features/interview/ui/TargetSelect";
 import { WeekPanel } from "@/features/interview/ui/WeekPanel";
 
+const TABS = ["week", "practice", "answers"] as const;
+
 export default function InterviewPractice() {
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
@@ -40,7 +43,7 @@ export default function InterviewPractice() {
   // 평일에는 눈으로 보며 다듬고, 주말에는 소리 내어 연습한다
   // 이동할 때 볼 질문으로 들어오면 요일과 상관없이 읽는 화면을 연다
   const readId = searchParams.get("read");
-  const [tab, setTab] = useState<"week" | "practice" | "answers">(readId === null && (isWeekend || searchParams.has("q")) ? "practice" : "week");
+  const [tab, setTab] = useTabParam(TABS, readId === null && (isWeekend || searchParams.has("q")) ? "practice" : "week");
   const [currentId, setCurrentId] = useState<string | null>(searchParams.get("q"));
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [isRepoOpen, setIsRepoOpen] = useState(false);

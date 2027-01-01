@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn";
 import { AppIconButton } from "@/shared/ui/atoms/AppIconButton";
 import { AppDrawer } from "@/shared/ui/molecules/AppDrawer";
 import { InstallAppButton } from "@/features/install-app/ui/InstallAppButton";
-import { navMenu, isNavMenuGroup, isPathActive, getEntryItems } from "./model/navMenu";
+import { navMenu, isNavMenuGroup, isPathActive } from "./model/navMenu";
 
 const menuIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
@@ -43,7 +43,8 @@ export default function MobileNavMenu() {
           {navMenu.map((entry) => (
             <section key={entry.id} aria-label={entry.label}>
               {isNavMenuGroup(entry) && <p className="px-3 pb-1 text-xs font-medium text-textSecondary">{entry.label}</p>}
-              {getEntryItems(entry).map((item) => {
+              {/* 화면 안의 탭은 들어가면 바로 보여서, 좁은 메뉴에는 늘어놓지 않는다 */}
+              {(isNavMenuGroup(entry) ? entry.items : [entry]).map((item) => {
                 const isActive = isPathActive(pathname, item.path, item.exact);
 
                 return (

@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
+import { useTabParam } from "@/shared/lib/useTabParam";
 import AppConfirmDialog from "@/shared/ui/molecules/AppConfirmDialog/AppConfirmDialog";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
@@ -30,13 +31,13 @@ const STATUS_OPTIONS = [
   { value: "learned", label: "익힘" },
 ];
 
+const TABS = ["review", "notes", "records"] as const;
+
 export default function CsNotes() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { notes, records, isLoading, hasError, reload, importExam, removeNote } = useExamNotes();
-  const [searchParams] = useSearchParams();
-  // Daily의 기록에서 점수를 누르면 통계를 바로 연다
-  const [tab, setTab] = useState<"review" | "notes" | "records">(searchParams.get("tab") === "records" ? "records" : "review");
+  const [tab, setTab] = useTabParam(TABS, "review");
   const { days } = useStudyDays();
   const weeklyReviews = useMemo(() => getWeeklyReviews(days, getStudyDateKey(new Date())), [days]);
   const [status, setStatus] = useState("active");
