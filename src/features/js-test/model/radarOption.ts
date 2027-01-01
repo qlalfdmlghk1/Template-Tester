@@ -33,11 +33,12 @@ export function getShape(scores: TopicScore[], pick: (score: TopicScore) => Topi
 /** 좁은 화면에서도 겹치지 않게 긴 이름은 마지막 가운뎃점에서 줄을 바꾼다 */
 const wrapName = (name: string) => (name.split("·").length > 2 ? name.replace(/·([^·]*)$/, "·\n$1") : name);
 
-/** 이름 아래에 맞힌 수/푼 수. 회색은 진단, 주황은 재시험. 양옆에 오는 이름은 자리가 좁아 두 줄로 적는다 */
-export function getAxisName({ name, test, retest }: TopicScore, isSide = false): string {
-  const counts = [test.solved > 0 && `{test|${test.correct}/${test.solved}}`, retest.solved > 0 && `{retest|${retest.correct}/${retest.solved}}`].filter(Boolean);
+/** 이름 아래에 맞힌 수/푼 수. 진단 때와 달라졌으면 회색으로 앞에 적는다. 양옆에 오는 이름은 자리가 좁아 두 줄로 적는다 */
+export function getAxisName({ name, test, now }: TopicScore, isSide = false): string {
+  const hasChanged = test.correct !== now.correct;
+  const counts = [hasChanged && `{test|${test.correct}/${test.solved} →}`, now.solved > 0 && `{now|${now.correct}/${now.solved}}`].filter(Boolean);
   const lines = wrapName(name).split("\n").map((line) => `{name|${line}}`);
-  return [...lines, counts.length > 0 ? counts.join(isSide ? "\n" : "{test|  }") : "{test|아직 안 풂}"].join("\n");
+  return [...lines, counts.length > 0 ? counts.join(isSide ? "\n" : " ") : "{test|아직 안 풂}"].join("\n");
 }
 
 /** 팔각형 눈금 위에 점과 선을 겹친다. 레이더 시리즈는 빈 값을 0으로 그려서, 같은 자리의 극좌표에 그린다 */
@@ -67,17 +68,18 @@ export function getRadarOption(theme: ChartTheme, scores: TopicScore[]): ECharts
     radar: {
       ...place,
       shape: "polygon",
-      splitNumber: 4,
+      splitNumber: 5,
       axisNameGap: 10,
       indicator: indicators.map((score) => ({ name: getAxisName(score, score.topic % 4 === 2), min: 0, max: 100 })),
-      axisName: { rich: { name: { ...text, color: theme.text, fontWeight: 600 }, test: { ...text, color: theme.textMuted }, retest: { ...text, color: theme.primary, fontWeight: 700 } } },
+      axisName: { rich: { name: { ...text, color: theme.text, fontWeight: 600 }, test: { ...text, color: theme.textMuted }, now: { ...text, color: theme.primary, fontWeight: 700 } } },
       axisLine: { lineStyle: { color: theme.line } },
-      splitLine: { lineStyle: { color: theme.line } },
+      // 안쪽부터 20%씩이고, 목표인 80% 줄만 진하게 둔다
+      splitLine: { lineStyle: { color: [theme.line, theme.line, theme.line, theme.line, theme.textMuted, theme.line] } },
       splitArea: { show: false },
     },
     polar: place,
     angleAxis: { type: "value", min: 0, max: 360, startAngle: 90, show: false },
     radiusAxis: { type: "value", min: 0, max: 100, show: false },
-    series: [draw(({ test }) => test, theme.textMuted, { width: 2, type: "dashed" }, 5), draw(({ retest }) => retest, theme.primary, { width: 3, type: "solid" }, 7)],
+    series: [draw(({ test }) => test, theme.textMuted, { width: 2, type: "dashed" }, 5), draw(({ now }) => now, theme.primary, { width: 3, type: "solid" }, 7)],
   };
 }

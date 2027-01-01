@@ -1,9 +1,11 @@
 import { addDaysToDateKey } from "@/shared/lib/date";
 import { SHAPE_COUNT } from "./drillKit";
 import { JS_TOPICS, getTopicOf } from "./topics";
-import type { JsFocus, JsResult, JsRun, JsTest, JsVariant } from "./js-test.type";
+import type { JsFocus, JsResult, JsRun, JsStat, JsTest, JsVariant } from "./js-test.type";
 
 export const WARMUP_COUNT = 5;
+/** 잊을 때가 된 문법을 한 번에 다시 보는 수 */
+export const REVIEW_COUNT = 10;
 const MAX_HISTORY = 50;
 /** 이어서 맞힐수록 뜸하게 나온다 (일) */
 const INTERVALS = [1, 3, 7, 14, 30];
@@ -116,7 +118,7 @@ export function getStudySteps(state: JsTest | null): JsStudyStep[] {
 
 export const getTopicNames = (ids: string[]) => [...new Set(ids.map(getTopicOf))].map((topic) => JS_TOPICS[topic]);
 
-export type JsRunKind = "test" | "retest" | "warmup";
+export type JsRunKind = "test" | "retest" | "warmup" | "review";
 
 /** 제출한 답과 채점 결과를 적는다. 한 번 낸 답은 바꾸지 않는다 */
 export function submitJsAnswer(state: JsTest, kind: JsRunKind, id: string, answer: string, result: JsResult, dateKey: string): JsTest {
@@ -169,7 +171,7 @@ export function finishJsRun(state: JsTest, kind: JsRunKind, dateKey: string): Js
   const run = state[kind];
   if (!run || run.isFinished || getAnsweredCount(run) < run.ids.length) return state;
   const next: JsTest = { ...state, [kind]: { ...run, isFinished: true } };
-  if (kind === "warmup") return next;
+  if (kind === "warmup" || kind === "review") return next;
   const history = [...state.history, { dateKey, kind, correct: getCorrectCount(run), total: run.ids.length }].slice(-MAX_HISTORY);
   const log = [...(state.log ?? []), { dateKey, stage: kind, detail: `${run.ids.length}문제` }];
   if (kind === "retest") return { ...next, history, log, isCompleted: true };
@@ -207,11 +209,37 @@ export function startRetest(state: JsTest): JsTest {
   return { ...state, retested: getRetested(state), retest: createRun(ids, Object.fromEntries(ids.map((id) => [id, createVariant(getLast(id))]))) };
 }
 
+/** 다시 볼 날. 훈련한 것은 다음 날 확인하고, 이어서 맞힐수록 멀어진다 */
+const getDueOn = ({ streak, seenOn, isChecking }: Pick<JsStat, "streak" | "seenOn" | "isChecking">) =>
+  addDaysToDateKey(seenOn, isChecking ? 1 : INTERVALS[Math.min(streak, INTERVALS.length - 1)]);
+
+/** 마지막으로 풀었을 때 맞혔는지. 시험, 훈련, 몸풀기를 모두 본다. 맞혔어도 헷갈렸으면 아직 아는 게 아니다 */
+export function isKnown(state: JsTest, id: string): boolean {
+  const stat = state.stats[id];
+  if (stat && stat.streak > 0) return true;
+  if (!state.test.results[id] || (stat?.misses ?? 0) > 0 || state.flags.includes(id)) return false;
+  return getRetested(state)[id] ?? state.test.results[id].isCorrect;
+}
+
+/** 아는 것 가운데 다시 볼 때가 된 문법. 오래 안 본 것부터 */
+export function getFadingIds(state: JsTest, ids: string[], dateKey: string): string[] {
+  return ids
+    .filter((id) => state.stats[id] && isKnown(state, id) && getDueOn(state.stats[id]) <= dateKey)
+    .sort((a, b) => getDueOn(state.stats[a]).localeCompare(getDueOn(state.stats[b])));
+}
+
+/** 잊을 때가 된 문법만 새 문제로 다시 본다 */
+export function startReview(state: JsTest, ids: string[]): JsTest {
+  const picked = ids.slice(0, REVIEW_COUNT);
+  return picked.length > 0 ? { ...state, review: createRun(picked, Object.fromEntries(picked.map((id) => [id, createVariant(state.stats[id]?.variant)]))) } : state;
+}
+
 /** 오늘 몸풀기로 풀 문제. 볼 때가 된 것 중 자주 틀린 것부터, 모자라면 오래된 것으로 채운다 */
 export function pickWarmupIds({ stats }: Pick<JsTest, "stats">, ids: string[], dateKey: string): string[] {
   const ranked = ids.map((id) => {
-    const { streak, seenOn, isChecking = false } = stats[id] ?? { streak: 0, seenOn: "2000-01-01" };
-    const dueOn = addDaysToDateKey(seenOn, isChecking ? 1 : INTERVALS[Math.min(streak, INTERVALS.length - 1)]);
+    const stat = stats[id] ?? { streak: 0, seenOn: "2000-01-01" };
+    const { streak, seenOn, isChecking = false } = stat;
+    const dueOn = getDueOn(stat);
     return { id, isDue: dueOn <= dateKey, streak, seenOn, isChecking };
   });
   return ranked
@@ -249,11 +277,10 @@ export function startFocus(state: JsTest, id: string): JsTest {
   return { ...state, focus: { id, phase: "copy", streak: 0, variant: createVariant(state.stats[id]?.variant) } };
 }
 
-/** 유형 하나를 훈련할 때 할 문법. 틀렸거나 헷갈렸는데 아직 다시 맞히지 못한 것부터 하고, 그런 것이 없으면 그 유형을 모두 복습한다 */
+/** 유형 하나를 훈련할 때 할 문법. 아직 모르는 것만 하고, 그런 것이 없으면 그 유형을 모두 복습한다 */
 export function getTopicFocusIds(state: JsTest, ids: string[], topic: number): { ids: string[]; isReview: boolean } {
   const all = ids.filter((id) => getTopicOf(id) === topic);
-  const weak = getWeakIds(state);
-  const left = all.filter((id) => (weak.includes(id) || state.hardIds?.includes(id)) && (state.stats[id]?.streak ?? 0) === 0);
+  const left = all.filter((id) => !isKnown(state, id));
   return left.length > 0 ? { ids: left, isReview: false } : { ids: all, isReview: true };
 }
 

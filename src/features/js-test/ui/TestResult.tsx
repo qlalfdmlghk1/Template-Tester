@@ -6,18 +6,20 @@ import { TopicSkill } from "./TopicSkill";
 
 interface TestResultProps {
   state: JsTest;
+  today: string;
   /** 진단을 마친 뒤에 더해져 아직 안 푼 문제 수 */
   unsolvedCount: number;
   onSolveAdded: () => void;
   onOpenNote: (topic: number) => void;
   /** 고른 유형의 문법만 이어서 집중 훈련한다 */
   onFocusTopic: (ids: string[]) => void;
+  onReview: (ids: string[]) => void;
   onStudy: () => void;
   onRestart: () => void;
 }
 
 /** 진단 점수와 유형별 실력, 지난 점수 */
-export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onFocusTopic, onStudy, onRestart }: TestResultProps) {
+export function TestResult({ state, today, unsolvedCount, onSolveAdded, onOpenNote, onFocusTopic, onReview, onStudy, onRestart }: TestResultProps) {
   const { test, history } = state;
   const weakCount = getWeakIds(state).length;
 
@@ -36,7 +38,7 @@ export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onF
       )}
 
       <div className="mt-7">
-        <TopicSkill state={state} onOpenNote={onOpenNote} onFocusTopic={onFocusTopic} />
+        <TopicSkill state={state} onOpenNote={onOpenNote} onFocusTopic={onFocusTopic} today={today} onReview={onReview} />
       </div>
 
       <div className="flex flex-wrap gap-2 mt-5">

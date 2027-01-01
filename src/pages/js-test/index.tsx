@@ -30,6 +30,7 @@ import {
   passNote,
   startFocus,
   startRetest,
+  startReview,
   startTopicFocus,
   submitJsAnswer,
   toggleHard,
@@ -94,13 +95,20 @@ export default function JsTest() {
 
   const focusOn = (id: string) => {
     setFinishedTopic(null);
-    save((prev) => startFocus(prev, id));
+    save((prev) => ({ ...startFocus(prev, id), review: null }));
     setTab("warmup");
   };
 
+  const review = (ids: string[]) => {
+    setFinishedTopic(null);
+    save((prev) => startReview(prev, ids));
+    setTab("warmup");
+  };
+  const closeReview = () => save((prev) => ({ ...prev, review: null }));
+
   const focusOnTopic = (ids: string[]) => {
     setFinishedTopic(null);
-    save((prev) => startTopicFocus(prev, ids));
+    save((prev) => ({ ...startTopicFocus(prev, ids), review: null }));
     setTab("warmup");
   };
 
@@ -121,7 +129,7 @@ export default function JsTest() {
       onFinish={() => {
         save((prev) => finishJsRun(prev, kind, today()));
         // 다음 차례로 넘어가지 않고 방금 본 시험의 결과를 보여준다
-        setTab(kind);
+        setTab(kind === "review" ? "warmup" : kind);
       }}
     />
   );
@@ -171,7 +179,7 @@ export default function JsTest() {
         />
       );
     }
-    return <TestResult state={state} unsolvedCount={unsolvedIds.length} onSolveAdded={() => setAddingIds(unsolvedIds)} onOpenNote={(topic) => setTab("note", topic)} onFocusTopic={focusOnTopic} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
+    return <TestResult state={state} today={today()} unsolvedCount={unsolvedIds.length} onSolveAdded={() => setAddingIds(unsolvedIds)} onOpenNote={(topic) => setTab("note", topic)} onFocusTopic={focusOnTopic} onReview={review} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
   };
 
   const renderNote = () => {
@@ -204,6 +212,34 @@ export default function JsTest() {
   };
 
   const renderTraining = () => {
+    if (state?.review && !state.review.isFinished) {
+      return (
+        <>
+          {renderRunner("review", "잊기 전에 다시 보기", state.review)}
+          <div className="flex justify-center mt-4">
+            <AppButton variant="ghost" color="gray" onClick={closeReview}>
+              그만하기
+            </AppButton>
+          </div>
+        </>
+      );
+    }
+    if (state?.review) {
+      const correct = getCorrectCount(state.review);
+      const missed = state.review.ids.length - correct;
+      return (
+        <Notice title={missed === 0 ? "하나도 안 잊었어요!" : correct === 0 ? `${missed}개를 잊었어요` : `${correct}개는 기억하고, ${missed}개는 잊었어요`} detail={missed === 0 ? "다음에는 더 오래 있다가 물어볼게요." : "잊은 것은 블록이 비었어요. 그 유형을 훈련해서 다시 채워요."}>
+          <AppButton
+            onClick={() => {
+              closeReview();
+              setTab("test");
+            }}
+          >
+            유형별 실력 보기
+          </AppButton>
+        </Notice>
+      );
+    }
     const focusItem = state?.focus && getJsItem(state.focus.id);
     if (state?.focus && focusItem) {
       return (

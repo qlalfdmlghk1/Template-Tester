@@ -114,6 +114,8 @@ export interface JsTest {
   /** 이번 점검의 재시험까지 마쳤는지 */
   isCompleted: boolean;
   warmup: (JsRun & { dateKey: string }) | null;
+  /** 잊을 때가 된 문법을 다시 보는 중 */
+  review?: JsRun | null;
   focus?: JsFocus | null;
   /** 집중 훈련을 마친 날과 개수 */
   focusDone?: { dateKey: string; count: number };
