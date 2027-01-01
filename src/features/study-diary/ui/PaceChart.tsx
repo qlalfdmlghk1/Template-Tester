@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { AppChart, ChartCard } from "@/shared/ui/molecules/AppChart";
+import { AppChart } from "@/shared/ui/molecules/AppChart";
 import type { ChartTheme } from "@/shared/ui/molecules/AppChart";
 import { parseDateKey } from "@/shared/lib/date";
 import { CODING_END } from "../model/codingPlan";
@@ -66,7 +66,7 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
   const [actual, forecast] = [last("actual"), last("forecast")];
 
   return (
-    <ChartCard title="코드트리 진도" description="실제 선이 계획 선보다 위에 있으면 앞서 있는 거예요">
+    <div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2 list-none text-sm text-textSecondary">
         {SERIES.map(({ key, label, swatch }) => (
           <li key={key} className="flex items-center gap-1.5">
@@ -85,6 +85,6 @@ export function PaceChart({ points }: { points: PacePoint[] }) {
           ["계획만큼 하면", forecast ? `${formatDay(forecast.dateKey)}까지 ${forecast.forecast}문제` : "다 했어요"],
         ]}
       />
-    </ChartCard>
+    </div>
   );
 }

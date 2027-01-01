@@ -78,7 +78,6 @@ import { DayPlanCard } from "@/features/study-diary/ui/DayPlanCard";
 import { MemoField } from "@/features/study-diary/ui/MemoField";
 import { GoalPlan } from "@/features/study-diary/ui/GoalPlan";
 import { PaceCard } from "@/features/study-diary/ui/PaceCard";
-import { PaceChart } from "@/features/study-diary/ui/PaceChart";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
 import { WeekCheck } from "@/features/study-diary/ui/WeekCheck";
@@ -305,11 +304,8 @@ export default function Today() {
     }
   };
 
-  const showRecord = () => {
-    setTab("record");
-    window.scrollTo({ top: 0 });
-  };
-  const paceCard = <PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} onDetail={showRecord} />;
+  const pacePoints = getPacePoints({ todayKey, progressDates, byDate: forecast.byDate });
+  const paceCard = <PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} points={pacePoints} />;
 
   const weekCheck = checkWeek && (
     <WeekCheck
@@ -368,12 +364,7 @@ export default function Today() {
                 studied={studied}
                 companies={companies}
                 activityDates={activityDates}
-                pace={
-                  <div className="grid lg:grid-cols-2 items-start gap-3 sm:gap-4">
-                    <PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} />
-                    <PaceChart points={getPacePoints({ todayKey, progressDates, byDate: forecast.byDate })} />
-                  </div>
-                }
+                pace={<PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} points={pacePoints} isWide />}
               />
             )}
           </div>

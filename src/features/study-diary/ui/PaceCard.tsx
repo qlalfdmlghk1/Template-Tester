@@ -1,4 +1,5 @@
-import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
+import { useState } from "react";
+import { AppModal } from "@/shared/ui/molecules/AppModal";
 import { cn } from "@/shared/lib/cn";
 import { CODING_END } from "../model/codingPlan";
 import { formatDay } from "../model/pace";
@@ -7,15 +8,18 @@ import type { Outlook } from "../model/outlook";
 import { DailyGains } from "./DailyGains";
 import { PaceOutlook } from "./PaceOutlook";
 import { GoalJourney } from "./GoalJourney";
-import type { Pace, PaceStatus } from "../model/pace";
+import { PaceChart } from "./PaceChart";
+import type { Pace, PacePoint, PaceStatus } from "../model/pace";
 
 interface PaceCardProps {
   pace: Pace;
   outlook: Outlook | null;
   progress: DailyProgress;
   todayKey: string;
-  /** 날마다 푼 문제를 그린 그래프로 간다 */
-  onDetail?: () => void;
+  /** 코드트리를 눌렀을 때 그래프로 그릴 날짜별 문제 수 */
+  points: PacePoint[];
+  /** 넓은 자리에서는 목표와 기록을 나란히 둔다 */
+  isWide?: boolean;
 }
 
 const BADGES: Record<PaceStatus, { label: string; className: string }> = {
@@ -26,8 +30,9 @@ const BADGES: Record<PaceStatus, { label: string; className: string }> = {
 };
 
 /** 1차 목표까지 얼마나 왔는지 보여주고, 이대로 가면 언제 끝나는지 알려준다 */
-export function PaceCard({ pace, outlook, progress, todayKey, onDetail }: PaceCardProps) {
+export function PaceCard({ pace, outlook, progress, todayKey, points, isWide = false }: PaceCardProps) {
   const { status, title, finishOn, lateDays, attendance } = pace;
+  const [isChartOpen, setIsChartOpen] = useState(false);
   const badge = BADGES[status];
   const lateText = lateDays > 0 ? `${lateDays}일 늦게 끝나요` : lateDays < 0 ? `${-lateDays}일 일찍 끝나요` : "딱 맞게 끝나요";
 
@@ -38,32 +43,29 @@ export function PaceCard({ pace, outlook, progress, todayKey, onDetail }: PaceCa
         <span className={cn("shrink-0 px-2.5 py-1 text-sm font-semibold rounded-sm", badge.className)}>{badge.label}</span>
       </div>
 
-      <div className="mt-5">
-        <GoalJourney progress={progress} todayKey={todayKey} />
+      <div className={cn("grid items-start gap-6 mt-5", isWide && "lg:grid-cols-2 lg:gap-10")}>
+        <GoalJourney progress={progress} todayKey={todayKey} onCodingDetail={() => setIsChartOpen(true)} />
+        <div className="min-w-0">
+          <DailyGains progress={progress} todayKey={todayKey} />
+          {outlook && <PaceOutlook outlook={outlook} className="mt-5 pt-5 border-t border-border" />}
+
+          <dl className="mt-4 divide-y divide-border border-t border-border text-base text-text">
+            <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
+              <dt>목표 {formatDay(CODING_END)}</dt>
+              <dd className="font-semibold">{finishOn ? lateText : "다 끝났어요"}</dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
+              <dt>최근 2주</dt>
+              <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `하기로 한 ${attendance.planned}일 중 ${attendance.done}일 했어요` : "오늘부터 세요"}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
-      <div className="mt-6">
-        <DailyGains progress={progress} todayKey={todayKey} />
-      </div>
-
-      {outlook && <PaceOutlook outlook={outlook} className="mt-5 pt-5 border-t border-border" />}
-
-      <dl className="mt-4 divide-y divide-border border-t border-border text-base text-text">
-        <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-          <dt>목표 {formatDay(CODING_END)}</dt>
-          <dd className="font-semibold">{finishOn ? lateText : "다 끝났어요"}</dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
-          <dt>최근 2주</dt>
-          <dd className="font-semibold tabular-nums">{attendance.planned > 0 ? `하기로 한 ${attendance.planned}일 중 ${attendance.done}일 했어요` : "오늘부터 세요"}</dd>
-        </div>
-      </dl>
-
-      {onDetail && (
-        <button type="button" onClick={onDetail} className="flex items-center gap-1 min-h-[44px] -mb-2 text-base font-semibold text-primary">
-          그래프로 보기
-          <AppIcon name="chevron-right" size={16} />
-        </button>
+      {isChartOpen && (
+        <AppModal title="코드트리 진도" description="실제 선이 계획 선보다 위에 있으면 앞서 있는 거예요" onClose={() => setIsChartOpen(false)}>
+          <PaceChart points={points} />
+        </AppModal>
       )}
     </section>
   );

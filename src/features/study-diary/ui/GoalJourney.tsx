@@ -1,3 +1,4 @@
+import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { CODING_END } from "../model/codingPlan";
 import { formatPercent } from "../model/dailyProgress";
@@ -11,10 +12,12 @@ interface Station {
   total: number;
   unit: string;
   color: string;
+  /** 넘기면 이름을 눌러 자세히 볼 수 있다 */
+  onDetail?: () => void;
 }
 
 /** 할 것 하나가 블록 하나. 한 만큼 채워지고, 지금 할 블록에는 테두리를 두른다 */
-function StationBlocks({ station: { label, done, total, unit, color }, order, isCurrent }: { station: Station; order: number; isCurrent: boolean }) {
+function StationBlocks({ station: { label, done, total, unit, color, onDetail }, order, isCurrent }: { station: Station; order: number; isCurrent: boolean }) {
   const current = Math.floor(done + 1e-6);
   const isDone = current >= total;
   return (
@@ -23,7 +26,17 @@ function StationBlocks({ station: { label, done, total, unit, color }, order, is
         <span aria-hidden="true" className={cn("flex items-center justify-center shrink-0 w-6 h-6 rounded-full text-sm font-bold", isCurrent || isDone ? "bg-hero text-hero-ink" : "bg-gray-100 text-textSecondary")}>
           {isDone ? "✓" : order}
         </span>
-        <span className="font-semibold text-text">{label}</span>
+        {onDetail ? (
+          <button type="button" aria-haspopup="dialog" onClick={onDetail} className="group flex items-center gap-2 min-h-[32px]">
+            <span className="font-semibold text-text">{label}</span>
+            <span className="flex items-center gap-0.5 text-sm font-semibold text-primary group-hover:underline underline-offset-4">
+              진도 보기
+              <AppIcon name="chevron-right" size={14} />
+            </span>
+          </button>
+        ) : (
+          <span className="font-semibold text-text">{label}</span>
+        )}
         {isCurrent && <span className="px-2 py-0.5 text-sm font-semibold rounded-sm bg-brand-soft text-brand-ink">지금 여기</span>}
         <span className="ml-auto text-textSecondary tabular-nums">
           <span className="font-bold text-text">{current}</span> / {total}
@@ -42,12 +55,12 @@ function StationBlocks({ station: { label, done, total, unit, color }, order, is
 }
 
 /** 1차 목표까지 무엇이 얼마나 있고, 지금 어디쯤인지 */
-export function GoalJourney({ progress, todayKey }: { progress: DailyProgress; todayKey: string }) {
+export function GoalJourney({ progress, todayKey, onCodingDetail }: { progress: DailyProgress; todayKey: string; onCodingDetail?: () => void }) {
   const { percent, js, coding } = progress;
   const daysLeft = getDaysBetween(todayKey, CODING_END);
   const stations: Station[] = [
     { label: "JS 문법", ...js, unit: "일치", color: "bg-yellow-400" },
-    { label: "코드트리", ...coding, unit: "문제", color: "bg-hero" },
+    { label: "코드트리", ...coding, unit: "문제", color: "bg-hero", onDetail: onCodingDetail },
   ];
   const currentIndex = stations.findIndex(({ done, total }) => done + 1e-6 < total);
 
