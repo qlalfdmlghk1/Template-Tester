@@ -5,7 +5,7 @@ import type { JsStudyStep } from "@/entities/js-test/model/jsTest";
 import type { StudyDay, StudyStep } from "@/entities/study-day/model/study-day.type";
 import { checkSteps, getDayActivity, getLeftCounts, getPracticeCount, getStepNeed } from "./activity";
 import { JS_PLAN } from "./pace";
-import { AICE_PATH, ANSWER_MINUTES, JS_PATH, JS_WARMUP_PATH, ORIGINAL_SCHEDULE, getTotalMinutes } from "./routine";
+import { ANSWER_MINUTES, JS_PATH, JS_WARMUP_PATH, ORIGINAL_SCHEDULE, getTotalMinutes } from "./routine";
 
 /** 이날부터 못 한 것을 밀린 학습으로 넘긴다. 그전 기록은 이 기준으로 적지 않았다 */
 const CARRY_START = "2027-01-01";
@@ -85,7 +85,7 @@ export function getCarriedSteps({ days, todayKey, answers, aice, getPlannedSteps
     const all = sessions.length > 0 ? sessions.flatMap(({ steps }) => steps) : getPlannedSteps(dateKey);
     const activity = getDayActivity({ dateKey, solvedUrls: new Set(), jsTest: null, answers, day, csDueCount: 0, aice });
     const saved = new Set(all.filter(({ from, isDone }) => from && isDone).map(getCarryKey));
-    const own = all.filter((step) => !step.from && isCarried(step)).map((step) => ({ ...step, from: dateKey, ...(step.label.startsWith("AICE") && { path: AICE_PATH }) }));
+    const own = all.filter((step) => !step.from && isCarried(step)).map((step) => ({ ...step, from: dateKey }));
     const waiting = [...open.filter((step) => !saved.has(getCarryKey(step))), ...own];
 
     // 연습한 답변은 이미 체크한 것을 빼고 오래된 것부터 친다

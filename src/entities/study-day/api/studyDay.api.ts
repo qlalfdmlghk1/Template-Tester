@@ -1,7 +1,7 @@
 import { collection, doc, getDocs, increment, query, setDoc, where } from "firebase/firestore";
 import { auth, db } from "@/shared/api/firebase";
 import { createStudyDay } from "../model/study-day.type";
-import type { DayAvailability, StudyDay, StudyDayPatch, StudySession } from "../model/study-day.type";
+import type { DayAvailability, StudyDay, StudyDayPatch, StudySession, StudyStep } from "../model/study-day.type";
 
 const STUDY_DAYS = "studyDays";
 
@@ -14,9 +14,12 @@ function requireUserId(): string {
 /** 처음에는 종류 대신 순서 번호(0 주말, 1~4 평일)로 저장했다 */
 const LEGACY_KINDS: StudySession["kind"][] = ["weekend", "retry", "retry", "explain", "new"];
 
+/** AICE 화면이 생기기 전에 저장한 순서에도 여는 곳을 잇는다 */
+const toStep = (step: StudyStep): StudyStep => (!step.path && step.label.startsWith("AICE") ? { ...step, path: "/aice" } : step);
+
 function toSession(raw: StudySession & { step?: number }): StudySession {
   const { step, ...session } = raw;
-  return { ...session, steps: session.steps ?? [], isFill: session.isFill ?? false, makeupFor: session.makeupFor ?? null, kind: session.kind ?? LEGACY_KINDS[step ?? 4] ?? "new" };
+  return { ...session, steps: (session.steps ?? []).map(toStep), isFill: session.isFill ?? false, makeupFor: session.makeupFor ?? null, kind: session.kind ?? LEGACY_KINDS[step ?? 4] ?? "new" };
 }
 
 /** 예전에 "늦게"로 고른 날은 가벼운 날로, "휴일"로 고른 날은 보통으로 하는 휴일로 본다 */
