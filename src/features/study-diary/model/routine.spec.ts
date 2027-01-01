@@ -186,7 +186,7 @@ describe("공부 순서", () => {
     for (const dateKey of [SAT, "2026-12-27", "2027-02-20", "2027-04-03", "2027-04-04"]) {
       expect(getTotalMinutes(getWeekendBlock(dateKey, source).steps)).toBe(120);
     }
-    expect(labels(SAT)).toBe("코테 2문제 풀기,AICE 모델링 연습하기");
+    expect(labels(SAT)).toBe("코테 2문제 풀기,AICE 코드 외우기");
     expect(labels("2027-02-20")).not.toContain("코테");
     expect(labels("2027-04-04")).not.toContain("AICE");
   });
@@ -444,7 +444,7 @@ describe("코드트리 계획", () => {
   });
   it("제출한 문제는 체크된 것으로 본다", () => {
     const { steps } = getTaskBlock("new", source);
-    expect(checkSteps(steps, { solvedUrls: getSolvedUrls(["되돌아오기 2"]), passedNoteDays: new Set<number>(), didJsRetest: false, didJsWarmup: false, practiced: 0, didReview: false, didCs: false }).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
+    expect(checkSteps(steps, { solvedUrls: getSolvedUrls(["되돌아오기 2"]), passedNoteDays: new Set<number>(), didJsRetest: false, didJsWarmup: false, practiced: 0, didReview: false, aiceCount: 0, didCs: false }).map(({ isDone }) => Boolean(isDone))).toEqual([false, false, true, false]);
   });
 });
 

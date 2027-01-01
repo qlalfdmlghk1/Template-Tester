@@ -5,7 +5,7 @@ import type { JsTest } from "@/entities/js-test/model/js-test.type";
 import { CODING_END, PLANNED_PROBLEMS } from "./codingPlan";
 import type { DailyProgress } from "./dailyProgress";
 import { JS_PLAN, PLAN_START, formatDay, getDaysBetween } from "./pace";
-import { AICE_EXAM, AICE_FOCUS_FROM, CODING_START, ORIGINAL_SCHEDULE } from "./routine";
+import { AICE_EXAM, CODING_START, ORIGINAL_SCHEDULE } from "./routine";
 import type { WeekProgressItem } from "./weekProgress";
 
 /** 장기 목표까지 거치는 단계 */
@@ -94,10 +94,12 @@ interface MidItemSource {
   jsTarget: number;
   coding: { done: number; total: number; target: number };
   answers: CoreAnswer[];
+  /** 외운 AICE 코드 수 */
+  aice: { done: number; total: number };
 }
 
 /** 지원을 시작하기 전까지 채울 것 */
-export function getMidItems({ todayKey, js, jsTarget, coding, answers }: MidItemSource): MidItem[] {
+export function getMidItems({ todayKey, js, jsTarget, coding, answers, aice }: MidItemSource): MidItem[] {
   const core = getCoreProgress(answers, todayKey);
   const getNote = ({ done, total, target, unit }: WeekProgressItem) => (done >= total ? "완료!" : done >= target ? "계획대로" : `${target - done}${unit} 더`);
   const withNote = (item: WeekProgressItem): MidItem => ({ ...item, note: getNote(item) });
@@ -108,7 +110,7 @@ export function getMidItems({ todayKey, js, jsTarget, coding, answers }: MidItem
     { ...withNote({ label: "코드트리", area: "coding", unit: "문제", ...coding }), ...(todayKey < CODING_START && coding.done === 0 && { note: `${formatDay(CODING_START)}부터` }) },
     ...(core ? [{ ...withNote(core), ...(core.done === 0 && core.target === 0 && { note: "주말부터" }) }] : []),
     ...(aiceDays >= 0
-      ? [{ label: "AICE 시험", area: "aice" as const, unit: "개" as const, done: 0, total: 1, target: 0, center: aiceDays === 0 ? "오늘" : `D-${aiceDays}`, note: todayKey < AICE_FOCUS_FROM ? `${formatDay(AICE_FOCUS_FROM)}부터` : "주말마다 준비" }]
+      ? [{ label: "AICE 시험", area: "aice" as const, unit: "개" as const, ...aice, target: 0, center: aiceDays === 0 ? "오늘" : `D-${aiceDays}`, note: `코드 ${aice.done}/${aice.total}` }]
       : []),
   ];
 }

@@ -8,14 +8,14 @@ import { JS_PATH, ORIGINAL_SCHEDULE } from "./routine";
 const [FRI, SAT, SUN] = ["2027-01-01", "2027-01-02", "2027-01-03"];
 const js: StudyStep = { label: "JS 문법 재시험: 42문제", minutes: 60, path: JS_PATH };
 const talk: StudyStep = { label: "면접 대비: 내 답변 2개 연습하기", minutes: 40, path: "/interview" };
-const aice: StudyStep = { label: "AICE 모델링 연습하기", minutes: 30, path: null };
+const aice: StudyStep = { label: "AICE 코드 외우기", minutes: 30, path: null };
 const done = (step: StudyStep): StudyStep => ({ ...step, isDone: true });
 const day = (dateKey: string, steps: StudyStep[], patch: Partial<StudyDay> = {}): [string, StudyDay] => {
   const session: StudySession = { id: dateKey, kind: "weekend", label: "", target: null, startedAt: 0, endsAt: 1, endedAt: 1, steps, isFill: false, makeupFor: null };
   return [dateKey, { ...createStudyDay(dateKey), sessions: steps.length > 0 ? [session] : [], ...patch }];
 };
 const carry = (days: [string, StudyDay][], practicedOn: string[] = [], todayKey = SAT, planned: StudyStep[] = []) =>
-  getCarriedSteps({ days: new Map(days), todayKey, answers: practicedOn.map((each) => ({ practicedOn: each })), getPlannedSteps: () => planned }).map(({ from, label }) => `${from} ${label}`);
+  getCarriedSteps({ days: new Map(days), todayKey, answers: practicedOn.map((each) => ({ practicedOn: each, reviewedOn: null })), aice: null, getPlannedSteps: () => planned }).map(({ from, label }) => `${from} ${label}`);
 
 describe("밀린 학습", () => {
   it("어제 못 한 것만 넘기고, 차례가 저절로 밀리는 JS 문법은 넘기지 않는다", () => {
@@ -59,7 +59,7 @@ describe("처음 계획과 견준 구분", () => {
     expect([FRI, SUN, "2027-01-04"].map((each) => formatFrom(each, SAT))).toEqual(["어제", "내일", "1월 4일 월요일"]);
   });
   it("밀린 연습과 오늘 연습을 함께 두면 두 개만 연습했을 때 하나만 체크한다", () => {
-    const activity = getDayActivity({ dateKey: SAT, solvedUrls: new Set(), jsTest: null, answers: [{ practicedOn: SAT, reviewedOn: null }, { practicedOn: SAT, reviewedOn: null }], day: undefined, csDueCount: 0 });
+    const activity = getDayActivity({ dateKey: SAT, solvedUrls: new Set(), jsTest: null, answers: [{ practicedOn: SAT, reviewedOn: null }, { practicedOn: SAT, reviewedOn: null }], day: undefined, csDueCount: 0, aice: null });
     expect(checkSteps([{ ...talk, from: FRI }, talk], activity).map(({ isDone }) => Boolean(isDone))).toEqual([true, false]);
   });
 });

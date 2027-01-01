@@ -18,6 +18,8 @@ const END_GRACE_MS = 10 * MINUTE_MS;
 /** 이날부터 시험까지 주말은 AICE만 한다 */
 export const AICE_FOCUS_FROM = "2027-02-20";
 export const AICE_EXAM = "2027-03-27";
+/** 시험 접수를 받는 첫날과 마지막 날 */
+export const AICE_REGISTER = ["2027-03-01", "2027-03-19"] as const;
 
 /** 이틀 배우고, 막힌 것을 다시 풀고, 이어서 배운다 */
 export const DEFAULT_PLAN: TaskKind[] = ["new", "new", "retry", "new"];
@@ -293,6 +295,8 @@ export interface TaskSource {
   jsStage?: JsStage;
   /** 그날 할 JS 문법 점검. 주말과 휴일에는 코테 자리에 넣는다 */
   jsStep?: JsStudyStep;
+  /** 그날 외울 AICE 코드. "머신러닝 모델 3개". 아직 모르는 날이면 null */
+  getAiceDetail?: (dateKey: string) => string | null;
   /** 두 번 이상 틀려 집중 훈련을 할 JS 문법이 있는지 */
   needsJsFocus?: boolean;
 }
@@ -490,6 +494,8 @@ export function refreshJsStep(session: StudySession, jsStep: JsStudyStep | undef
 }
 
 export const JS_PATH = "/js-test";
+export const AICE_PATH = "/aice";
+const AICE_GUIDE = ["열기를 눌러 외울 코드 보기", "가리고 안 보고 다시 쓰기", "실행해서 맞으면 다음 코드로"];
 export const JS_WARMUP_PATH = "/js-test?tab=warmup";
 export const getJsTitle = (stage: JsStudyStage) => JS_LABELS[stage].title;
 
@@ -571,14 +577,15 @@ export function getWeekendBlock(dateKey: string, source: TaskSource, codingMinut
     title,
     detail: null,
     target: null,
-    steps: steps.map(([label, minutes, path = null]) => ({ label, minutes, path })),
+    steps: steps.map(([label, minutes, path = null]) => ({ label, minutes, path, ...(path === AICE_PATH && { guide: AICE_GUIDE }) })),
   });
   if (isAicePeriod(dateKey)) {
-    return block("AICE 준비하기", [["모델링 코드 손에 익히기", 90], ["틀린 전처리 유형 다시 보기", 30]]);
+    return block("AICE 준비하기", [["AICE 코드 다시 쓰기", 90, AICE_PATH], ["틀린 전처리 유형 다시 보기", 30, AICE_PATH]]);
   }
 
   const hasAice = dateKey < AICE_EXAM;
-  const aice: [string, number][] = hasAice ? [["AICE 모델링 연습하기", 30]] : [];
+  const aiceDetail = source.getAiceDetail?.(dateKey);
+  const aice: [string, number, string][] = hasAice ? [[aiceDetail ? `AICE 코드 외우기: ${aiceDetail}` : "AICE 코드 외우기", 30, AICE_PATH]] : [];
   // 준비한 답변은 토요일과 일요일에 두 개씩 연습한다
   const hasAnswers = Boolean(source.answers?.length);
   const practice = hasAnswers ? getInterviewSteps(source, WEEKEND_ANSWERS, ANSWER_MINUTES) : [];

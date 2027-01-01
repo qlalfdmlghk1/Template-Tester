@@ -20,6 +20,10 @@ import { PLANNED_PROBLEMS, getCodingState, getSolvedUrls } from "@/features/stud
 import type { DayChoice } from "@/features/study-diary/ui/DayChoicePicker";
 import { CodingProgress } from "@/features/study-diary/ui/CodingProgress";
 import { getFocusIds, getJsStage, getStudySteps } from "@/entities/js-test/model/jsTest";
+import { AICE_IDS } from "@/entities/aice/model/items";
+import { EMPTY_AICE, getAiceDetail, getLearnedCount } from "@/entities/aice/model/aiceStudy";
+import { useAiceStudy } from "@/entities/aice/model/useAiceStudy";
+import { RegisterNotice } from "@/features/aice/ui/RegisterNotice";
 import { useJsTest } from "@/entities/js-test/model/useJsTest";
 import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
@@ -28,7 +32,7 @@ import { getWeakTopics, isDue } from "@/features/exam-note/model/schedule";
 import { useExamNotes } from "@/features/exam-note/model/useExamNotes";
 import { getPracticeQueue, getReviewProgress, getWeeklyAnswers } from "@/features/interview/model/practice";
 import { getDayActivity, getDoneTasks } from "@/features/study-diary/model/activity";
-import { PLAN_START, getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
+import { PLAN_START, getDaysBetween, getAttendance, getPace, getPacePoints, getPlannedStudy } from "@/features/study-diary/model/pace";
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
 import { getClimb, getCodingCount, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { applyOutlook, getOutlook } from "@/features/study-diary/model/outlook";
@@ -36,6 +40,7 @@ import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions, getReviewTarget } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
 import {
+  AICE_REGISTER,
   TASK_LABELS,
   canLighten,
   createPastSession,
@@ -130,12 +135,13 @@ export default function Today() {
   useAnswerRepo({ answers, isReady: !isAnswersLoading && !hasAnswersError, updateAnswer, applyChanges });
   const codetreeSolves = useCodetreeSolves();
   const jsTest = useJsTest();
+  const aice = useAiceStudy();
 
   const selected = picked ?? todayKey;
   const isToday = selected === todayKey;
   const { month, day } = parseDateKey(selected);
   const diary = daysByDate.get(selected);
-  const isReady = !isLogsLoading && !isExamLoading && !isDiaryLoading && !jsTest.isLoading && !hasError;
+  const isReady = !isLogsLoading && !isExamLoading && !isDiaryLoading && !jsTest.isLoading && !aice.isLoading && !hasError;
 
   const isStarted = (daysByDate.get(todayKey)?.sessions.length ?? 0) > 0;
   const solvedUrls = codetreeSolves ? getSolvedUrls(codetreeSolves.map(({ title }) => title)) : undefined;
@@ -195,6 +201,8 @@ export default function Today() {
     questions: getPracticeQuestions(companies),
     answers: getPracticeQueue(answers, todayKey, hasInterview),
     needsReview,
+    // 다음에 외울 것은 오늘 얼마나 하는지에 달려 있어 오늘만 적는다
+    getAiceDetail: (dateKey: string) => (dateKey === todayKey && !aice.hasError ? getAiceDetail(aice.state, dateKey) : null),
     topics: weakTopics.map((topic) => topic.name),
     days,
     monday: thisWeek[0],
@@ -242,7 +250,7 @@ export default function Today() {
     coding: { startOn: progressDates[0] ?? [...forecast.byDate.keys()][0], finishOn: forecast.finishOn, lastOn: progressDates.at(-1), lead: codingLead },
     attendance: getAttendance(daysByDate, filledDates, todayKey),
   }), outlook);
-  const activity = getDayActivity({ dateKey: todayKey, solvedUrls: solvedUrls ?? NO_SOLVES, jsTest: jsTest.state, answers, day: daysByDate.get(todayKey), csDueCount: dueCount });
+  const activity = getDayActivity({ dateKey: todayKey, solvedUrls: solvedUrls ?? NO_SOLVES, jsTest: jsTest.state, answers, day: daysByDate.get(todayKey), csDueCount: dueCount, aice: aice.state });
   const getUnstartedSteps = (dateKey: string) => {
     if (!isFreeDay(dateKey, daysByDate.get(dateKey))) return [];
     const source = { ...taskSource, jsStep: undefined, needsReview: false };
@@ -250,7 +258,7 @@ export default function Today() {
     const choice = getAvailability(dateKey, daysByDate);
     return choice === "ok" ? getWeekendBlock(dateKey, source).steps : choice === "plans" && home !== null ? getPlansBlock(dateKey, getMinutesAfterHome(home), "new", source, true).steps : [];
   };
-  const carrySource = { days: daysByDate, todayKey, answers, getPlannedSteps: getUnstartedSteps };
+  const carrySource = { days: daysByDate, todayKey, answers, aice: aice.state, getPlannedSteps: getUnstartedSteps };
   const carried = getCarriedSteps(carrySource);
   // 계획을 세운 주부터 이번 주까지만 견줄 것이 있다
   const canCompare = planWeek[6] >= PLAN_START && planWeek[0] <= thisWeek[0];
@@ -315,7 +323,7 @@ export default function Today() {
 
   const reviewTarget = getReviewTarget(getCommute(thisWeek), todayKey, interviewReview.total);
   const weekItems = getWeekProgress({ week: thisWeek, todayKey, jsTest: jsTest.state, progressDates, answers, review: { ...interviewReview, target: reviewTarget } });
-  const midItems = getMidItems({ todayKey, ...getJsCount(jsTest.state, todayKey), coding: getCodingCount(codingProgress, skippedUrls, todayKey), answers });
+  const midItems = getMidItems({ todayKey, ...getJsCount(jsTest.state, todayKey), coding: getCodingCount(codingProgress, skippedUrls, todayKey), answers, aice: { done: getLearnedCount(aice.state), total: AICE_IDS.length } });
 
   const handleGoalChange = async (patch: Partial<Goal>) => {
     try {
@@ -326,6 +334,8 @@ export default function Today() {
     }
   };
 
+  const isRegistering = todayKey >= AICE_REGISTER[0] && todayKey <= AICE_REGISTER[1];
+  const aiceDaysToRegister = isRegistering && !aice.isLoading && !aice.hasError && !aice.state?.isRegistered ? getDaysBetween(todayKey, AICE_REGISTER[1]) : null;
   const pacePoints = getPacePoints({ todayKey, progressDates, byDate: forecast.byDate });
   const paceCard = <PaceCard pace={pace} outlook={outlook} progress={dailyProgress} todayKey={todayKey} points={pacePoints} />;
 
@@ -365,6 +375,17 @@ export default function Today() {
           value={tab}
           onChange={setTab}
         />
+
+        {aiceDaysToRegister !== null && (
+          <RegisterNotice
+            daysLeft={aiceDaysToRegister}
+            onRegister={() =>
+              aice
+                .update((prev) => ({ ...(prev ?? EMPTY_AICE), isRegistered: true }))
+                .catch(() => showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error"))
+            }
+          />
+        )}
 
         {tab === "record" && (
           <div className="mt-4">

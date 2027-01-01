@@ -2,18 +2,20 @@ import { describe, expect, it } from "vitest";
 import { createStudyDay } from "@/entities/study-day/model/study-day.type";
 import type { StudyStep } from "@/entities/study-day/model/study-day.type";
 import { checkSteps, getDayActivity, getDoneTasks } from "./activity";
+import { EMPTY_AICE, writeCard } from "@/entities/aice/model/aiceStudy";
+import { AICE_IDS } from "@/entities/aice/model/items";
 import { JS_IDS } from "@/entities/js-test/model/items";
 import { createJsTest, getNoteDays, getStudySteps, passNote, submitJsAnswer, finishJsRun } from "@/entities/js-test/model/jsTest";
 import { createPastSession, getNextJsBlock } from "./routine";
 
 const DAY = "2027-01-02";
-const base = { dateKey: DAY, solvedUrls: new Set<string>(), jsTest: null, answers: [], day: undefined, csDueCount: 0 };
+const base = { dateKey: DAY, solvedUrls: new Set<string>(), jsTest: null, answers: [], day: undefined, csDueCount: 0, aice: null };
 const steps: StudyStep[] = [
   { label: "JS 문법 재시험: 47문제", minutes: 60, path: "/js-test" },
   { label: "면접 대비: 내 답변 2개 연습하기", minutes: 40, path: "/interview" },
   { label: "면접 답변 보고 다듬기", minutes: 10, path: "/interview" },
   { label: "CS 필기 공부하기", minutes: 60, path: "/theory/review" },
-  { label: "AICE 모델링 연습하기", minutes: 30, path: null },
+  { label: "AICE 코드 외우기", minutes: 30, path: null },
 ];
 const getChecked = (activity: ReturnType<typeof getDayActivity>) => checkSteps(steps, activity).map(({ isDone }) => Boolean(isDone));
 
@@ -37,6 +39,15 @@ describe("앱에 남은 기록으로 아는 공부", () => {
     expect(getDayActivity({ ...base, jsTest: first }).jsLog).toBeDefined();
     expect(checkSteps(block.steps, getDayActivity({ ...base, jsTest: first }))[0].isDone).toBeFalsy();
     expect(checkSteps(block.steps, getDayActivity({ ...base, jsTest: pass(first, 1) }))[0].isDone).toBe(true);
+  });
+  it("밀린 AICE와 오늘 AICE가 함께 있으면 쓴 코드 수를 나눠 센다", () => {
+    const write = (ids: string[]) => ids.reduce((state, id) => writeCard(state, id, DAY), EMPTY_AICE);
+    const both: StudyStep[] = [
+      { label: "AICE 모델링 연습하기", minutes: 30, path: "/aice", from: "2027-01-01" },
+      { label: "AICE 코드 외우기: 학습 데이터 나누기 3개", minutes: 30, path: "/aice" },
+    ];
+    const check = (count: number) => checkSteps(both, getDayActivity({ ...base, aice: write(AICE_IDS.slice(0, count)) })).map(({ isDone }) => Boolean(isDone));
+    expect([check(2), check(3), check(6)]).toEqual([[false, false], [true, false], [true, true]]);
   });
   it("CS 오답은 남은 것이 없을 때 체크한다", () => {
     const day = { csReviewed: 3 };

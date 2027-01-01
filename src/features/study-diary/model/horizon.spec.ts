@@ -28,7 +28,7 @@ describe("면접 핵심과 중기 진도", () => {
     expect(getCoreProgress([{ ...core(null), isPerCompany: true }], "2026-12-29")).toBeNull();
   });
   it("시험이 지나면 AICE 칸을 뺀다", () => {
-    const source = { js: null, jsTarget: 0, coding: { done: 0, total: 50, target: 0 }, answers: [] };
+    const source = { js: null, jsTarget: 0, coding: { done: 0, total: 50, target: 0 }, answers: [], aice: { done: 0, total: 38 } };
     expect(getMidItems({ ...source, todayKey: "2026-12-29" }).at(-1)).toMatchObject({ label: "AICE 시험", center: "D-88" });
     expect(getMidItems({ ...source, todayKey: "2027-03-28" }).map(({ label }) => label)).toEqual(["코드트리"]);
   });

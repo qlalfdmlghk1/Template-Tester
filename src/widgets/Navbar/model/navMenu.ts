@@ -66,6 +66,15 @@ export const navMenu: NavMenuEntry[] = [
     ],
   },
   {
+    id: "aice",
+    label: "AICE",
+    path: "/aice",
+    tabs: [
+      { label: "오늘의 코드", tab: "today", isFirstTab: true },
+      { label: "암기장", tab: "book" },
+    ],
+  },
+  {
     id: "interview",
     label: "면접",
     path: "/interview",

@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/cn";
 import { navMenu, isNavMenuGroup, isEntryActive, isItemActive, getEntryItems, getItemPath } from "./model/navMenu";
 
 const TRIGGER_CLASS =
-  "flex items-center gap-1 px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 border-none bg-transparent text-xs sm:text-sm lg:text-base font-medium cursor-pointer rounded-md transition-colors duration-200 whitespace-nowrap hover:text-primary";
+  "flex items-center gap-1 px-2 md:px-3 lg:px-4 py-1.5 sm:py-2 border-none bg-transparent text-xs sm:text-sm lg:text-base font-medium cursor-pointer rounded-md transition-colors duration-200 whitespace-nowrap hover:text-primary";
 
 /** 트리거와 컬럼이 어긋나지 않게 같은 간격을 쓴다 */
 const GAP_CLASS = "gap-1 lg:gap-4 min-[1180px]:gap-6";
@@ -213,7 +213,7 @@ export default function NavMenu() {
                       role="menuitem"
                       onClick={(event) => handleNavigate(getItemPath(item), event)}
                       className={cn(
-                        "min-w-full px-2 sm:px-3 lg:px-4 py-2 text-left text-sm lg:text-base rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
+                        "min-w-full px-2 md:px-3 lg:px-4 py-2 text-left text-sm lg:text-base rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
                         // 준비 중인 메뉴는 별도 라벨 없이 색만 연하게 두어 구분한다
                         isCurrent ? "bg-brand-soft text-brand-ink font-medium" : item.comingSoon ? "text-gray-400" : "text-text",
                       )}
