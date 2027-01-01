@@ -3,22 +3,19 @@ import { WEEKDAY_LABELS, getWeekday } from "@/shared/lib/date";
 import { formatPercent } from "../model/dailyProgress";
 import type { DailyProgress } from "../model/dailyProgress";
 
-/** 전체 진도와 이번 주에 날마다 늘어난 만큼. 연한 막대는 계획한 만큼이다 */
+/** 이번 주에 날마다 늘어난 만큼. 연한 막대는 계획한 만큼이다 */
 export function DailyGains({ progress, todayKey }: { progress: DailyProgress; todayKey: string }) {
-  const { percent, week } = progress;
+  const { week } = progress;
   const today = week.find(({ dateKey }) => dateKey === todayKey);
   const max = Math.max(...week.flatMap(({ gain, target }) => [gain, target]), 0.1);
   const getHeight = (value: number) => `${(value / max) * 100}%`;
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-3">
-        <p>
-          <span className="block text-sm text-textSecondary">전체 진도</span>
-          <span className="text-3xl font-bold leading-tight tracking-tight tabular-nums text-text">{formatPercent(percent)}%</span>
-        </p>
-        {today && today.gain > 0 && <p className="mb-1 px-3 py-1 text-base font-bold rounded-full bg-hero text-hero-ink tabular-nums">오늘 +{formatPercent(today.gain)}%</p>}
-        {today && today.gain === 0 && today.target > 0 && <p className="mb-1 text-sm text-textSecondary tabular-nums">오늘 것을 하면 +{formatPercent(today.target)}%</p>}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h3 className="text-base font-bold text-text">이번 주에 한 만큼</h3>
+        {today && today.gain > 0 && <p className="px-3 py-1 text-base font-bold rounded-full bg-hero text-hero-ink tabular-nums">오늘 +{formatPercent(today.gain)}%</p>}
+        {today && today.gain === 0 && today.target > 0 && <p className="text-sm text-textSecondary tabular-nums">오늘 것을 하면 +{formatPercent(today.target)}%</p>}
       </div>
 
       <ol aria-label="이번 주에 날마다 늘어난 진도" className="grid grid-cols-7 gap-1.5 mt-4 list-none">
@@ -44,6 +41,15 @@ export function DailyGains({ progress, todayKey }: { progress: DailyProgress; to
           );
         })}
       </ol>
+      <ul className="flex justify-center gap-4 mt-3 list-none text-sm text-textSecondary">
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-hero" />한 만큼
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm bg-gray-200" />
+          계획
+        </li>
+      </ul>
     </div>
   );
 }

@@ -37,6 +37,12 @@ describe("날마다 늘어난 진도", () => {
     const old: JsTest = { ...pass(tested, 12, "2026-12-30"), log: [], passedOn: undefined };
     expect(gains(get(old)).slice(0, 3)).toEqual([12, 12, 0]);
   });
+  it("JS는 며칠 치, 코드트리는 몇 문제인지도 센다", () => {
+    const progress = get(pass(tested, 24, "2026-12-29"), { solved: [{ url: "a", dateKey: "2026-12-30" }, { url: "계획에 없는 문제", dateKey: "2026-12-30" }] });
+    expect(progress.js.done).toBeCloseTo(3);
+    expect(progress.js.total).toBe(6);
+    expect(progress.coding).toEqual({ done: 1, total: 2 });
+  });
   it("재시험은 푼 만큼 늘고, 다 마친 뒤 새로 진단해도 줄지 않는다", () => {
     const ready = startRetest(pass(tested, 48, "2026-12-29"));
     expect(gains(get(submit(ready, "retest", 0, "2027-01-02", 24)))).toEqual([12, 48, 0, 0, 0, 6, 0]);

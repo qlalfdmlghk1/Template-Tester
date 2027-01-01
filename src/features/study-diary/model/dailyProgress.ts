@@ -7,6 +7,7 @@ import { ORIGINAL_SCHEDULE } from "./routine";
 /** 전체 진도에서 JS 문법이 차지하는 시간 (분). 하루에 한 시간씩 엿새 */
 const JS_MINUTES = { test: 60, note: 240, retest: 60 };
 const JS_TOTAL = JS_MINUTES.test + JS_MINUTES.note + JS_MINUTES.retest;
+const JS_DAY_MINUTES = 60;
 const NOTE_DAYS = [...JS_PLAN].filter(([, stage]) => stage === "note").map(([dateKey]) => dateKey);
 
 interface Gain {
@@ -27,6 +28,10 @@ export interface DailyProgress {
   percent: number;
   /** 계획대로라면 오늘까지 해 둘 만큼 (%) */
   targetPercent: number;
+  /** JS 문법을 며칠 치 했는지. 하루는 한 시간이다 */
+  js: { done: number; total: number };
+  /** 코드트리를 몇 문제 풀었는지 */
+  coding: { done: number; total: number };
   week: DayGain[];
   /** 처음 계획에서 할 것이 있는 날마다, 그날까지 해 둘 만큼 (%) */
   plan: { dateKey: string; total: number }[];
@@ -69,7 +74,8 @@ const sum = (gains: { minutes: number }[]) => gains.reduce((total, { minutes }) 
 /** 전체 진도와 이번 주에 날마다 늘어난 만큼. 걸리는 시간으로 견줘, 오래 걸리는 문제를 풀면 더 많이 는다 */
 export function getDailyProgress({ week, todayKey, jsTest, solved, problems }: DailyProgressSource): DailyProgress {
   const minutesByUrl = new Map(problems.map(({ url, minutes }) => [url, minutes]));
-  const gains = [...getJsGains(jsTest), ...solved.map(({ url, dateKey }) => ({ dateKey, minutes: minutesByUrl.get(url) ?? 0 }))];
+  const jsGains = getJsGains(jsTest);
+  const gains = [...jsGains, ...solved.map(({ url, dateKey }) => ({ dateKey, minutes: minutesByUrl.get(url) ?? 0 }))];
   const total = JS_TOTAL + sum(problems);
   const toPercent = (minutes: number) => (minutes / total) * 100;
   // 진단을 마쳤으면 그날 외울 개수만큼, 아직이면 똑같이 나눠 어림한다
@@ -91,6 +97,8 @@ export function getDailyProgress({ week, todayKey, jsTest, solved, problems }: D
   return {
     percent: Math.min(100, toPercent(sum(gains))),
     targetPercent: plan.filter(({ dateKey }) => dateKey <= todayKey).at(-1)?.total ?? 0,
+    js: { done: sum(jsGains) / JS_DAY_MINUTES, total: JS_TOTAL / JS_DAY_MINUTES },
+    coding: { done: new Set(solved.map(({ url }) => url).filter((url) => minutesByUrl.has(url))).size, total: problems.length },
     plan,
     week: week.map((dateKey) => ({ dateKey, gain: toPercent(sum(gains.filter((gain) => gain.dateKey === dateKey))), target: toPercent(getTarget(dateKey)) })),
   };

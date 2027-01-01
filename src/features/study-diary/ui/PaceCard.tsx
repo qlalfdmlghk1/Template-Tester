@@ -1,12 +1,13 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import { CODING_END } from "../model/codingPlan";
-import { PLAN_START, formatDay, getDaysBetween } from "../model/pace";
+import { formatDay } from "../model/pace";
 import type { DailyProgress } from "../model/dailyProgress";
 import type { Outlook } from "../model/outlook";
 import { DailyGains } from "./DailyGains";
 import { PaceOutlook } from "./PaceOutlook";
-import type { Pace, PacePhase, PaceStatus } from "../model/pace";
+import { GoalJourney } from "./GoalJourney";
+import type { Pace, PaceStatus } from "../model/pace";
 
 interface PaceCardProps {
   pace: Pace;
@@ -24,23 +25,10 @@ const BADGES: Record<PaceStatus, { label: string; className: string }> = {
   done: { label: "다 했어요", className: "bg-green-100 text-green-800" },
 };
 
-const PHASE_STYLES: Record<PacePhase["id"], string> = { js: "bg-yellow-400", coding: "bg-hero" };
-
-/** 처음 계획과 지금 페이스를 위아래 막대로 견주고, 이대로 가면 언제 끝나는지 알려준다 */
+/** 1차 목표까지 얼마나 왔는지 보여주고, 이대로 가면 언제 끝나는지 알려준다 */
 export function PaceCard({ pace, outlook, progress, todayKey, onDetail }: PaceCardProps) {
-  const { status, title, phases, finishOn, lateDays, attendance } = pace;
+  const { status, title, finishOn, lateDays, attendance } = pace;
   const badge = BADGES[status];
-  const start = [PLAN_START, ...phases.map(({ expected }) => expected[0])].sort()[0];
-  const end = [CODING_END, todayKey, ...phases.flatMap(({ planned, expected }) => [planned[1], expected[1]])].sort().at(-1)!;
-  const total = getDaysBetween(start, end) + 1;
-  /** 그날이 시작하는 자리 (%) */
-  const getLeft = (dateKey: string) => (getDaysBetween(start, dateKey) / total) * 100;
-  const getBar = ([from, to]: [string, string]) => ({ left: `${getLeft(from)}%`, width: `${((getDaysBetween(from, to) + 1) / total) * 100}%` });
-
-  const rows: { label: string; isPlan: boolean; end: string }[] = [
-    { label: "처음 계획", isPlan: true, end: phases[1].planned[1] },
-    { label: "이 페이스면", isPlan: false, end: phases[1].expected[1] },
-  ];
   const lateText = lateDays > 0 ? `${lateDays}일 늦게 끝나요` : lateDays < 0 ? `${-lateDays}일 일찍 끝나요` : "딱 맞게 끝나요";
 
   return (
@@ -50,45 +38,15 @@ export function PaceCard({ pace, outlook, progress, todayKey, onDetail }: PaceCa
         <span className={cn("shrink-0 px-2.5 py-1 text-sm font-semibold rounded-sm", badge.className)}>{badge.label}</span>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-5">
+        <GoalJourney progress={progress} todayKey={todayKey} />
+      </div>
+
+      <div className="mt-6">
         <DailyGains progress={progress} todayKey={todayKey} />
       </div>
 
       {outlook && <PaceOutlook outlook={outlook} className="mt-5 pt-5 border-t border-border" />}
-
-      <div className="mt-5 pt-5 border-t border-border">
-        {rows.map(({ label, isPlan, end: rowEnd }) => (
-          <div key={label} className="mt-3 first:mt-0">
-            <p className="flex justify-between gap-3 text-sm text-textSecondary">
-              <span>{label}</span>
-              <span className="tabular-nums">{formatDay(rowEnd)}에 끝</span>
-            </p>
-            <div aria-hidden="true" className="relative h-4 mt-1 rounded-sm bg-gray-100">
-              {phases.map(({ id, planned, expected }) => (
-                <span key={id} className={cn("absolute inset-y-0 rounded-sm border-r-2 border-surface", PHASE_STYLES[id], isPlan && "opacity-40")} style={getBar(isPlan ? planned : expected)} />
-              ))}
-              <span className="absolute -inset-y-1 w-0.5 bg-text" style={{ left: `${getLeft(todayKey)}%` }} />
-              <span className="absolute -inset-y-1 border-l-2 border-dashed border-primary" style={{ left: `${getLeft(CODING_END) + 100 / total}%` }} />
-            </div>
-          </div>
-        ))}
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 mt-3 list-none text-sm text-textSecondary">
-          {phases.map(({ id, label }) => (
-            <li key={id} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={cn("w-2.5 h-2.5 rounded-full", PHASE_STYLES[id])} />
-              {label}
-            </li>
-          ))}
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="w-0.5 h-3.5 bg-text" />
-            오늘
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3.5 border-l-2 border-dashed border-primary" />
-            목표 {formatDay(CODING_END)}
-          </li>
-        </ul>
-      </div>
 
       <dl className="mt-4 divide-y divide-border border-t border-border text-base text-text">
         <div className="flex flex-wrap justify-between gap-x-3 py-2.5">
