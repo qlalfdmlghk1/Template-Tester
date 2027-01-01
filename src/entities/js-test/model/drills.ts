@@ -251,8 +251,8 @@ export const DRILLS: Record<string, DrillMaker[]> = {
   ],
   so2: [
     (r) => { const up = r.int(0, 1) === 1; return e(`<b>원본은 그대로 두고</b> ${up ? "오름차순" : "내림차순"}으로 정렬한 새 배열을 만드세요.`, "arr", three(() => [r.sample([1, 9, 10, 25, 100, 47, 8], 4)]), `[...arr].sort((a, b) => ${up ? "a - b" : "b - a"})`, { showsInput: true }); },
-    (r) => e("<b>원본은 그대로 두고</b> 순서를 뒤집은 새 배열을 만드세요.", "arr", three(() => [r.sample([1, 9, 10, 25, 100, 47, 8], 4)]), "[...arr].reverse()", { showsInput: true }),
-    (r) => { const x = r.int(50, 99); return e(`<b>원본은 그대로 두고</b> 맨 뒤에 ${x}을(를) 붙인 새 배열을 만드세요.`, "arr", three(() => [r.ints(3, 1, 20)]), `[...arr, ${x}]`, { showsInput: true }); },
+    (r) => { const k = r.int(2, 3); return e(`<b>원본은 그대로 두고</b> ${["", "", "두", "세"][k]} 번째로 큰 값을 구하세요.`, "arr", three(() => [r.sample([1, 9, 10, 25, 100, 47, 8], 5)]), `[...arr].sort((a, b) => b - a)[${k - 1}]`, { showsInput: true }); },
+    (r) => { const k = r.int(2, 3); return e(`<b>원본은 그대로 두고</b> 작은 값 ${k}개를 오름차순으로 담은 새 배열을 만드세요.`, "arr", three(() => [r.sample([1, 9, 10, 25, 100, 47, 8], 5)]), `[...arr].sort((a, b) => a - b).slice(0, ${k})`, { showsInput: true }); },
     (r) => e("<b>원본은 그대로 두고</b> 단어를 사전순으로 정렬한 새 배열을 만드세요.", "words", three(() => [r.words(4)]), "[...words].sort()", { showsInput: true }),
     (r) => e("<b>원본은 그대로 두고</b> 가장 큰 값을 구하세요. sort를 쓰세요.", "arr", three(() => [r.sample([1, 9, 10, 25, 100, 47, 8], 4)]), "[...arr].sort((a, b) => b - a)[0]", { showsInput: true }),
   ],

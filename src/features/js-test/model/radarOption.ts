@@ -3,6 +3,21 @@ import type { ChartTheme } from "@/shared/ui/molecules/AppChart";
 import { MIN_SHAPE_TOPICS, getRate } from "@/entities/js-test/model/topicScore";
 import type { TopicCount, TopicScore } from "@/entities/js-test/model/topicScore";
 
+/** 양옆 이름의 너비가 달라 살짝 왼쪽에 둔다 */
+const CENTER_X = 0.48;
+/** 가운데는 어느 유형인지 알 수 없고, 이름 바깥의 빈 곳은 누른 것으로 보지 않는다 (px) */
+const NEAREST_PX = 14;
+const FARTHEST_PX = 190;
+
+/** 팔각형에서 누른 곳이 어느 유형 쪽인지. 맨 위가 첫 유형이고 시계 방향으로 돈다 */
+export function getTopicAt(x: number, y: number, width: number, height: number, count: number): number | null {
+  const [dx, dy] = [x - width * CENTER_X, y - height / 2];
+  const distance = Math.hypot(dx, dy);
+  if (distance < NEAREST_PX || distance > FARTHEST_PX) return null;
+  const turn = Math.atan2(dx, -dy) / (2 * Math.PI);
+  return Math.round((turn + 1) * count) % count;
+}
+
 type Point = [rate: number, angle: number];
 
 /** 푼 유형만 이은 점. 안 푼 유형은 0%로 그리지 않고 건너뛴다. 도형이면 처음 점으로 되돌아온다 */
@@ -27,7 +42,7 @@ export function getAxisName({ name, test, retest }: TopicScore, isSide = false):
 
 /** 팔각형 눈금 위에 점과 선을 겹친다. 레이더 시리즈는 빈 값을 0으로 그려서, 같은 자리의 극좌표에 그린다 */
 export function getRadarOption(theme: ChartTheme, scores: TopicScore[]): EChartsCoreOption {
-  const place = { center: ["48%", "50%"], radius: "55%" };
+  const place = { center: [`${CENTER_X * 100}%`, "50%"], radius: "55%" };
   const text = { fontSize: 12, lineHeight: 17, align: "center" };
   const draw = (pick: (score: TopicScore) => TopicCount, color: string, line: object, symbolSize: number) => {
     const { points, isShape } = getShape(scores, pick);

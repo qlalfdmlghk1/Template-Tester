@@ -2,7 +2,7 @@ import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { parseDateKey } from "@/shared/lib/date";
 import { getCorrectCount, getWeakIds } from "@/entities/js-test/model/jsTest";
 import type { JsTest } from "@/entities/js-test/model/js-test.type";
-import { TopicRadar } from "./TopicRadar";
+import { TopicSkill } from "./TopicSkill";
 
 interface TestResultProps {
   state: JsTest;
@@ -10,12 +10,14 @@ interface TestResultProps {
   unsolvedCount: number;
   onSolveAdded: () => void;
   onOpenNote: (topic: number) => void;
+  /** 고른 유형의 문법만 이어서 집중 훈련한다 */
+  onFocusTopic: (ids: string[]) => void;
   onStudy: () => void;
   onRestart: () => void;
 }
 
 /** 진단 점수와 유형별 실력, 지난 점수 */
-export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onStudy, onRestart }: TestResultProps) {
+export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onFocusTopic, onStudy, onRestart }: TestResultProps) {
   const { test, history } = state;
   const weakCount = getWeakIds(state).length;
 
@@ -34,7 +36,7 @@ export function TestResult({ state, unsolvedCount, onSolveAdded, onOpenNote, onS
       )}
 
       <h3 className="mt-7 mb-3 text-base font-bold text-text">유형별 실력</h3>
-      <TopicRadar state={state} onOpenNote={onOpenNote} />
+      <TopicSkill state={state} onOpenNote={onOpenNote} onFocusTopic={onFocusTopic} />
 
       <div className="flex flex-wrap gap-2 mt-5">
         {weakCount > 0 && <AppButton onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}

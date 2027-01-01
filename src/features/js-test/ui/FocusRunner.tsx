@@ -100,7 +100,8 @@ function SolveStep({ item, focus, onDone }: { item: JsItem; focus: JsFocus; onDo
     setText("");
     setResult(null);
   };
-  const isLast = result?.isCorrect && !isRecall && focus.streak + 1 >= FOCUS_STREAK;
+  const isPassing = result?.isCorrect && !isRecall && focus.streak + 1 >= FOCUS_STREAK;
+  const hasNext = (focus.queue?.indexOf(item.id) ?? 0) + 1 < (focus.queue?.length ?? 0);
 
   return (
     <>
@@ -118,7 +119,7 @@ function SolveStep({ item, focus, onDone }: { item: JsItem; focus: JsFocus; onDo
       <div className="flex justify-end gap-2 mt-5">
         {result ? (
           <AppButton key="next" autoFocus onClick={next}>
-            {isLast ? "훈련 끝내기" : !result.isCorrect && isRecall ? "다시 쓰기" : "다음"}
+            {isPassing ? (hasNext ? "다음 문법" : "훈련 끝내기") : !result.isCorrect && isRecall ? "다시 쓰기" : "다음"}
           </AppButton>
         ) : (
           <>
@@ -138,6 +139,8 @@ function SolveStep({ item, focus, onDone }: { item: JsItem; focus: JsFocus; onDo
 /** 자꾸 틀리는 문법 하나를 손에 익을 때까지 쓴다 */
 export function FocusRunner({ item, focus, onAnswer, onStop }: FocusRunnerProps) {
   const current = PHASES.findIndex(({ value }) => value === focus.phase);
+  const queue = focus.queue ?? [];
+  const order = queue.indexOf(item.id);
   return (
     <section aria-label="집중 훈련" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
       <div className="flex items-center justify-between gap-3">
@@ -146,7 +149,19 @@ export function FocusRunner({ item, focus, onAnswer, onStop }: FocusRunnerProps)
           그만하기
         </AppButton>
       </div>
-      <ol className="flex flex-wrap gap-x-4 gap-y-1 mt-2 mb-5 list-none">
+      {queue.length > 1 && (
+        <div className="flex items-center gap-3 mt-2">
+          <div aria-hidden="true" className="flex flex-1 gap-1">
+            {queue.map((id, index) => (
+              <span key={id} className={cn("flex-1 h-2 rounded-full", index < order ? "bg-hero" : index === order ? "bg-primary" : "bg-gray-100")} />
+            ))}
+          </div>
+          <p className="shrink-0 text-base text-textSecondary tabular-nums">
+            문법 <span className="font-bold text-primary">{order + 1}</span> / {queue.length}
+          </p>
+        </div>
+      )}
+      <ol className="flex flex-wrap gap-x-4 gap-y-1 mt-3 mb-5 list-none">
         {PHASES.map(({ value, label }, index) => (
           <li key={value} aria-current={index === current ? "step" : undefined} className={cn("text-base", index === current ? "font-bold text-primary" : "text-textSecondary")}>
             {index + 1}. {label}

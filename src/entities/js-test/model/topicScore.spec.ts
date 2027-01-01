@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createJsTest, startRetest, submitJsAnswer } from "./jsTest";
-import { getRate, getTopicScores, pickTopics } from "./topicScore";
+import { answerFocus, createJsTest, startFocus, startRetest, submitJsAnswer } from "./jsTest";
+import { getItemSkills, getRate, getTopicScores, pickTopics } from "./topicScore";
 import type { JsRunKind } from "./jsTest";
 import type { JsTest } from "./js-test.type";
 
@@ -31,5 +31,15 @@ describe("유형별 실력", () => {
   });
   it("다 맞히면 약점이 없다", () => {
     expect(pickTopics(getTopicScores(tested({ in1: true }))).weak).toEqual([]);
+  });
+});
+
+describe("문법마다 어디까지 왔는지", () => {
+  it("맞힌 것, 훈련에서 맞힌 것, 아직 못 맞힌 것, 안 푼 것을 나눈다", () => {
+    const state = tested({ in1: true, in2: false, in3: false });
+    const trained = [1, 2, 3, 4, 5].reduce((prev) => answerFocus(prev, true, "2027-01-01"), startFocus(state, "in2"));
+    const skills = (each: JsTest) => getItemSkills(each, ["in1", "in2", "in3", "in4"]).map(({ skill }) => skill);
+    expect(skills(trained)).toEqual(["correct", "trained", "wrong", "unsolved"]);
+    expect(skills(solve(startRetest(state), "retest", { in2: false, in3: true }))).toEqual(["correct", "wrong", "correct", "unsolved"]);
   });
 });

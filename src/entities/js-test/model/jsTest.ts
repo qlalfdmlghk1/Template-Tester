@@ -249,6 +249,20 @@ export function startFocus(state: JsTest, id: string): JsTest {
   return { ...state, focus: { id, phase: "copy", streak: 0, variant: createVariant(state.stats[id]?.variant) } };
 }
 
+/** 유형 하나를 훈련할 때 할 문법. 틀렸거나 헷갈렸는데 아직 다시 맞히지 못한 것부터 하고, 그런 것이 없으면 그 유형을 모두 복습한다 */
+export function getTopicFocusIds(state: JsTest, ids: string[], topic: number): { ids: string[]; isReview: boolean } {
+  const all = ids.filter((id) => getTopicOf(id) === topic);
+  const weak = getWeakIds(state);
+  const left = all.filter((id) => (weak.includes(id) || state.hardIds?.includes(id)) && (state.stats[id]?.streak ?? 0) === 0);
+  return left.length > 0 ? { ids: left, isReview: false } : { ids: all, isReview: true };
+}
+
+/** 유형 하나의 문법을 이어서 훈련한다 */
+export function startTopicFocus(state: JsTest, ids: string[]): JsTest {
+  if (ids.length === 0) return state;
+  return { ...state, focus: { ...startFocus({ ...state, focus: null }, ids[0]).focus!, queue: ids } };
+}
+
 /** 집중 훈련에서 한 번 답한 결과. 문제를 틀리면 이어서 맞힌 횟수를 0부터 다시 센다 */
 export function answerFocus(state: JsTest, isCorrect: boolean, dateKey: string): JsTest {
   const { focus } = state;
@@ -260,5 +274,8 @@ export function answerFocus(state: JsTest, isCorrect: boolean, dateKey: string):
   if (streak < FOCUS_STREAK) return move({ streak, variant: createVariant(focus.variant) });
   // 다음 날 맞히면 끝나고, 틀리면 바로 다시 집중 훈련을 하게 한 번 틀린 것으로 남긴다
   const stat = { streak: 1, seenOn: dateKey, variant: focus.variant, misses: FOCUS_MISSES - 1, isChecking: true };
-  return { ...state, focus: null, focusDone: { dateKey, count: getFocusDoneCount(state, dateKey) + 1 }, stats: { ...state.stats, [focus.id]: stat } };
+  const queue = focus.queue ?? [];
+  const nextId = queue[queue.indexOf(focus.id) + 1];
+  const done: JsTest = { ...state, focus: null, focusDone: { dateKey, count: getFocusDoneCount(state, dateKey) + 1 }, stats: { ...state.stats, [focus.id]: stat } };
+  return nextId ? { ...done, focus: { ...startFocus(done, nextId).focus!, queue } } : done;
 }

@@ -35,6 +35,19 @@ export function getTopicScores(state: JsTest): TopicScore[] {
   return JS_TOPICS.map((name, topic) => ({ topic, name, test: count(tested, topic), retest: count(retested, topic) }));
 }
 
+/** 맞힘, 틀렸지만 훈련에서 맞힘, 아직 못 맞힘, 안 풂 */
+export type ItemSkill = "correct" | "trained" | "wrong" | "unsolved";
+
+/** 문법 하나하나가 지금 어디까지 왔는지. 가장 최근 시험이 먼저고, 틀린 것은 그 뒤 훈련에서 맞혔는지 본다 */
+export function getItemSkills(state: JsTest, ids: string[]): { id: string; topic: number; skill: ItemSkill }[] {
+  const retested = getRetested(state);
+  return ids.map((id) => {
+    const isCorrect = retested[id] ?? state.test.results[id]?.isCorrect;
+    const wrong: ItemSkill = (state.stats[id]?.streak ?? 0) > 0 ? "trained" : "wrong";
+    return { id, topic: getTopicOf(id), skill: isCorrect === undefined ? "unsolved" : isCorrect ? "correct" : wrong };
+  });
+}
+
 export interface TopicPick {
   topic: number;
   name: string;

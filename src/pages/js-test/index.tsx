@@ -9,6 +9,7 @@ import { useToast } from "@/shared/ui/molecules/AppToast";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import { getStudyDateKey } from "@/shared/lib/date";
 import { JS_IDS, getJsItem } from "@/entities/js-test/model/items";
+import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import {
   FOCUS_PER_DAY,
   addJsAnswer,
@@ -29,6 +30,7 @@ import {
   passNote,
   startFocus,
   startRetest,
+  startTopicFocus,
   submitJsAnswer,
   toggleHard,
 } from "@/entities/js-test/model/jsTest";
@@ -72,6 +74,9 @@ export default function JsTest() {
   /** 지금 따로 풀고 있는, 나중에 더한 문제 */
   const [addingIds, setAddingIds] = useState<string[] | null>(null);
 
+  /** 방금 훈련을 다 마친 유형 */
+  const [finishedTopic, setFinishedTopic] = useState<number | null>(null);
+
   const stage = getJsStage(state);
   const picked = TABS.find(({ value }) => value === searchParams.get("tab"))?.value;
   const tab: Tab = picked ?? (stage === "done" ? "warmup" : stage);
@@ -88,7 +93,14 @@ export default function JsTest() {
     });
 
   const focusOn = (id: string) => {
+    setFinishedTopic(null);
     save((prev) => startFocus(prev, id));
+    setTab("warmup");
+  };
+
+  const focusOnTopic = (ids: string[]) => {
+    setFinishedTopic(null);
+    save((prev) => startTopicFocus(prev, ids));
     setTab("warmup");
   };
 
@@ -159,7 +171,7 @@ export default function JsTest() {
         />
       );
     }
-    return <TestResult state={state} unsolvedCount={unsolvedIds.length} onSolveAdded={() => setAddingIds(unsolvedIds)} onOpenNote={(topic) => setTab("note", topic)} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
+    return <TestResult state={state} unsolvedCount={unsolvedIds.length} onSolveAdded={() => setAddingIds(unsolvedIds)} onOpenNote={(topic) => setTab("note", topic)} onFocusTopic={focusOnTopic} onStudy={() => setTab("note")} onRestart={() => setIsRestarting(true)} />;
   };
 
   const renderNote = () => {
@@ -199,9 +211,22 @@ export default function JsTest() {
           key={focusItem.id}
           item={focusItem}
           focus={state.focus}
-          onAnswer={(isCorrect) => save((prev) => answerFocus(prev, isCorrect, today()))}
+          onAnswer={(isCorrect) => {
+            if (state.focus?.queue && !answerFocus(state, isCorrect, today()).focus) setFinishedTopic(focusItem.topic);
+            save((prev) => answerFocus(prev, isCorrect, today()));
+          }}
           onStop={() => save((prev) => ({ ...prev, focus: null }))}
         />
+      );
+    }
+    if (finishedTopic !== null) {
+      return (
+        <Notice title={`${JS_TOPICS[finishedTopic]} 집중 훈련 끝!`} detail="내일 한 번 더 나와요. 그때도 맞히면 정말 외운 거예요.">
+          <AppButton onClick={() => setTab("test")}>유형별 실력 보기</AppButton>
+          <AppButton variant="outline" color="gray" onClick={() => setFinishedTopic(null)}>
+            오늘의 훈련 보기
+          </AppButton>
+        </Notice>
       );
     }
     const warmup = state?.warmup?.dateKey === today() ? state.warmup : null;

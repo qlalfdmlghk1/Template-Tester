@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addJsAnswer, finishAdded, getRetestLeftIds, getRetested, getUnsolvedIds, answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, toggleHard, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
+import { addJsAnswer, finishAdded, getRetestLeftIds, getRetested, getTopicFocusIds, getUnsolvedIds, startTopicFocus, answerFocus, createJsTest, createVariant, getCheckIds, getFocusDoneCount, getFocusIds, startFocus, toggleHard, finishJsRun, getJsStage, getNoteDays, getStudySteps, getVariant, getWeakIds, openWarmup, passNote, pickWarmupIds, startRetest, submitJsAnswer } from "./jsTest";
 import { JS_IDS, JS_ITEMS } from "./items";
 import { getTopicOf } from "./topics";
 import type { JsRunKind } from "./jsTest";
@@ -230,5 +230,32 @@ describe("문제마다 최근 재시험", () => {
   });
   it("따로 남기기 전의 기록에서도 앞에서 맞힌 것을 안다", () => {
     expect(getRetested({ ...twice, retested: undefined })).toEqual({ a: true, b: false, c: true });
+  });
+});
+
+describe("유형 집중 훈련", () => {
+  const tested = answer(createJsTest(OLD_IDS), "test", ["so1", "so2", "so3", "me1"]);
+  const pass = (state: JsTest) => [1, 2, 3, 4, 5].reduce((prev) => answerFocus(prev, true, DAY), state);
+  const SORT = 5;
+
+  it("그 유형에서 아직 못 맞힌 것만 고르고, 없으면 모두 복습한다", () => {
+    expect(getTopicFocusIds(tested, OLD_IDS, SORT)).toEqual({ ids: ["so1", "so2", "so3"], isReview: false });
+    const clean = answer(createJsTest(OLD_IDS), "test", []);
+    expect(getTopicFocusIds(clean, OLD_IDS, SORT)).toMatchObject({ ids: expect.arrayContaining(["so1", "so5"]), isReview: true });
+  });
+  it("하나를 마치면 다음 문법으로 넘어가고, 다 마치면 끝난다", () => {
+    const start = startTopicFocus(tested, ["so1", "so2"]);
+    expect(start.focus).toMatchObject({ id: "so1", phase: "copy", queue: ["so1", "so2"] });
+    const next = pass(start);
+    expect(next.focus).toMatchObject({ id: "so2", phase: "copy", streak: 0, queue: ["so1", "so2"] });
+    expect(pass(next).focus).toBeNull();
+    expect(getFocusDoneCount(pass(next), DAY)).toBe(2);
+  });
+  it("중간에 그만두면 마친 것은 빼고 이어서 한다", () => {
+    const stopped = { ...pass(startTopicFocus(tested, ["so1", "so2", "so3"])), focus: null };
+    expect(getTopicFocusIds(stopped, OLD_IDS, SORT).ids).toEqual(["so2", "so3"]);
+  });
+  it("하나만 훈련하면 이어지지 않는다", () => {
+    expect(pass(startFocus(tested, "so1")).focus).toBeNull();
   });
 });

@@ -83,6 +83,8 @@ export interface JsFocus {
   /** solve에서 이어서 맞힌 횟수 */
   streak: number;
   variant: JsVariant;
+  /** 유형을 골라 이어서 하는 훈련이면 그 유형의 문법들. 하나를 마치면 다음 것으로 넘어간다 */
+  queue?: string[];
 }
 
 /** 하루치 점검을 마친 기록. 시작을 누르지 않아도 공부한 날로 남긴다 */
