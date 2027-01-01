@@ -9,7 +9,7 @@ export interface InterviewQuestion {
   question: string;
   /** 그때 내가 한 답 */
   answer: string;
-  /** Daily에서 다시 연습할 질문인지 */
+  /** 플래너에서 다시 연습할 질문인지 */
   isPracticing: boolean;
 }
 
@@ -24,7 +24,7 @@ export interface InterviewReview {
   regret: string;
 }
 
-/** Daily에서 연습할 질문 */
+/** 플래너에서 연습할 질문 */
 export interface PracticeQuestion {
   id: string;
   question: string;

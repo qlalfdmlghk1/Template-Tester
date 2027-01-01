@@ -7,8 +7,8 @@ const getActive = (id: string, pathname: string, search = "") =>
 
 describe("메뉴", () => {
   it("보고 있는 탭만 강조하고, 탭이 적혀 있지 않으면 처음 탭을 강조한다", () => {
-    expect(getActive("today", "/today", "?tab=week")).toEqual(["주간 계획"]);
-    expect(getActive("today", "/today")).toEqual(["오늘"]);
+    expect(getActive("today", "/today", "?tab=week")).toEqual(["Weekly"]);
+    expect(getActive("today", "/today")).toEqual(["Today"]);
     expect(getActive("today", "/theory", "?tab=week")).toEqual([]);
   });
   it("어느 탭을 보든 상위 메뉴를 강조한다", () => {

@@ -27,17 +27,17 @@ export interface NavSection {
 export const navMenu: NavSection[] = [
   {
     id: "today",
-    label: "Daily",
+    label: "플래너",
     pages: [
       {
-        label: "Daily",
+        label: "플래너",
         icon: "sun",
         path: "/today",
         tabs: [
-          { label: "오늘", icon: "sun", tab: "today", isFirst: true },
-          { label: "주간 계획", icon: "calendar-days", tab: "week" },
-          { label: "전체 계획", icon: "flag", tab: "goal" },
-          { label: "학습 기록", icon: "chart-bar", tab: "record" },
+          { label: "Today", icon: "sun", tab: "today", isFirst: true },
+          { label: "Weekly", icon: "calendar-days", tab: "week" },
+          { label: "Roadmap", icon: "flag", tab: "goal" },
+          { label: "History", icon: "chart-bar", tab: "record" },
         ],
       },
     ],

@@ -100,7 +100,7 @@ export function InterviewFormDialog({ companyName, initial, isNew, isSaving, onS
           />
           <AppCheckbox
             label="다시 연습하기"
-            description="Daily 학습에 나와요"
+            description="플래너에 나와요"
             checked={item.isPracticing}
             onChange={(event) => editQuestion(item.id, { isPracticing: event.target.checked })}
           />

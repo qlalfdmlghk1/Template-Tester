@@ -317,7 +317,7 @@ export default function Today() {
 
   const saveWeek = (week: string[], choices: Record<string, DayChoice>, nextPlan: TaskKind[]) => {
     setEditingWeek(null);
-    showToast("저장했어요. 주간 계획에서 바꿀 수 있어요.", "success");
+    showToast("저장했어요. Weekly에서 바꿀 수 있어요.", "success");
     week.forEach((dateKey, index) => save(dateKey, { ...choices[dateKey], isRested: false, ...(choices[dateKey].availability !== "light" && { isLightened: false }), ...(index === 0 && { isWeekChecked: true, plan: nextPlan }) }));
   };
 
@@ -365,12 +365,12 @@ export default function Today() {
 
       <div className="max-w-[1120px] mx-auto px-4 py-4 sm:px-6 sm:py-6">
         <AppTabs
-          ariaLabel="Daily 보기"
+          ariaLabel="플래너 보기"
           items={[
-            { value: "today", label: "오늘" },
-            { value: "week", label: "주간 계획" },
-            { value: "goal", label: "전체 계획" },
-            { value: "record", label: "학습 기록" },
+            { value: "today", label: "Today" },
+            { value: "week", label: "Weekly" },
+            { value: "goal", label: "Roadmap" },
+            { value: "record", label: "History" },
           ]}
           value={tab}
           onChange={setTab}
@@ -389,7 +389,7 @@ export default function Today() {
 
         {tab === "record" && (
           <div className="mt-4">
-            <h1 className="sr-only">학습 기록</h1>
+            <h1 className="sr-only">History</h1>
             {hasError && (
               <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
                 기록을 불러오지 못했어요. 새로고침해 주세요.
@@ -415,7 +415,7 @@ export default function Today() {
 
         {tab === "goal" && (
           <div className="mt-4">
-            <h1 className="sr-only">전체 계획</h1>
+            <h1 className="sr-only">Roadmap</h1>
             {(hasError || hasGoalError) && (
               <p role="alert" className="p-5 text-sm bg-surface rounded-lg shadow-card text-error">
                 계획을 불러오지 못했어요. 새로고침해 주세요.

@@ -22,7 +22,7 @@ function formatDate(dateKey: string): string {
   return `${year}년 ${month}월 ${day}일`;
 }
 
-/** 기업 화면의 면접 후기 — 받은 질문과 답을 남기고, 못 한 질문은 Daily로 보낸다 */
+/** 기업 화면의 면접 후기 — 받은 질문과 답을 남기고, 못 한 질문은 플래너로 보낸다 */
 export function InterviewSection({ company, onSave, onSchedule }: InterviewSectionProps) {
   const { showToast } = useToast();
   const [editing, setEditing] = useState<InterviewReview | null>(null);
@@ -81,7 +81,7 @@ export function InterviewSection({ company, onSave, onSchedule }: InterviewSecti
       </div>
 
       {reviews.length === 0 && (
-        <p className="mt-3 text-sm text-textSecondary">받은 질문을 남겨 두면, 대답 못 한 질문을 Daily에서 다시 연습할 수 있어요.</p>
+        <p className="mt-3 text-sm text-textSecondary">받은 질문을 남겨 두면, 대답 못 한 질문을 플래너에서 다시 연습할 수 있어요.</p>
       )}
 
       <ul className="flex flex-col divide-y divide-border list-none">
@@ -116,7 +116,7 @@ export function InterviewSection({ company, onSave, onSchedule }: InterviewSecti
                       item.isPracticing ? "bg-brand-soft text-brand-ink border-transparent" : "text-textSecondary border-border",
                     )}
                   >
-                    {item.isPracticing ? "Daily에서 연습 중" : "다시 연습하기"}
+                    {item.isPracticing ? "플래너에서 연습 중" : "다시 연습하기"}
                   </button>
                 </li>
               ))}
