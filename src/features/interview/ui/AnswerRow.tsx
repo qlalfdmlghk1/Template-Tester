@@ -14,7 +14,7 @@ interface AnswerRowProps {
   onSave: (answer: string) => Promise<void>;
   /** 이번 주에 읽었는지. onReview를 넘기면 "봤어요"가 보인다 */
   isReviewed?: boolean;
-  onReview?: () => void;
+  onReview?: (isRead: boolean) => void;
 }
 
 /** 질문 한 줄. 누르면 답변이 펼쳐지고 그 자리에서 고친다 */
@@ -22,9 +22,9 @@ export function AnswerRow({ item, versionActions, defaultOpen = false, onSave, i
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [draft, setDraft] = useState<string | null>(null);
 
-  const handleReview = () => {
-    setIsOpen(false);
-    onReview?.();
+  const handleReview = (isRead: boolean) => {
+    if (isRead) setIsOpen(false);
+    onReview?.(isRead);
   };
 
   return (
@@ -38,7 +38,7 @@ export function AnswerRow({ item, versionActions, defaultOpen = false, onSave, i
       </button>
       {isOpen && (
         <div className="px-4 sm:px-5 pt-1 pb-5">
-          <AnswerPanel item={item} versionActions={versionActions} draft={draft} onDraftChange={setDraft} onSave={onSave} onReview={onReview && !isReviewed ? handleReview : undefined} />
+          <AnswerPanel item={item} versionActions={versionActions} draft={draft} onDraftChange={setDraft} onSave={onSave} isReviewed={isReviewed} onReview={onReview && handleReview} />
         </div>
       )}
     </li>

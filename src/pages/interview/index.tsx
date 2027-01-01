@@ -91,18 +91,18 @@ export default function InterviewPractice() {
     setSkippedIds((prev) => (waiting.length <= 1 ? [item.id] : [...prev, item.id]));
   };
 
-  const handleReview = async (item: InterviewAnswer) => {
+  const handleReview = async (item: InterviewAnswer, isRead: boolean) => {
     try {
-      await updateAnswer(item.id, { reviewedOn: todayKey });
+      await updateAnswer(item.id, { reviewedOn: isRead ? todayKey : null });
     } catch (error) {
       console.error("면접 답변 확인 저장 실패:", error);
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     }
   };
 
-  const handleEdit = async ({ source, version }: AnswerView, answer: string, isReviewing = false) => {
+  const handleEdit = async ({ source, version }: AnswerView, answer: string) => {
     try {
-      await editAnswer(source, { ...getEditPatch(source, replaceVersionText(source.answer, version, answer)), ...(isReviewing && { reviewedOn: todayKey }) });
+      await editAnswer(source, getEditPatch(source, replaceVersionText(source.answer, version, answer)));
     } catch (error) {
       console.error("면접 답변 저장 실패:", error);
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
@@ -210,8 +210,8 @@ export default function InterviewPractice() {
                       versionActions={versionActions}
                       defaultOpen={item.id === (weekly.some(({ id }) => id === readId) ? readId : firstUnreadId)}
                       isReviewed={isReviewed(item, todayKey)}
-                      onReview={() => handleReview(item)}
-                      onSave={(answer) => handleEdit(item, answer, true)}
+                      onReview={(isRead) => handleReview(item, isRead)}
+                      onSave={(answer) => handleEdit(item, answer)}
                     />
                   ))}
                 </ul>

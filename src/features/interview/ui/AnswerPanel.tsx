@@ -16,12 +16,13 @@ interface AnswerPanelProps {
   onSave: (answer: string) => Promise<void>;
   /** 질문을 함께 보여준다. 줄을 펼친 자리라면 이미 보이니 끈다 */
   showsQuestion?: boolean;
-  /** 넘기면 "봤어요"가 보인다 */
-  onReview?: () => void;
+  /** 넘기면 "봤어요"가 보인다. 고치기만 해서는 본 것으로 치지 않고, 잘못 눌렀으면 되돌린다 */
+  onReview?: (isRead: boolean) => void;
+  isReviewed?: boolean;
 }
 
 /** 답변 하나를 읽고 그 자리에서 고친다 */
-export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave, showsQuestion = false, onReview }: AnswerPanelProps) {
+export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave, showsQuestion = false, onReview, isReviewed = false }: AnswerPanelProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [showsPrevious, setShowsPrevious] = useState(false);
   const isEditing = draft !== null;
@@ -86,7 +87,13 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
           </div>
           {onReview && (
             <ActionBar>
-              <AppButton onClick={onReview}>봤어요</AppButton>
+              {isReviewed ? (
+                <AppButton variant="outline" color="gray" onClick={() => onReview(false)}>
+                  아직 안 봤어요
+                </AppButton>
+              ) : (
+                <AppButton onClick={() => onReview(true)}>봤어요</AppButton>
+              )}
             </ActionBar>
           )}
         </>

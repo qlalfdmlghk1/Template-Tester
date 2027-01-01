@@ -6,6 +6,9 @@ import { navMenu, isNavMenuGroup, isEntryActive, isItemActive, getEntryItems, ge
 const TRIGGER_CLASS =
   "flex items-center gap-1 px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 border-none bg-transparent text-xs sm:text-sm lg:text-base font-medium cursor-pointer rounded-md transition-colors duration-200 whitespace-nowrap hover:text-primary";
 
+/** 트리거와 컬럼이 어긋나지 않게 같은 간격을 쓴다 */
+const GAP_CLASS = "gap-1 lg:gap-4 min-[1180px]:gap-6";
+
 /** 펼침 패널 컬럼을 트리거 바로 아래 정렬하기 위한 측정값 */
 interface ColumnLayout {
   /** <nav> 좌측 끝 기준 트리거 행의 left 오프셋 (px) */
@@ -153,10 +156,11 @@ export default function NavMenu() {
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
-      <div ref={triggerRowRef} className="flex flex-nowrap gap-0 sm:gap-2">
+      <div ref={triggerRowRef} className={cn("flex flex-nowrap", GAP_CLASS)}>
         {navMenu.map((entry) => {
           const isActive = isEntryActive(entry, location.pathname);
           const isGroup = isNavMenuGroup(entry);
+          const hasSubmenu = isGroup || Boolean(entry.tabs);
 
           return (
             <button
@@ -169,9 +173,9 @@ export default function NavMenu() {
               className={cn(TRIGGER_CLASS, isActive ? "bg-brand-soft text-brand-ink" : "text-textSecondary")}
             >
               {entry.label}
-              {isGroup && (
+              {hasSubmenu && (
                 <svg
-                  className={cn("w-3 h-3 shrink-0 transition-transform duration-200", isExpanded && "rotate-180")}
+                  className={cn("hidden md:block w-3 h-3 shrink-0 transition-transform duration-200", isExpanded && "rotate-180")}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -190,13 +194,13 @@ export default function NavMenu() {
           role="menu"
           className="absolute top-full left-0 right-0 bg-surface border-b border-border shadow-[0_8px_16px_rgba(0,0,0,0.08)]"
         >
-          <div className="flex gap-1 sm:gap-2 py-3" style={{ paddingLeft: columnLayout?.left }}>
+          <div className={cn("flex py-4", GAP_CLASS)} style={{ paddingLeft: columnLayout?.left }}>
             {navMenu.map((entry, index) => (
               // 컬럼을 트리거 너비로 고정해야 뒤쪽 컬럼이 밀리지 않는다.
               // 라벨이 더 긴 항목은 줄을 바꾸지 않고 컬럼 밖으로 조금 넘긴다.
               <div
                 key={entry.id}
-                className="flex flex-col items-start shrink-0 gap-0.5"
+                className="flex flex-col items-start shrink-0 gap-1"
                 style={{ width: columnLayout?.widths[index] }}
               >
                 {getEntryItems(entry).map((item) => {
@@ -209,7 +213,7 @@ export default function NavMenu() {
                       role="menuitem"
                       onClick={(event) => handleNavigate(getItemPath(item), event)}
                       className={cn(
-                        "min-w-full px-2 sm:px-3 lg:px-4 py-2 text-left text-xs sm:text-sm rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
+                        "min-w-full px-2 sm:px-3 lg:px-4 py-2 text-left text-sm lg:text-base rounded-md transition-colors hover:bg-brand-soft whitespace-nowrap",
                         // 준비 중인 메뉴는 별도 라벨 없이 색만 연하게 두어 구분한다
                         isCurrent ? "bg-brand-soft text-brand-ink font-medium" : item.comingSoon ? "text-gray-400" : "text-text",
                       )}
