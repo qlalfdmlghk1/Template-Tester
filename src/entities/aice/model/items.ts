@@ -16,7 +16,7 @@ export interface AiceItem {
 }
 
 /** 배우는 순서. 외울 것이 많은 모델링부터 한다 */
-export const AICE_TOPICS = ["학습 데이터 나누기", "머신러닝 모델", "모델 평가", "딥러닝 모델", "전처리", "시각화"] as const;
+export const AICE_TOPICS = ["학습 데이터 나누기", "머신러닝 모델", "모델 평가", "딥러닝 모델", "전처리", "시각화", "데이터 분석"] as const;
 
 const DF = "df  # 통신사 고객 표: id, age, tenure, charge, gender, contract, churn";
 const SPLIT = "X_train, X_test, y_train, y_test";
@@ -373,6 +373,35 @@ export const AICE_ITEMS: AiceItem[] = [
     setup: "df['charge'] = df['charge'].astype(str)",
     check: "need(df['charge'].dtype == float, 'charge가 아직 글자예요. 결과를 다시 담았는지 보세요.')",
   },
+  {
+    id: "pp9",
+    topic: 4,
+    question: "tenure가 12 이상이고 churn이 Yes인 행만 골라 result에 담으세요.",
+    given: DF,
+    key: "result = df[(df['tenure'] >= 12) & (df['churn'] == 'Yes')]",
+    tip: "조건마다 괄호로 감싸고, 둘 다면 &, 하나라도면 |로 이어요. and를 쓰면 오류가 나요.",
+    check: "need(len(result) == int(((df['tenure'] >= 12) & (df['churn'] == 'Yes')).sum()) and result.shape[1] == 7, '두 조건을 모두 지키는 행만 골랐는지 보세요.')\nneed(result['tenure'].min() >= 12 and set(result['churn']) == {'Yes'}, '12 이상은 >= 12예요.')",
+  },
+  {
+    id: "pp10",
+    topic: 4,
+    question: "글자로 된 join 열을 날짜로 바꾸고, 가입한 달을 month 열에 담으세요.",
+    given: "df  # join 열이 '2026-03-15'처럼 글자예요",
+    key: "df['join'] = pd.to_datetime(df['join'])\ndf['month'] = df['join'].dt.month",
+    tip: "날짜로 바꿔야 .dt를 쓸 수 있어요. 연도는 dt.year, 요일은 dt.dayofweek예요.",
+    setup: "_m = np.arange(200) % 12 + 1\ndf['join'] = [f'2026-{m:02d}-15' for m in _m]",
+    check: "need(str(df['join'].dtype).startswith('datetime64'), 'join을 pd.to_datetime으로 바꿔 다시 담아요.')\nneed(df['month'].tolist() == _m.tolist(), 'month에는 dt.month를 담아요.')",
+  },
+  {
+    id: "pp11",
+    topic: 4,
+    question: "df에서 '_'로 적힌 값을 빈 값으로 바꾼 뒤, 빈 값이 있는 행을 지우세요.",
+    given: `${DF}\n# contract에 '_'가 섞여 있어요`,
+    key: "df = df.replace('_', np.nan)\ndf = df.dropna()",
+    tip: "이상한 글자는 먼저 np.nan으로 바꿔야 빈 값으로 세어져요. dropna(axis=1)은 열을 지워요.",
+    setup: "df.loc[:4, 'contract'] = '_'",
+    check: "need('_' not in set(df['contract']), \"'_'가 남아 있어요. replace로 바꿔요.\")\nneed(len(df) == 195 and df.isnull().sum().sum() == 0, '빈 값이 있는 행만 dropna로 지워요.')\nneed(df.shape[1] == 7, '열이 아니라 행을 지워요.')",
+  },
   // ── 시각화
   {
     id: "vz1",
@@ -402,6 +431,63 @@ export const AICE_ITEMS: AiceItem[] = [
     tip: "상자 밖의 점이 이상한 값이에요. 두 숫자 열의 관계는 jointplot이나 scatterplot으로 그려요.",
     setup: "import seaborn as sns, matplotlib.pyplot as plt",
     check: "_c = called('sns.boxplot')\nneed(_c, 'sns.boxplot으로 그려요.')\nneed(_c[0][1].get('x') == 'churn' and _c[0][1].get('y') == 'charge', \"x='churn', y='charge'를 넣어요.\")\nneed(_c[0][1].get('data') is df, 'data=df를 넣어요.')",
+  },
+  {
+    id: "vz4",
+    topic: 5,
+    question: "tenure와 charge의 관계를 점으로 찍어 그리세요.",
+    given: `${DF}\n# sns, plt는 불러와 두었어요`,
+    key: "sns.scatterplot(data=df, x='tenure', y='charge')\nplt.show()",
+    tip: "숫자 열 둘의 관계는 scatterplot이에요. 양옆에 분포까지 그리라면 jointplot이에요.",
+    setup: "import seaborn as sns, matplotlib.pyplot as plt",
+    check: "_c = called('sns.scatterplot')\nneed(_c, 'sns.scatterplot으로 그려요.')\nneed(_c[0][1].get('x') == 'tenure' and _c[0][1].get('y') == 'charge' and _c[0][1].get('data') is df, \"data=df, x='tenure', y='charge'를 넣어요.\")",
+  },
+  {
+    id: "vz5",
+    topic: 5,
+    question: "charge가 어떻게 퍼져 있는지 히스토그램으로 그리고, churn마다 색을 나누세요.",
+    given: `${DF}\n# sns, plt는 불러와 두었어요`,
+    key: "sns.histplot(data=df, x='charge', hue='churn')\nplt.show()",
+    tip: "숫자 열 하나의 분포는 histplot, 종류별 개수는 countplot이에요. hue가 색을 나눠요.",
+    setup: "import seaborn as sns, matplotlib.pyplot as plt",
+    check: "_c = called('sns.histplot')\nneed(_c, 'sns.histplot으로 그려요.')\nneed(_c[0][1].get('data') is df and _c[0][1].get('x') == 'charge', \"data=df, x='charge'를 넣어요.\")\nneed(_c[0][1].get('hue') == 'churn', \"색을 나누려면 hue='churn'을 넣어요.\")",
+  },
+  // ── 데이터 분석
+  {
+    id: "da1",
+    topic: 6,
+    question: "df의 앞 5행을 head에, 행과 열의 개수를 shape에 담으세요.",
+    given: DF,
+    key: "head = df.head()\nshape = df.shape",
+    tip: "head는 괄호가 있고 shape는 괄호가 없어요. 뒤의 5행은 tail()이에요.",
+    check: "need(hasattr(head, 'equals') and head.equals(df.head()), 'head에는 df.head()를 담아요.')\nneed(shape == (200, 7), 'shape에는 괄호 없이 df.shape를 담아요.')",
+  },
+  {
+    id: "da2",
+    topic: 6,
+    question: "숫자 열의 평균, 최솟값, 최댓값을 한 번에 보는 표를 result에 담으세요.",
+    given: DF,
+    key: "result = df.describe()",
+    tip: "열의 종류와 빈 값 개수를 보려면 df.info()예요. 이름만 바꿔 묻는 일이 많아요.",
+    check: "need(hasattr(result, 'equals') and result.equals(df.describe()), 'df.describe()를 담아요.')",
+  },
+  {
+    id: "da3",
+    topic: 6,
+    question: "contract의 종류마다 몇 명인지 세어 result에 담으세요.",
+    given: DF,
+    key: "result = df['contract'].value_counts()",
+    tip: "비율로 보라면 value_counts(normalize=True), 종류만 보라면 unique()예요.",
+    check: "need(hasattr(result, 'to_dict') and result.to_dict() == df['contract'].value_counts().to_dict(), \"df['contract'].value_counts()를 담아요.\")",
+  },
+  {
+    id: "da4",
+    topic: 6,
+    question: "contract의 종류마다 charge의 평균을 구해 result에 담으세요.",
+    given: DF,
+    key: "result = df.groupby('contract')['charge'].mean()",
+    tip: "묶을 열은 groupby에, 셈할 열은 대괄호에 적어요. 합계는 sum(), 개수는 count()예요.",
+    check: "_g = df.groupby('contract')['charge'].mean()\nneed(hasattr(result, 'shape') and np.allclose(np.asarray(result, dtype=float).ravel(), _g.values), \"contract로 묶어 charge의 mean()을 구해요.\")",
   },
 ];
 
