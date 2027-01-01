@@ -41,24 +41,26 @@ export function getAxisName({ name, test, now }: TopicScore, isSide = false): st
   return [...lines, counts.length > 0 ? counts.join(isSide ? "\n" : " ") : "{test|아직 안 풂}"].join("\n");
 }
 
-/** 팔각형 눈금 위에 점과 선을 겹친다. 레이더 시리즈는 빈 값을 0으로 그려서, 같은 자리의 극좌표에 그린다 */
+/** 팔각형 눈금 위에 점과 선을 겹친다. 레이더 시리즈는 빈 값을 0으로 그려서, 같은 자리의 극좌표에 그린다. 진단 때가 비쳐 보이게 현재를 옅게 덮는다 */
 export function getRadarOption(theme: ChartTheme, scores: TopicScore[]): EChartsCoreOption {
   const place = { center: [`${CENTER_X * 100}%`, "50%"], radius: "55%" };
   const text = { fontSize: 12, lineHeight: 17, align: "center" };
-  const draw = (pick: (score: TopicScore) => TopicCount, color: string, line: object, symbolSize: number) => {
+  const draw = (pick: (score: TopicScore) => TopicCount, color: string, width: number, opacity: number) => {
     const { points, isShape } = getShape(scores, pick);
     return {
       type: "line",
       coordinateSystem: "polar",
       data: points,
       symbol: "circle",
-      symbolSize: isShape ? symbolSize : symbolSize + 3,
+      symbolSize: 9,
+      showSymbol: !isShape,
       showAllSymbol: true,
-      // 100%인 점이 테두리에서 잘리지 않게
+      // 100%인 곳이 테두리에서 잘리지 않게
       clip: false,
       silent: true,
       itemStyle: { color },
-      lineStyle: { color, ...line, ...(!isShape && { opacity: 0 }) },
+      lineStyle: { color, width, join: "round", opacity: isShape && width > 0 ? 1 : 0 },
+      ...(isShape && { areaStyle: { color, opacity } }),
     };
   };
   // 레이더는 시계 반대로 돌아서, 뒤집어 넣어야 시계 방향이 된다
@@ -80,6 +82,6 @@ export function getRadarOption(theme: ChartTheme, scores: TopicScore[]): ECharts
     polar: place,
     angleAxis: { type: "value", min: 0, max: 360, startAngle: 90, show: false },
     radiusAxis: { type: "value", min: 0, max: 100, show: false },
-    series: [draw(({ test }) => test, theme.textMuted, { width: 2, type: "dashed" }, 5), draw(({ now }) => now, theme.primary, { width: 3, type: "solid" }, 7)],
+    series: [draw(({ test }) => test, theme.textMuted, 0, 0.35), draw(({ now }) => now, theme.primary, 2, 0.45)],
   };
 }

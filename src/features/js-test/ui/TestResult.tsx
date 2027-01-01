@@ -42,8 +42,8 @@ export function TestResult({ state, today, unsolvedCount, onSolveAdded, onOpenNo
       </div>
 
       <div className="flex flex-wrap gap-2 mt-5">
-        {weakCount > 0 && <AppButton onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}
-        <AppButton variant="outline" color="gray" onClick={onRestart}>
+        {weakCount > 0 && <AppButton className="flex-1 whitespace-nowrap" onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}
+        <AppButton className="flex-1 whitespace-nowrap" variant="outline" color="gray" onClick={onRestart}>
           다른 문제로 다시 진단
         </AppButton>
       </div>

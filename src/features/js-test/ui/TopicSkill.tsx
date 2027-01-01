@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { AppChart } from "@/shared/ui/molecules/AppChart";
 import type { ChartTheme } from "@/shared/ui/molecules/AppChart";
@@ -16,9 +17,27 @@ type View = "radar" | "bar" | "block";
 
 const VIEWS: { value: View; label: string }[] = [
   { value: "radar", label: "밸런스" },
-  { value: "bar", label: "약한 순" },
   { value: "block", label: "채우기" },
+  { value: "bar", label: "약한 순" },
 ];
+/** 보는 모양을 그대로 본뜬 아이콘 */
+const VIEW_ICONS: Record<View, ReactNode> = {
+  radar: (
+    <>
+      <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z" />
+      <path d="m9 8 7 1.5-1 6-6.5-1z" fill="currentColor" />
+    </>
+  ),
+  block: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="currentColor" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  bar: <path d="M4 6h6M4 12h11M4 18h16" strokeWidth={3} />,
+};
 const HEIGHT = 310;
 const GOAL = GOAL_RATE * 100;
 
@@ -29,17 +48,17 @@ interface ViewProps {
   onPick: (topic: number) => void;
 }
 
-/** 진단은 회색, 지금은 주황 */
+/** 진단은 회색, 현재는 주황 */
 function Legend({ isLine = false }: { isLine?: boolean }) {
   return (
     <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1 list-none text-sm text-text">
       <li className="flex items-center gap-2">
-        <span aria-hidden="true" className={isLine ? "w-6 border-t-2 border-dashed border-textSecondary" : "w-3 h-3 rounded-sm bg-gray-400"} />
+        <span aria-hidden="true" className={"w-3 h-3 rounded-sm bg-gray-400"} />
         진단 때
       </li>
       <li className="flex items-center gap-2">
-        <span aria-hidden="true" className={isLine ? "w-6 border-t-[3px] border-primary" : "w-3 h-3 rounded-sm bg-hero"} />
-        지금
+        <span aria-hidden="true" className="w-3 h-3 rounded-sm bg-hero" />
+        현재
       </li>
       <li className="flex items-center gap-2">
         <span aria-hidden="true" className={isLine ? "w-6 border-t border-textSecondary" : "w-0.5 h-3.5 bg-text"} />
@@ -63,7 +82,7 @@ function RadarView({ scores, onPick }: ViewProps) {
           if (index !== null) onPick(scores[index].topic);
         }}
       >
-        <AppChart label="유형별로 맞힌 수와 푼 수" height={HEIGHT} getOption={getOption} rows={scores.map(({ name, test, now }) => [name, `진단 때 ${toText(test)}, 지금 ${toText(now)}`])} />
+        <AppChart label="유형별로 맞힌 수와 푼 수" height={HEIGHT} getOption={getOption} rows={scores.map(({ name, test, now }) => [name, `진단 때 ${toText(test)}, 현재 ${toText(now)}`])} />
       </div>
     </>
   );
@@ -202,17 +221,23 @@ export function TopicSkill({ state, today, onOpenNote, onFocusTopic, onReview }:
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-        <h3 className="text-base font-bold text-text">유형별 실력</h3>
+        <h3 className="text-base font-bold text-text">
+          유형별 실력 <span className="ml-1 font-normal text-textSecondary">{VIEWS.find(({ value }) => value === view)!.label}</span>
+        </h3>
         <div role="group" aria-label="보는 모양" className="flex gap-0.5 p-1 ml-auto rounded-md bg-gray-100">
           {VIEWS.map(({ value, label }) => (
             <button
               key={value}
               type="button"
               aria-pressed={view === value}
+              aria-label={label}
+              title={label}
               onClick={() => setView(value)}
-              className={cn("min-h-[36px] px-2.5 sm:px-3.5 text-sm whitespace-nowrap rounded-sm", view === value ? "bg-surface font-bold text-primary shadow-card" : "text-textSecondary")}
+              className={cn("flex items-center justify-center w-11 h-9 rounded-sm", view === value ? "bg-surface text-primary shadow-card" : "text-textSecondary")}
             >
-              {label}
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                {VIEW_ICONS[value]}
+              </svg>
             </button>
           ))}
         </div>
@@ -250,7 +275,7 @@ export function TopicSkill({ state, today, onOpenNote, onFocusTopic, onReview }:
         <AppModal
           size="sm"
           title={picked.name}
-          description={`진단 때 ${toText(picked.test)}, 지금 ${toText(picked.now)}`}
+          description={`진단 때 ${toText(picked.test)}, 현재 ${toText(picked.now)}`}
           onClose={() => setTopic(null)}
           footer={
             <>
