@@ -1,3 +1,5 @@
+import { parseHighlights } from "./highlight";
+import type { Highlight } from "./highlight";
 import type { InterviewAnswer } from "./interview-answer.type";
 
 /** 회사나 직무에 따라 다르게 말하는 답변. 답변 글 안에 "### 회사 · 직무"로 나눠 적는다 */
@@ -47,13 +49,15 @@ export function addVersion(answer: string, name: string, text: string): string {
   return formatVersions([{ name, note: "", text: toText(text) }, ...saved]);
 }
 
-/** 화면에 보여줄 답변. answer와 note에는 고른 버전의 글이 들어 있다 */
+/** 화면에 보여줄 답변. answer와 note에는 고른 버전의 글이, 형광펜 표시를 뺀 채로 들어 있다 */
 export interface AnswerView extends InterviewAnswer {
   /** 저장된 그대로의 답변 */
   source: InterviewAnswer;
   /** 고를 수 있는 버전 이름. 나누지 않았으면 빈 목록 */
   versions: string[];
   version: string | null;
+  /** answer에서 형광펜으로 칠한 곳 */
+  highlights: Highlight[];
 }
 
 /** 직접 고른 버전 → 준비하는 회사 → 기본 → 맨 위 순서로 보여준다 */
@@ -65,17 +69,19 @@ export function getAnswerView(source: InterviewAnswer, target: string | null, pi
     (target ? (find((name) => name === target) ?? find((name) => getCompany(name) === getCompany(target))) : undefined) ??
     find((name) => name === COMMON_VERSION) ??
     versions[0];
-  if (!current) return { ...source, source, versions: [], version: null };
-  const previous = parseVersions(source.previousAnswer).find(({ name }) => name === current.name)?.text ?? "";
+  const { text, highlights } = parseHighlights(current ? current.text : source.answer);
+  if (!current) return { ...source, source, answer: text, previousAnswer: parseHighlights(source.previousAnswer).text, versions: [], version: null, highlights };
+  const previous = parseHighlights(parseVersions(source.previousAnswer).find(({ name }) => name === current.name)?.text ?? "").text;
   return {
     ...source,
     source,
-    answer: current.text,
+    answer: text,
     note: [source.note, current.note].filter(Boolean).join("\n"),
     // 다른 버전을 고친 것이면 이 버전의 예전 답변은 지금과 같다
-    previousAnswer: previous === current.text ? "" : previous,
+    previousAnswer: previous === text ? "" : previous,
     versions: versions.map(({ name }) => name),
     version: current.name,
+    highlights,
   };
 }
 

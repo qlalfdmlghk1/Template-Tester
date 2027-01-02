@@ -1,4 +1,5 @@
 import { getWeek } from "@/shared/lib/date";
+import { parseHighlights } from "@/entities/interview-answer/model/highlight";
 import { ANSWER_CATEGORIES } from "@/entities/interview-answer/model/interview-answer.type";
 import type { AnswerCategory, InterviewAnswer, InterviewAnswerPatch } from "@/entities/interview-answer/model/interview-answer.type";
 
@@ -92,7 +93,9 @@ export function formatSeconds(seconds: number): string {
 /** 고친 답변을 저장할 모양으로. 바뀌지 않았으면 비우고, 바뀌었으면 앞의 답변을 남긴다 */
 export function getEditPatch(item: InterviewAnswer, answer: string): InterviewAnswerPatch {
   const next = answer.trim();
-  return next === item.answer ? {} : { answer: next, previousAnswer: item.answer };
+  if (next === item.answer) return {};
+  // 형광펜만 바꾼 것은 답변을 고친 것이 아니라서 앞의 답변을 밀어내지 않는다
+  return parseHighlights(next).text === parseHighlights(item.answer).text ? { answer: next } : { answer: next, previousAnswer: item.answer };
 }
 
 interface AnswerFilter {
@@ -112,6 +115,6 @@ export function filterAnswers(answers: InterviewAnswer[], { keyword, category, i
   const word = normalize(keyword);
   const inQuestion = (item: InterviewAnswer) => normalize(item.question).includes(word);
   return answers
-    .filter((item) => (!category || item.category === category) && (!isEmptyOnly || !item.answer) && (!isAskedOnly || typeof item.askedBy === "string") && (inQuestion(item) || normalize(`${item.askedBy ?? ""}\n${item.answer}`).includes(word)))
+    .filter((item) => (!category || item.category === category) && (!isEmptyOnly || !item.answer) && (!isAskedOnly || typeof item.askedBy === "string") && (inQuestion(item) || normalize(`${item.askedBy ?? ""}\n${parseHighlights(item.answer).text}`).includes(word)))
     .sort((a, b) => Number(inQuestion(b)) - Number(inQuestion(a)) || Number(b.isCore) - Number(a.isCore) || a.order - b.order);
 }

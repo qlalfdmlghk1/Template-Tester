@@ -33,6 +33,9 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
   const [pulledAt, setPulledAt] = useState<Date | null>(null);
   const hasSynced = useRef(false);
   const syncedAt = useRef(0);
+  /** 잇달아 고쳐도 한 번에 하나씩 보내고, 같은 답변은 마지막 것만 보낸다 */
+  const pushQueue = useRef<Promise<void>>(Promise.resolve());
+  const lastEdits = useRef(new Map<string, symbol>());
 
   useEffect(() => {
     let isActive = true;
@@ -121,16 +124,24 @@ export function useAnswerRepo({ answers, isReady, updateAnswer, applyChanges }: 
   const editAnswer = useCallback(
     async (item: InterviewAnswer, patch: InterviewAnswerPatch): Promise<void> => {
       if (patch.answer === undefined) return updateAnswer(item.id, patch);
+      const { answer } = patch;
+      const edit = Symbol(item.id);
+      lastEdits.current.set(item.id, edit);
+      const isLast = () => lastEdits.current.get(item.id) === edit;
       await updateAnswer(item.id, { ...patch, isUnsynced: true });
       if (!repo) return;
-      try {
-        await pushAnswer(repo, { ...item, answer: patch.answer });
-        await updateAnswer(item.id, { isUnsynced: false });
-        setError(null);
-      } catch (cause) {
-        console.error("면접 답변 커밋 실패:", cause);
-        setError(getSyncError(cause));
-      }
+      pushQueue.current = pushQueue.current.then(async () => {
+        if (!isLast()) return;
+        try {
+          await pushAnswer(repo, { ...item, answer });
+          if (isLast()) await updateAnswer(item.id, { isUnsynced: false });
+          setError(null);
+        } catch (cause) {
+          console.error("면접 답변 커밋 실패:", cause);
+          setError(getSyncError(cause));
+        }
+      });
+      await pushQueue.current;
     },
     [repo, updateAnswer],
   );

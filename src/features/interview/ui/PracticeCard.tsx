@@ -3,16 +3,19 @@ import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
 import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
+import type { Highlight } from "@/entities/interview-answer/model/highlight";
 import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
 import type { AnswerResult } from "@/entities/interview-answer/model/interview-answer.type";
 import { REPEAT_COUNT, getAskedLabel } from "../model/practice";
 import { AnswerText } from "./AnswerText";
+import { HighlightText } from "./HighlightText";
 import { TalkTimer } from "./TalkTimer";
 import { VersionPicker } from "./VersionPicker";
 
 interface PracticeCardProps {
   item: AnswerView;
   onPickVersion: (name: string) => void;
+  onHighlight: (item: AnswerView, highlights: Highlight[]) => Promise<void>;
   isSaving: boolean;
   isRecording: boolean;
   onRecordingChange: (isRecording: boolean) => void;
@@ -40,7 +43,7 @@ function Steps({ current }: { current: number }) {
 }
 
 /** 질문 하나를 말하기 → 비교하고 고치기 → 세 번 더 말하기로 연습한다. 질문이 바뀌면 key로 새로 그린다 */
-export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRecordingChange, onEdit, onFinish, onSkip }: PracticeCardProps) {
+export function PracticeCard({ item, onPickVersion, onHighlight, isSaving, isRecording, onRecordingChange, onEdit, onFinish, onSkip }: PracticeCardProps) {
   const [step, setStep] = useState(0);
   const [hasTalked, setHasTalked] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -62,6 +65,9 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
     setStep(0);
   };
 
+  const keywords = item.highlights.map(({ start, end }) => item.answer.slice(start, end));
+  // 첫 번째는 칠해 둔 말을 보고, 그다음부터는 보지 않고 말한다
+  const showsKeywords = repeats === 0 && keywords.length > 0;
   const answerLabel = item.answer ? "답변 보기" : "답변 작성";
   // 적던 글이 사라지지 않게 수정하는 동안에는 숨긴다
   const switchLabel = step === 0 ? answerLabel : step === 1 && draft === null ? "연습하기" : null;
@@ -134,7 +140,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
       {step === 1 && (
         <>
           <div className="mt-5">
-            <AnswerText item={item} draft={draft} onDraftChange={setDraft} />
+            <AnswerText item={item} draft={draft} onDraftChange={setDraft} onHighlight={onHighlight} />
           </div>
           {draft === null ? (
             <ActionBar hasDivider className="mt-5">
@@ -160,11 +166,12 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
 
       {step === 2 && (
         <>
-          <p className="mt-2 text-base break-keep text-textSecondary">답변을 보지 말고, 막힘없이 나올 때까지 말해 보세요.</p>
+          <p className="mt-2 text-base break-keep text-textSecondary">{showsKeywords ? "처음에는 키워드만 보고 말해 보세요." : "답변을 보지 말고, 막힘없이 나올 때까지 말해 보세요."}</p>
           <TalkTimer
             startLabel={repeats >= REPEAT_COUNT ? "한 번 더 말하기" : `${repeats + 1}번째 말하기`}
             isSecondary={repeats >= REPEAT_COUNT}
             header={
+              <>
               <div role="img" aria-label={`세 번 중 ${Math.min(repeats, REPEAT_COUNT)}번 말했어요`} className="flex gap-2">
                 {Array.from({ length: REPEAT_COUNT }, (_, index) => (
                   <span key={index} className={cn("flex items-center justify-center w-9 h-9 rounded-full text-base font-bold", index < repeats ? "bg-hero text-hero-ink" : "bg-brand-soft text-brand-ink")}>
@@ -172,6 +179,16 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
                   </span>
                 ))}
               </div>
+              {showsKeywords && (
+                <ul aria-label="키워드" className="flex flex-wrap justify-center gap-2 list-none">
+                  {keywords.map((keyword, index) => (
+                    <li key={index} className="px-3 py-1.5 text-base font-semibold rounded-md bg-hero-soft text-hero-ink">
+                      {keyword}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              </>
             }
             isRecording={isRecording}
             onRecordingChange={onRecordingChange}
@@ -185,7 +202,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             <AppButton size="sm" variant="ghost" color="gray" aria-expanded={showsAnswer} onClick={() => setShowsAnswer((prev) => !prev)}>
               {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
             </AppButton>
-            {showsAnswer && <p className="w-full p-4 text-left text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text">{item.answer}</p>}
+            {showsAnswer && <p className="w-full p-4 text-left text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text"><HighlightText text={item.answer} highlights={item.highlights} /></p>}
           </TalkTimer>
         </>
       )}

@@ -62,7 +62,7 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
           <VersionPicker versions={item.versions} value={item.version} disabled={isEditing} onChange={(name) => versionActions.onPick(item, name)} />
         </div>
       )}
-      <AnswerText item={item} draft={draft} onDraftChange={onDraftChange} action={!showsQuestion && editButton} />
+      <AnswerText item={item} draft={draft} onDraftChange={onDraftChange} onHighlight={versionActions.onHighlight} action={!showsQuestion && editButton} />
       {isEditing ? (
         <ActionBar hasDivider className="mt-5">
           <AppButton variant="outline" disabled={isSaving} onClick={() => onDraftChange(null)}>

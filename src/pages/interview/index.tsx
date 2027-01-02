@@ -15,6 +15,8 @@ import type { AnswerRepo } from "@/entities/interview-answer/api/answerRepo.api"
 import { useAnswerRepo } from "@/entities/interview-answer/model/useAnswerRepo";
 import { addVersion, replaceVersionText } from "@/entities/interview-answer/model/answerVersion";
 import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
+import { carryHighlights, formatHighlights } from "@/entities/interview-answer/model/highlight";
+import type { Highlight } from "@/entities/interview-answer/model/highlight";
 import { useAnswerViews } from "@/entities/interview-answer/model/useAnswerViews";
 import { useInterviewAnswers } from "@/entities/interview-answer/model/useInterviewAnswers";
 import { getEditPatch, getPracticeQueue, getWeeklyAnswers, isReviewed } from "@/features/interview/model/practice";
@@ -100,12 +102,23 @@ export default function InterviewPractice() {
     }
   };
 
-  const handleEdit = async ({ source, version }: AnswerView, answer: string) => {
+  const handleEdit = async ({ source, version, answer: shown, highlights }: AnswerView, answer: string) => {
     try {
-      await editAnswer(source, getEditPatch(source, replaceVersionText(source.answer, version, answer)));
+      const marked = formatHighlights(answer, carryHighlights(shown, highlights, answer));
+      await editAnswer(source, getEditPatch(source, replaceVersionText(source.answer, version, marked)));
     } catch (error) {
       console.error("면접 답변 저장 실패:", error);
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
+      throw error;
+    }
+  };
+
+  const handleHighlight = async ({ source, version, answer }: AnswerView, highlights: Highlight[]) => {
+    try {
+      await editAnswer(source, getEditPatch(source, replaceVersionText(source.answer, version, formatHighlights(answer, highlights))));
+    } catch (error) {
+      console.error("형광펜 저장 실패:", error);
+      showToast("형광펜을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
       throw error;
     }
   };
@@ -129,7 +142,7 @@ export default function InterviewPractice() {
       showToast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", "error");
     });
 
-  const versionActions = { onPick: (item: AnswerView, name: string) => pickVersion(item.id, name), onAdd: setAddingItem };
+  const versionActions = { onPick: (item: AnswerView, name: string) => pickVersion(item.id, name), onAdd: setAddingItem, onHighlight: handleHighlight };
 
   const handlePracticeEdit = async (item: AnswerView, answer: string) => {
     // 답변을 적으면 순서가 바뀔 수 있어, 연습하던 질문을 붙잡아 둔다
@@ -225,7 +238,7 @@ export default function InterviewPractice() {
             {tab === "practice" && (
               <div className="grid items-start gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
                 {current ? (
-                  <PracticeCard key={current.id} item={toView(current)} onPickVersion={(name) => pickVersion(current.id, name)} isSaving={isSaving} isRecording={isRecording} onRecordingChange={setIsRecording} onEdit={(answer) => handlePracticeEdit(toView(current), answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
+                  <PracticeCard key={current.id} item={toView(current)} onHighlight={handleHighlight} onPickVersion={(name) => pickVersion(current.id, name)} isSaving={isSaving} isRecording={isRecording} onRecordingChange={setIsRecording} onEdit={(answer) => handlePracticeEdit(toView(current), answer)} onFinish={(result) => handleFinish(current, result)} onSkip={() => handleSkip(current)} />
                 ) : (
                   <p className="py-12 text-center text-textSecondary">이번 주 연습을 모두 완료했어요!</p>
                 )}

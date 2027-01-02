@@ -71,6 +71,7 @@ describe("답변 저장", () => {
   it("고치면 앞의 답변을 남기고, 그대로면 저장하지 않는다", () => {
     expect(getEditPatch(item("a"), " 새 답 ")).toEqual({ answer: "새 답", previousAnswer: "답" });
     expect(getEditPatch(item("a"), "답")).toEqual({});
+    expect(getEditPatch(item("a"), "==답==")).toEqual({ answer: "==답==" });
   });
   it("말하는 시간을 잰다", () => {
     expect(getSpeakingSeconds("가 ".repeat(330))).toBe(60);
