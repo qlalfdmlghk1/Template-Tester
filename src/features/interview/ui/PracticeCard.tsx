@@ -83,7 +83,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
         <Steps current={step} />
         {/* 같은 자리를 눌러 질문과 답변을 오간다 */}
         {switchLabel && (
-          <AppButton size="sm" variant="outline" className="shrink-0 w-24" onClick={step === 0 ? openAnswer : practiceAgain}>
+          <AppButton size="sm" variant="ghost" color="gray" className="shrink-0 -mr-3" iconRight={<AppIcon name="chevron-right" size={14} />} onClick={step === 0 ? openAnswer : practiceAgain}>
             {switchLabel}
           </AppButton>
         )}
