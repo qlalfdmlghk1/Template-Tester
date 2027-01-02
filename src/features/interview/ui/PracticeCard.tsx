@@ -56,6 +56,12 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
     if (!item.answer) setDraft("");
   };
 
+  /** 답변을 보다가 말하기부터 다시 한다 */
+  const practiceAgain = () => {
+    setHasTalked(false);
+    setStep(0);
+  };
+
   const saveDraft = async () => {
     if (draft === null) return;
     try {
@@ -79,6 +85,11 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
       </div>
       {/* 말할 때는 질문과 시계만 가운데에 두고, 답변을 읽을 때는 왼쪽부터 읽는다 */}
       <div className={cn("p-5 sm:p-6", step !== 1 && "text-center")}>
+      {step === 1 && draft === null && (
+        <AppButton className="float-right ml-3" variant="outline" onClick={practiceAgain}>
+          연습하기
+        </AppButton>
+      )}
       <p className={cn("flex flex-wrap items-center gap-2 text-sm font-semibold", step !== 1 && "justify-center")}>
         <span className="px-2.5 py-1 rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
         {typeof item.askedBy === "string" && <span className="px-2.5 py-1 rounded-sm bg-green-100 text-green-800">{getAskedLabel(item.askedBy)}</span>}
@@ -104,7 +115,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             isSecondary={hasTalked}
             nextAction={
               <AppButton key="answer" size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
-                {item.answer ? "내 답변과 비교하기" : "답변 작성"}
+                {item.answer ? "답변 보기" : "답변 작성"}
               </AppButton>
             }
             isRecording={isRecording}
