@@ -26,7 +26,7 @@ const STEPS = ["말하기", "비교하고 수정하기", "세 번 더 말하기"
 
 function Steps({ current }: { current: number }) {
   return (
-    <ol className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-2 px-5 sm:px-6 py-3.5 border-b border-border list-none">
+    <ol className="flex items-center gap-x-3 sm:gap-x-5 list-none">
       {STEPS.map((label, index) => (
         <li key={label} aria-current={index === current ? "step" : undefined} className={cn("flex items-center gap-2 text-sm", index === current ? "font-semibold text-text" : "text-textSecondary")}>
           <span aria-hidden="true" className={cn("flex items-center justify-center w-6 h-6 rounded-full text-sm font-bold", index <= current ? "bg-hero text-hero-ink" : "bg-gray-100 text-textSecondary")}>
@@ -69,9 +69,17 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
 
   return (
     <section aria-label="연습할 질문" className="overflow-hidden bg-surface rounded-lg shadow-card">
-      <Steps current={step} />
-      <div className="p-5 sm:p-6">
-      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+      <div className="flex items-center justify-between gap-3 min-h-[56px] px-5 sm:px-6 border-b border-border">
+        <Steps current={step} />
+        {step === 0 && (
+          <AppButton size="sm" variant="ghost" color="gray" className="shrink-0 -mr-3" iconRight={<AppIcon name="chevron-right" size={14} />} onClick={onSkip}>
+            다음 질문
+          </AppButton>
+        )}
+      </div>
+      {/* 말할 때는 질문과 시계만 가운데에 두고, 답변을 읽을 때는 왼쪽부터 읽는다 */}
+      <div className={cn("p-5 sm:p-6", step !== 1 && "text-center")}>
+      <p className={cn("flex flex-wrap items-center gap-2 text-sm font-semibold", step !== 1 && "justify-center")}>
         <span className="px-2.5 py-1 rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
         {typeof item.askedBy === "string" && <span className="px-2.5 py-1 rounded-sm bg-green-100 text-green-800">{getAskedLabel(item.askedBy)}</span>}
         {item.isMissed ? (
@@ -81,27 +89,28 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
         )}
         {item.result === "fix" && <span className="px-2.5 py-1 rounded-sm bg-yellow-100 text-yellow-800">지난번에 수정한 답변</span>}
       </p>
-      <h2 className="mt-3 text-2xl font-bold leading-snug tracking-tight text-text">{item.question}</h2>
+      <h2 className="mt-3 text-2xl font-bold leading-snug tracking-tight break-keep text-text">{item.question}</h2>
       {item.versions.length > 0 && (
-        <div className="mt-3">
+        <div className={cn("mt-3", step !== 1 && "[&>div]:justify-center")}>
           <VersionPicker versions={item.versions} value={item.version} disabled={draft !== null} onChange={onPickVersion} />
         </div>
       )}
 
       {step === 0 && (
         <>
-          <p className="mt-2 mb-5 text-base text-textSecondary">
-            {hasTalked ? "이제 내 답변과 비교해요." : item.answer ? "답변을 보지 말고 1분 동안 말해 보세요. 클로바노트를 켜 두고 말해도 좋아요." : "아직 적어 둔 답변이 없어요. 먼저 말해 보고 적어요."}
-          </p>
-          <TalkTimer startLabel={hasTalked ? "다시 말하기" : "1분 말하기"} isSecondary={hasTalked} isRecording={isRecording} onRecordingChange={onRecordingChange} onDone={handleTalked} />
-          <ActionBar hasDivider className="mt-5">
-          <AppButton size="lg" variant="outline" color="gray" onClick={onSkip}>
-            다음 질문
-          </AppButton>
-            <AppButton size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
-              {item.answer ? "내 답변과 비교하기" : "답변 작성"}
-            </AppButton>
-          </ActionBar>
+          <p className="mt-2 text-base break-keep text-textSecondary">{hasTalked ? "이제 내 답변과 비교해요." : item.answer ? "답변을 보지 말고 말해 보세요." : "아직 적어 둔 답변이 없어요. 먼저 말해 보고 적어요."}</p>
+          <TalkTimer
+            startLabel={hasTalked ? "다시 말하기" : "1분 말하기"}
+            isSecondary={hasTalked}
+            nextAction={
+              <AppButton key="answer" size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
+                {item.answer ? "내 답변과 비교하기" : "답변 작성"}
+              </AppButton>
+            }
+            isRecording={isRecording}
+            onRecordingChange={onRecordingChange}
+            onDone={handleTalked}
+          />
         </>
       )}
 
@@ -134,7 +143,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
 
       {step === 2 && (
         <>
-          <p className="mt-2 mb-5 text-base text-textSecondary">답변을 보지 말고, 막힘없이 나올 때까지 말해 보세요.</p>
+          <p className="mt-2 text-base break-keep text-textSecondary">답변을 보지 말고, 막힘없이 나올 때까지 말해 보세요.</p>
           <TalkTimer
             startLabel={repeats >= REPEAT_COUNT ? "한 번 더 말하기" : `${repeats + 1}번째 말하기`}
             isSecondary={repeats >= REPEAT_COUNT}
@@ -150,16 +159,17 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             isRecording={isRecording}
             onRecordingChange={onRecordingChange}
             onDone={handleRepeated}
-          />
-          {showsAnswer && <p className="mt-4 p-4 text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text">{item.answer}</p>}
-          <ActionBar hasDivider className="mt-5">
-          <AppButton size="lg" variant="outline" color="gray" onClick={() => setShowsAnswer((prev) => !prev)}>
-            {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
-          </AppButton>
-            <AppButton size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
-              {repeats >= REPEAT_COUNT ? "연습 완료" : "여기까지만 하기"}
+            nextAction={
+              <AppButton key="finish" size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
+                {repeats >= REPEAT_COUNT ? "연습 완료" : "여기까지만 하기"}
+              </AppButton>
+            }
+          >
+            <AppButton size="sm" variant="ghost" color="gray" aria-expanded={showsAnswer} onClick={() => setShowsAnswer((prev) => !prev)}>
+              {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
             </AppButton>
-          </ActionBar>
+            {showsAnswer && <p className="w-full p-4 text-left text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text">{item.answer}</p>}
+          </TalkTimer>
         </>
       )}
       </div>
