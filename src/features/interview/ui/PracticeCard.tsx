@@ -62,6 +62,10 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
     setStep(0);
   };
 
+  const answerLabel = item.answer ? "답변 보기" : "답변 작성";
+  // 적던 글이 사라지지 않게 수정하는 동안에는 숨긴다
+  const switchLabel = step === 0 ? answerLabel : step === 1 && draft === null ? "연습하기" : null;
+
   const saveDraft = async () => {
     if (draft === null) return;
     try {
@@ -77,19 +81,15 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
     <section aria-label="연습할 질문" className="overflow-hidden bg-surface rounded-lg shadow-card">
       <div className="flex items-center justify-between gap-3 min-h-[56px] px-5 sm:px-6 border-b border-border">
         <Steps current={step} />
-        {step === 0 && (
-          <AppButton size="sm" variant="ghost" color="gray" className="shrink-0 -mr-3" iconRight={<AppIcon name="chevron-right" size={14} />} onClick={onSkip}>
-            다음 질문
+        {/* 같은 자리를 눌러 질문과 답변을 오간다 */}
+        {switchLabel && (
+          <AppButton size="sm" variant="outline" className="shrink-0 w-24" onClick={step === 0 ? openAnswer : practiceAgain}>
+            {switchLabel}
           </AppButton>
         )}
       </div>
       {/* 말할 때는 질문과 시계만 가운데에 두고, 답변을 읽을 때는 왼쪽부터 읽는다 */}
       <div className={cn("p-5 sm:p-6", step !== 1 && "text-center")}>
-      {step === 1 && draft === null && (
-        <AppButton className="float-right ml-3" variant="outline" onClick={practiceAgain}>
-          연습하기
-        </AppButton>
-      )}
       <p className={cn("flex flex-wrap items-center gap-2 text-sm font-semibold", step !== 1 && "justify-center")}>
         <span className="px-2.5 py-1 rounded-sm bg-purple-100 text-purple-700">{item.category}</span>
         {typeof item.askedBy === "string" && <span className="px-2.5 py-1 rounded-sm bg-green-100 text-green-800">{getAskedLabel(item.askedBy)}</span>}
@@ -114,9 +114,15 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             startLabel={hasTalked ? "다시 말하기" : "1분 말하기"}
             isSecondary={hasTalked}
             nextAction={
-              <AppButton key="answer" size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
-                {item.answer ? "답변 보기" : "답변 작성"}
-              </AppButton>
+              hasTalked ? (
+                <AppButton key="answer" size="lg" onClick={openAnswer}>
+                  {answerLabel}
+                </AppButton>
+              ) : (
+                <AppButton key="skip" size="lg" variant="outline" onClick={onSkip}>
+                  다음 질문
+                </AppButton>
+              )
             }
             isRecording={isRecording}
             onRecordingChange={onRecordingChange}
