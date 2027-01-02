@@ -115,11 +115,9 @@ export default {
       },
       keyframes: {
         drop: { from: { opacity: '0', transform: 'translateY(-6px)' } },
-        twinkle: { '0%, 100%': { opacity: '0.9' }, '50%': { opacity: '0.2' } },
-        wave: { '0%, 100%': { transform: 'skewY(-5deg)' }, '50%': { transform: 'skewY(7deg) scaleX(0.92)' } },
         hop: { '0%, 100%': { transform: 'translateY(0)' }, '40%': { transform: 'translateY(-10px)' } },
       },
-      animation: { drop: 'drop 0.16s ease-out', hop: 'hop 0.5s ease-out 2', twinkle: 'twinkle 3s ease-in-out infinite', wave: 'wave 1.6s ease-in-out infinite' },
+      animation: { drop: 'drop 0.16s ease-out', hop: 'hop 0.5s ease-out 2' },
       boxShadow: {
         card: '0 2px 0 rgba(154, 72, 20, 0.06), 0 6px 20px rgba(154, 72, 20, 0.05)',
         // 누를 수 있는 카드에 올렸을 때
