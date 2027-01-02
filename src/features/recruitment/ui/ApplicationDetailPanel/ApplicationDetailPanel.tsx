@@ -1,5 +1,6 @@
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { cn } from "@/shared/lib/cn";
 import { safeUrl } from "@/shared/lib/safeUrl";
 import { formatSchedule } from "@/entities/job-application/model/schedule";
@@ -189,32 +190,21 @@ export function ApplicationDetailPanel({
         </ol>
       </section>
 
-      {/* 기업 조사는 지원 건이 아니라 기업을 다루므로 수정·삭제와 반대편에 둔다 */}
-      <footer className="flex items-center justify-between gap-2 pt-1 border-t border-border">
-        <div>
-          {onOpenResearch && (
-            <AppButton
-              variant="ghost"
-              color="primary"
-              size="sm"
-              onClick={onOpenResearch}
-              // 다른 화면으로 나간다는 신호 — 문구 뒤에 화살표를 붙인다.
-              // 간격은 AppButton 이 사이즈별로 정하므로 직접 감싸지 않는다
-              iconRight={<AppIcon name="chevron-right" size={14} />}
-            >
-              기업 조사
-            </AppButton>
-          )}
-        </div>
-
-        <div className="flex gap-2">
-          <AppButton variant="outline" color="gray" size="sm" onClick={onEdit}>
-            수정
+      <footer className="flex flex-col gap-2 pt-4 border-t border-border">
+        {onOpenResearch && (
+          // 다른 화면으로 나간다는 신호로 문구 뒤에 화살표를 붙인다
+          <AppButton fullWidth variant="ghost" onClick={onOpenResearch} iconRight={<AppIcon name="chevron-right" size={14} />}>
+            기업 조사
           </AppButton>
-          <AppButton variant="outline" color="red" size="sm" onClick={onDelete}>
+        )}
+        <ActionBar>
+          <AppButton variant="outline" color="red" onClick={onDelete}>
             삭제
           </AppButton>
-        </div>
+          <AppButton variant="outline" color="gray" onClick={onEdit}>
+            수정
+          </AppButton>
+        </ActionBar>
       </footer>
     </aside>
   );

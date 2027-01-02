@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
-import { ActionBar } from "./ActionBar";
 import { AnswerTags } from "./AnswerTags";
 import { AnswerText } from "./AnswerText";
 import { VersionPicker } from "./VersionPicker";
@@ -64,7 +64,7 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
       )}
       <AnswerText item={item} draft={draft} onDraftChange={onDraftChange} action={!showsQuestion && editButton} />
       {isEditing ? (
-        <ActionBar>
+        <ActionBar hasDivider className="mt-5">
           <AppButton variant="outline" disabled={isSaving} onClick={() => onDraftChange(null)}>
             취소
           </AppButton>
@@ -86,7 +86,7 @@ export function AnswerPanel({ item, versionActions, draft, onDraftChange, onSave
             {item.previousAnswer && showsPrevious && <p className="mt-1 whitespace-pre-line">{item.previousAnswer}</p>}
           </div>
           {onReview && (
-            <ActionBar>
+            <ActionBar hasDivider className="mt-5">
               {isReviewed ? (
                 <AppButton variant="outline" color="gray" onClick={() => onReview(false)}>
                   확인 취소

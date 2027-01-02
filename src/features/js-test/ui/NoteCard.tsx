@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import type { JsItem, JsQuestion, JsResult } from "@/entities/js-test/model/js-test.type";
 import { gradeAnswer } from "../model/grade";
@@ -90,34 +91,34 @@ export function NoteCard({ item, question, myAnswer, isPassed, nextLabel, onPass
         </div>
       )}
 
-      <div className="flex flex-col-reverse sm:flex-row justify-center gap-2 mt-6">
+      <ActionBar className="mt-6">
         {!isHidden && (
           <>
-            <AppButton size="lg" variant="ghost" color="gray" onClick={isPassed ? onNext : onFocus}>
+            <AppButton size="lg" variant="outline" color="gray" onClick={isPassed ? onNext : onFocus}>
               {isPassed ? nextLabel : "집중 훈련"}
             </AppButton>
-            <AppButton size="lg" className="sm:min-w-[200px]" onClick={toggle}>
+            <AppButton size="lg" onClick={toggle}>
               {isPassed ? "한 번 더 써 보기" : "가리고 써 보기"}
             </AppButton>
           </>
         )}
         {isHidden && !result?.isCorrect && (
           <>
-            <AppButton size="lg" variant="ghost" color="gray" onClick={toggle}>
+            <AppButton size="lg" variant="outline" color="gray" onClick={toggle}>
               외울 줄 보기
             </AppButton>
-            <AppButton size="lg" className="sm:min-w-[200px]" disabled={!text.trim()} loading={isGrading} onClick={check}>
+            <AppButton size="lg" disabled={!text.trim()} loading={isGrading} onClick={check}>
               확인
             </AppButton>
           </>
         )}
         {isHidden && result?.isCorrect && (
           // 맞힌 뒤 Enter를 한 번 더 누르면 다음 것으로 간다
-          <AppButton size="lg" className="sm:min-w-[200px]" autoFocus onClick={onNext}>
+          <AppButton size="lg" autoFocus onClick={onNext}>
             {nextLabel}
           </AppButton>
         )}
-      </div>
+      </ActionBar>
     </div>
   );
 }

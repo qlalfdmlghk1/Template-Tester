@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppFallback from "@/shared/ui/molecules/AppFallback/AppFallback";
 import { AppIconTile } from "@/shared/ui/atoms/AppIconTile";
 import AppSelect from "@/shared/ui/atoms/AppSelect/AppSelect";
@@ -651,11 +652,11 @@ export default function WrongNotes() {
               label="다른 사용자에게 공유하기"
             />
 
-            <div className="flex justify-end pt-4">
+            <ActionBar className="pt-4">
               <AppButton variant="solid" size="lg" onClick={handleSubmit} disabled={isSubmitting}>
                 {isSubmitting ? "저장 중..." : "오답노트 저장"}
               </AppButton>
-            </div>
+            </ActionBar>
           </div>
         )}
       </div>

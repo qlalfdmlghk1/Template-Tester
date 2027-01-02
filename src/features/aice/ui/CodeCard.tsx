@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { AICE_TOPICS } from "@/entities/aice/model/items";
 import type { AiceItem } from "@/entities/aice/model/items";
@@ -117,26 +118,26 @@ export function CodeCard({ item, isReview, nextLabel, onPass, onMiss, onNext }: 
         </>
       )}
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-6">
+      <ActionBar className="mt-6">
         {!isHidden ? (
-          <AppButton size="lg" className="sm:min-w-[200px]" onClick={hide}>
+          <AppButton size="lg" onClick={hide}>
             가리고 써 보기
           </AppButton>
         ) : result?.isCorrect ? (
-          <AppButton size="lg" className="sm:min-w-[200px]" autoFocus onClick={onNext}>
+          <AppButton size="lg" autoFocus onClick={onNext}>
             {nextLabel}
           </AppButton>
         ) : (
           <>
-            <AppButton size="lg" variant="ghost" color="gray" disabled={step !== "idle"} onClick={show}>
+            <AppButton size="lg" variant="outline" color="gray" disabled={step !== "idle"} onClick={show}>
               외울 코드 보기
             </AppButton>
-            <AppButton size="lg" className="sm:min-w-[200px]" disabled={!text.trim()} loading={step !== "idle"} onClick={check}>
+            <AppButton size="lg" disabled={!text.trim()} loading={step !== "idle"} onClick={check}>
               실행해서 확인
             </AppButton>
           </>
         )}
-      </div>
+      </ActionBar>
     </div>
   );
 }

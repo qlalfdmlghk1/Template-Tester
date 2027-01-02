@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { AppTabs } from "@/shared/ui/atoms/AppTabs";
 import { AppConfirmDialog } from "@/shared/ui/molecules/AppConfirmDialog";
 import { useToast } from "@/shared/ui/molecules/AppToast";
@@ -61,7 +62,7 @@ function Notice({ title, detail, children }: { title: string; detail: string; ch
     <section className="p-6 sm:p-8 text-center bg-surface rounded-lg shadow-card">
       <h2 className="text-lg font-bold text-text">{title}</h2>
       <p className="mt-1 text-base text-textSecondary">{detail}</p>
-      {children && <div className="flex flex-wrap justify-center gap-2 mt-5">{children}</div>}
+      {children && <ActionBar className="mt-5">{children}</ActionBar>}
     </section>
   );
 }
@@ -136,12 +137,12 @@ export default function JsTest() {
 
   const needsTest = (
     <Notice title="진단평가를 먼저 응시해 주세요" detail="틀리거나 헷갈린 문법만 여기에 모여요.">
-      <AppButton onClick={() => setTab("test")}>진단평가 응시</AppButton>
+      <AppButton size="lg" onClick={() => setTab("test")}>진단평가 응시</AppButton>
     </Notice>
   );
 
-  const importButton = (
-    <AppButton variant="ghost" color="gray" onClick={() => setIsImporting(true)}>
+  const renderImportButton = (variant: "outline" | "ghost") => (
+    <AppButton size="lg" variant={variant} color="gray" onClick={() => setIsImporting(true)}>
       시험지 결과 가져오기
     </AppButton>
   );
@@ -150,8 +151,8 @@ export default function JsTest() {
     if (!state) {
       return (
         <Notice title={`기본 문법 ${JS_IDS.length}문제`} detail="쓴 코드를 실제로 실행해서 채점해요. 모범 답안과 달라도 결과가 맞으면 정답이에요. 3분 넘게 막히면 모르겠어요를 누르고, 중간에 나가도 이어서 풀 수 있어요.">
-          <AppButton onClick={() => save((prev) => prev)}>진단평가 시작</AppButton>
-          {importButton}
+          {renderImportButton("outline")}
+          <AppButton size="lg" onClick={() => save((prev) => prev)}>진단평가 시작</AppButton>
         </Notice>
       );
     }
@@ -159,7 +160,7 @@ export default function JsTest() {
       return (
         <>
           {renderRunner("test", "JS 문법 진단평가", state.test)}
-          <div className="flex justify-center mt-4">{importButton}</div>
+          <div className="flex justify-center mt-4">{renderImportButton("ghost")}</div>
         </>
       );
     }
@@ -198,7 +199,7 @@ export default function JsTest() {
       if (left === 0) return <Notice title="전부 통과했어요!" detail="이제 코테를 시작하기 전에 5문제씩 몸을 풀어요." />;
       return (
         <Notice title={`${left}개가 남았어요`} detail="남은 문법은 훈련에서 하나씩 외워요. 지금 한 번 더 풀어도 돼요.">
-          <AppButton onClick={() => save(startRetest)}>남은 것만 다시 풀기</AppButton>
+          <AppButton size="lg" onClick={() => save(startRetest)}>남은 것만 다시 풀기</AppButton>
         </Notice>
       );
     }
@@ -206,7 +207,7 @@ export default function JsTest() {
     if (count === 0) return <Notice title="재시험이 필요 없어요" detail="모든 문법을 자신 있게 맞혔어요." />;
     return (
       <Notice title={`재시험 ${count}문제`} detail="틀린 문법을 조건이 다른 새 문제로 내요.">
-        <AppButton onClick={() => save(startRetest)}>재시험 시작</AppButton>
+        <AppButton size="lg" onClick={() => save(startRetest)}>재시험 시작</AppButton>
       </Notice>
     );
   };
@@ -229,7 +230,7 @@ export default function JsTest() {
       const missed = state.review.ids.length - correct;
       return (
         <Notice title={missed === 0 ? "하나도 안 잊었어요!" : correct === 0 ? `${missed}개를 잊었어요` : `${correct}개는 기억하고, ${missed}개는 잊었어요`} detail={missed === 0 ? "다음에는 더 오래 있다가 물어볼게요." : "잊은 것은 블록이 비었어요. 그 유형을 훈련해서 다시 채워요."}>
-          <AppButton
+          <AppButton size="lg"
             onClick={() => {
               closeReview();
               setTab("test");
@@ -258,10 +259,10 @@ export default function JsTest() {
     if (finishedTopic !== null) {
       return (
         <Notice title={`${JS_TOPICS[finishedTopic]} 집중 훈련 완료!`} detail="내일 한 번 더 나와요. 그때도 맞히면 정말 외운 거예요.">
-          <AppButton onClick={() => setTab("test")}>유형별 성취도 보기</AppButton>
-          <AppButton variant="outline" color="gray" onClick={() => setFinishedTopic(null)}>
+          <AppButton size="lg" variant="outline" color="gray" onClick={() => setFinishedTopic(null)}>
             오늘의 훈련 보기
           </AppButton>
+          <AppButton size="lg" onClick={() => setTab("test")}>유형별 성취도 보기</AppButton>
         </Notice>
       );
     }
@@ -278,7 +279,7 @@ export default function JsTest() {
     if (!warmup && focusIds.length > 0 && checkCount > 0) {
       return (
         <Notice title={`훈련한 문법 확인 ${checkCount}문제`} detail="하루 지나고도 기억나는지 봐요. 틀리면 다시 훈련해요.">
-          <AppButton onClick={openToday}>확인 시작</AppButton>
+          <AppButton size="lg" onClick={openToday}>확인 시작</AppButton>
         </Notice>
       );
     }
@@ -290,7 +291,7 @@ export default function JsTest() {
           title={isEnough ? `오늘 집중 훈련 ${doneCount}개 완료!` : `집중 훈련할 문법 ${focusIds.length}개`}
           detail={`${warmupResult}${isEnough ? `남은 ${focusIds.length}개는 내일 해도 돼요. 이제 코테를 시작해요.` : `다시 보려고 표시했거나 두 번 이상 틀린 문법이에요. 하루에 ${FOCUS_PER_DAY}개씩만 해요.`}`}
         >
-          <AppButton {...(isEnough && { variant: "outline", color: "gray" })} onClick={() => focusOn(focusIds[0])}>
+          <AppButton size="lg" {...(isEnough && { variant: "outline", color: "gray" })} onClick={() => focusOn(focusIds[0])}>
             {isEnough ? "하나 더 하기" : "집중 훈련 시작"}
           </AppButton>
         </Notice>
@@ -300,7 +301,7 @@ export default function JsTest() {
     if (doneCount > 0) {
       return (
         <Notice title="오늘의 훈련 완료!" detail={`집중 훈련을 ${doneCount}개 통과했어요. 내일 한 번 더 확인해요.`}>
-          <AppButton variant="outline" color="gray" onClick={openToday}>
+          <AppButton size="lg" variant="outline" color="gray" onClick={openToday}>
             5문제 더 풀기
           </AppButton>
         </Notice>
@@ -308,7 +309,7 @@ export default function JsTest() {
     }
     return (
       <Notice title="오늘의 5문제" detail="자주 틀린 문법부터 나와요. 숫자와 조건은 매번 바뀌어요.">
-        <AppButton onClick={openToday}>몸풀기 시작</AppButton>
+        <AppButton size="lg" onClick={openToday}>몸풀기 시작</AppButton>
       </Notice>
     );
   };

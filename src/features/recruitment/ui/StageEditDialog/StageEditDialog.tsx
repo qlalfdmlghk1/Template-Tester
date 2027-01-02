@@ -58,10 +58,10 @@ export function StageEditDialog({
       bodyClassName="gap-4"
       footer={
         <>
-          <AppButton type="button" variant="outline" color="gray" size="sm" onClick={onClose} disabled={saving}>
+          <AppButton type="button" variant="outline" color="gray" onClick={onClose} disabled={saving}>
             취소
           </AppButton>
-          <AppButton type="submit" form={STAGE_EDIT_FORM_ID} size="sm" loading={saving}>
+          <AppButton type="submit" form={STAGE_EDIT_FORM_ID} loading={saving}>
             저장
           </AppButton>
         </>

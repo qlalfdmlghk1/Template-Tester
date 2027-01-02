@@ -50,10 +50,10 @@ export function ExamImportDialog({ onClose, onImport }: ExamImportDialogProps) {
       description="시험지에서 ‘보내기’를 누른 뒤 여기에 붙여 넣으세요."
       footer={
         <>
-          <AppButton variant="outline" color="gray" size="sm" onClick={onClose} disabled={isSaving}>
+          <AppButton variant="outline" color="gray" onClick={onClose} disabled={isSaving}>
             취소
           </AppButton>
-          <AppButton size="sm" onClick={handleSave} disabled={!exam} loading={isSaving}>
+          <AppButton onClick={handleSave} disabled={!exam} loading={isSaving}>
             오답 담기
           </AppButton>
         </>

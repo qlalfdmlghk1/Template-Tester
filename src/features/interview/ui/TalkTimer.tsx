@@ -73,7 +73,7 @@ export function TalkTimer({ startLabel, header, isSecondary = false, isRecording
       </div>
       {isTalking && isRecording && isBlocked && <p className="text-sm text-textSecondary">마이크를 쓸 수 없어서 시간만 재요.</p>}
       {!isTalking && audioUrl && <audio controls src={audioUrl} aria-label="방금 녹음한 내 답변" className="w-full max-w-[400px]" />}
-      <AppButton size="lg" variant={!isTalking && isSecondary ? "outline" : "solid"} className="w-full sm:w-auto sm:min-w-[200px]" onClick={isTalking ? handleStop : handleStart}>
+      <AppButton size="lg" variant={!isTalking && isSecondary ? "outline" : "solid"} className="w-full" onClick={isTalking ? handleStop : handleStart}>
         {isTalking ? "다 말했어요" : startLabel}
       </AppButton>
       {!isTalking && <AppSwitch size="sm" label="여기서 녹음도 하기" checked={isRecording} onChange={onRecordingChange} />}

@@ -220,7 +220,6 @@ export function PostingPasteDialog({
             type="button"
             variant="outline"
             color="gray"
-            size="sm"
             onClick={onClose}
             disabled={extracting}
           >
@@ -229,7 +228,6 @@ export function PostingPasteDialog({
           <AppButton
             type="submit"
             form={POSTING_FORM_ID}
-            size="sm"
             disabled={extracting || !canSubmit}
           >
             {extracting

@@ -34,7 +34,7 @@ export function ImportResultDialog({ answeredCount, onImport, onClose }: ImportR
       onSubmit={submit}
       footer={
         <>
-          <AppButton variant="ghost" color="gray" onClick={onClose}>
+          <AppButton variant="outline" color="gray" onClick={onClose}>
             취소
           </AppButton>
           <AppButton type="submit" form={FORM_ID} disabled={!text.trim()}>

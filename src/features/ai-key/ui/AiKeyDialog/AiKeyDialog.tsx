@@ -84,10 +84,10 @@ export function AiKeyDialog({ onClose }: AiKeyDialogProps) {
       onSubmit={handleSave}
       footer={
         <>
-          <AppButton type="button" variant="outline" color="gray" size="sm" onClick={onClose}>
+          <AppButton type="button" variant="outline" color="gray" onClick={onClose}>
             닫기
           </AppButton>
-          <AppButton type="submit" form={AI_KEY_FORM_ID} size="sm" disabled={!trimmed}>
+          <AppButton type="submit" form={AI_KEY_FORM_ID} disabled={!trimmed}>
             저장
           </AppButton>
         </>

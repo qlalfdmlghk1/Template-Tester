@@ -101,7 +101,7 @@ export default function Aice() {
                         <h2 className="text-xl font-bold text-text">{written > 0 ? `오늘의 코드 ${written}개를 완료했어요!` : "오늘 복습할 코드가 없어요"}</h2>
                         <p className="mt-1 text-base text-textSecondary">{getLearnedCount(state) < AICE_IDS.length ? "내일 다시 보고, 새 코드를 이어서 외워요." : "코드를 모두 외웠어요. 잊을 때가 되면 다시 나와요."}</p>
                         {getLearnedCount(state) < AICE_IDS.length && (
-                          <AppButton variant="outline" className="mt-5" onClick={() => setExtra((prev) => prev + AICE_PER_DAY)}>
+                          <AppButton fullWidth size="lg" variant="outline" className="mt-5" onClick={() => setExtra((prev) => prev + AICE_PER_DAY)}>
                             {AICE_PER_DAY}개 더 외우기
                           </AppButton>
                         )}

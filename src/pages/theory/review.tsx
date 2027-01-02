@@ -94,7 +94,7 @@ export default function CsNotesReview() {
             <p className="mt-2 text-sm text-textSecondary">
               {queue.length > correctCount ? "틀린 문제는 내일 다시 나와요." : "다음 복습 날에 다시 만나요."}
             </p>
-            <AppButton fullWidth className="mt-8 sm:max-w-60" size="lg" onClick={() => navigate("/theory")}>
+            <AppButton fullWidth className="mt-8" size="lg" onClick={() => navigate("/theory")}>
               목록으로
             </AppButton>
           </div>

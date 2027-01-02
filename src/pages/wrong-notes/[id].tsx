@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppChip from "@/shared/ui/atoms/AppChip/AppChip";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import AppSelect from "@/shared/ui/atoms/AppSelect/AppSelect";
@@ -298,9 +299,11 @@ export default function WrongNoteDetail() {
               label="다른 사용자에게 공유하기"
             />
 
-            <div className="flex justify-end gap-3 pt-4">
+            <ActionBar className="pt-4">
               <AppButton
-                variant="ghost"
+                size="lg"
+                variant="outline"
+                color="gray"
                 onClick={() => {
                   setInitialData(noteToFormData(note));
                   handleCancel();
@@ -308,10 +311,10 @@ export default function WrongNoteDetail() {
               >
                 취소
               </AppButton>
-              <AppButton variant="solid" onClick={handleSubmit} disabled={isSubmitting}>
+              <AppButton variant="solid" size="lg" onClick={handleSubmit} disabled={isSubmitting}>
                 {isSubmitting ? "저장 중..." : "저장"}
               </AppButton>
-            </div>
+            </ActionBar>
           </div>
         </div>
       </div>

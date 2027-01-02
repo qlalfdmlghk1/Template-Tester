@@ -1,4 +1,5 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 
 /** 시험 접수 기간에만 보이는 알림 */
 export function RegisterNotice({ daysLeft, onRegister }: { daysLeft: number; onRegister: () => void }) {
@@ -8,14 +9,14 @@ export function RegisterNotice({ daysLeft, onRegister }: { daysLeft: number; onR
         <p className="text-base font-bold">AICE 접수 기간이에요{daysLeft === 0 ? ", 오늘까지예요" : `, ${daysLeft}일 남았어요`}</p>
         <p className="text-sm">3월 1일부터 19일까지예요. 바뀔 수 있으니 공식 사이트에서 확인하세요.</p>
       </div>
-      <div className="flex gap-2">
-        <AppButton variant="outline" size="sm" onClick={() => window.open("https://aice.study", "_blank", "noopener")}>
+      <ActionBar className="w-full">
+        <AppButton variant="outline" onClick={() => window.open("https://aice.study", "_blank", "noopener")}>
           접수하러 가기
         </AppButton>
-        <AppButton size="sm" onClick={onRegister}>
+        <AppButton onClick={onRegister}>
           접수했어요
         </AppButton>
-      </div>
+      </ActionBar>
     </section>
   );
 }

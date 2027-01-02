@@ -1,4 +1,5 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { AppCheckbox } from "@/shared/ui/atoms/AppCheckbox";
 import { cn } from "@/shared/lib/cn";
 import type { ResearchSource } from "@/shared/model/aiSource";
@@ -115,16 +116,15 @@ export function AiFieldPreview<Field extends string>({
         })}
       </ul>
 
-      <div className="flex justify-end">
+      <ActionBar>
         <AppButton
           type="button"
-          size="xs"
           onClick={onApply}
           disabled={selectedFields.length === 0}
         >
           선택한 {selectedFields.length}개 반영
         </AppButton>
-      </div>
+      </ActionBar>
     </section>
   );
 }

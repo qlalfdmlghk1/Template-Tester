@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import AppProgressRing from "@/shared/ui/atoms/AppProgressRing/AppProgressRing";
 import { cn } from "@/shared/lib/cn";
@@ -117,8 +118,8 @@ export function NoteStudy({ state, topic, onPass, onToggleHard, onFocus, onRetes
           <div className="py-6 text-center">
             <h2 className="text-xl font-bold text-text">표시한 것을 다 봤어요!</h2>
             <p className="mt-1 text-base text-textSecondary">{hardIds.length > 0 ? "아직 어려우면 집중 훈련으로 손에 익혀요." : "표시한 것이 이제 없어요."}</p>
-            <div className="flex flex-wrap justify-center gap-2 mt-5">
-              <AppButton size="lg" variant="ghost" color="gray" onClick={() => openDay(day)}>
+            <ActionBar className="mt-5">
+              <AppButton size="lg" variant="outline" color="gray" onClick={() => openDay(day)}>
                 전체로 돌아가기
               </AppButton>
               {hardIds.length > 0 && (
@@ -126,13 +127,13 @@ export function NoteStudy({ state, topic, onPass, onToggleHard, onFocus, onRetes
                   집중 훈련 하기
                 </AppButton>
               )}
-            </div>
+            </ActionBar>
           </div>
         ) : isDone ? (
           <div className="py-6 text-center">
             <h2 className="text-xl font-bold text-text">{nextDay === -1 ? "약점을 다 외웠어요!" : `${day + 1}일차를 다 외웠어요!`}</h2>
             <p className="mt-1 text-base text-textSecondary">{nextDay === -1 ? "이제 다른 문제로 정말 외웠는지 봐요." : `${nextDay + 1}일차는 내일 해도 돼요.`}</p>
-            <AppButton className="mt-5" size="lg" {...(nextDay !== -1 && { variant: "outline", color: "gray" })} onClick={() => (nextDay === -1 ? onRetest() : openDay(nextDay))}>
+            <AppButton fullWidth className="mt-5" size="lg" {...(nextDay !== -1 && { variant: "outline", color: "gray" })} onClick={() => (nextDay === -1 ? onRetest() : openDay(nextDay))}>
               {nextDay === -1 ? "재시험 보러 가기" : `${nextDay + 1}일차 미리 하기`}
             </AppButton>
           </div>

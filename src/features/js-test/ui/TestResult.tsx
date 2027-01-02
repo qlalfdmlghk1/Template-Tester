@@ -1,4 +1,5 @@
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { parseDateKey } from "@/shared/lib/date";
 import { getCorrectCount, getWeakIds } from "@/entities/js-test/model/jsTest";
 import type { JsTest } from "@/entities/js-test/model/js-test.type";
@@ -41,12 +42,16 @@ export function TestResult({ state, today, unsolvedCount, onSolveAdded, onOpenNo
         <TopicSkill state={state} onOpenNote={onOpenNote} onFocusTopic={onFocusTopic} today={today} onReview={onReview} />
       </div>
 
-      <div className="flex flex-wrap gap-2 mt-5">
-        {weakCount > 0 && <AppButton className="flex-1 whitespace-nowrap" onClick={onStudy}>약점 {weakCount}개 외우기</AppButton>}
-        <AppButton className="flex-1 whitespace-nowrap" variant="outline" color="gray" onClick={onRestart}>
+      <ActionBar className="mt-5">
+        <AppButton size="lg" variant="outline" color="gray" onClick={onRestart}>
           다른 문제로 다시 응시
         </AppButton>
-      </div>
+        {weakCount > 0 && (
+          <AppButton size="lg" onClick={onStudy}>
+            약점 {weakCount}개 외우기
+          </AppButton>
+        )}
+      </ActionBar>
 
       <h3 className="mt-7 mb-1 text-base font-bold text-text">성적 기록</h3>
       <ul className="list-none divide-y divide-border">

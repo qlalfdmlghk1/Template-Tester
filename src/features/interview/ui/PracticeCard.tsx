@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppIcon from "@/shared/ui/atoms/AppIcon/AppIcon";
 import { cn } from "@/shared/lib/cn";
 import type { AnswerView } from "@/entities/interview-answer/model/answerVersion";
 import type { AnswerResult } from "@/entities/interview-answer/model/interview-answer.type";
 import { REPEAT_COUNT, getAskedLabel } from "../model/practice";
-import { ActionBar } from "./ActionBar";
 import { AnswerText } from "./AnswerText";
 import { TalkTimer } from "./TalkTimer";
 import { VersionPicker } from "./VersionPicker";
@@ -94,13 +94,10 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             {hasTalked ? "이제 내 답변과 비교해요." : item.answer ? "답변을 보지 말고 1분 동안 말해 보세요. 클로바노트를 켜 두고 말해도 좋아요." : "아직 적어 둔 답변이 없어요. 먼저 말해 보고 적어요."}
           </p>
           <TalkTimer startLabel={hasTalked ? "다시 말하기" : "1분 말하기"} isSecondary={hasTalked} isRecording={isRecording} onRecordingChange={onRecordingChange} onDone={handleTalked} />
-          <ActionBar
-            start={
-              <AppButton size="lg" variant="ghost" color="gray" onClick={onSkip}>
-                다음 질문
-              </AppButton>
-            }
-          >
+          <ActionBar hasDivider className="mt-5">
+          <AppButton size="lg" variant="outline" color="gray" onClick={onSkip}>
+            다음 질문
+          </AppButton>
             <AppButton size="lg" variant={hasTalked ? "solid" : "outline"} onClick={openAnswer}>
               {item.answer ? "내 답변과 비교하기" : "답변 작성"}
             </AppButton>
@@ -114,7 +111,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             <AnswerText item={item} draft={draft} onDraftChange={setDraft} />
           </div>
           {draft === null ? (
-            <ActionBar>
+            <ActionBar hasDivider className="mt-5">
               <AppButton size="lg" variant="outline" onClick={() => setDraft(item.answer)}>
                 수정하기
               </AppButton>
@@ -123,7 +120,7 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
               </AppButton>
             </ActionBar>
           ) : (
-            <ActionBar>
+            <ActionBar hasDivider className="mt-5">
               <AppButton size="lg" variant="outline" disabled={isSaving} onClick={() => (item.answer ? setDraft(null) : onSkip())}>
                 {item.answer ? "취소" : "나중에"}
               </AppButton>
@@ -155,13 +152,10 @@ export function PracticeCard({ item, onPickVersion, isSaving, isRecording, onRec
             onDone={handleRepeated}
           />
           {showsAnswer && <p className="mt-4 p-4 text-base leading-relaxed whitespace-pre-line rounded-md bg-gray-100 text-text">{item.answer}</p>}
-          <ActionBar
-            start={
-              <AppButton size="lg" variant="ghost" color="gray" onClick={() => setShowsAnswer((prev) => !prev)}>
-                {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
-              </AppButton>
-            }
-          >
+          <ActionBar hasDivider className="mt-5">
+          <AppButton size="lg" variant="outline" color="gray" onClick={() => setShowsAnswer((prev) => !prev)}>
+            {showsAnswer ? "답변 가리기" : "답변 잠깐 보기"}
+          </AppButton>
             <AppButton size="lg" variant={repeats >= REPEAT_COUNT ? "solid" : "outline"} loading={isSaving} onClick={() => onFinish(isEdited ? "fix" : "good")}>
               {repeats >= REPEAT_COUNT ? "연습 완료" : "여기까지만 하기"}
             </AppButton>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppSwitch from "@/shared/ui/atoms/AppSwitch/AppSwitch";
 import { cn } from "@/shared/lib/cn";
 import { getJsItem } from "@/entities/js-test/model/items";
@@ -76,28 +77,28 @@ export function QuestionRunner({ title, run, flags = [], onToggleFlag, onSubmit,
 
       {result && <ResultNote result={result} answer={question.answer} tip={item.tip} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mt-5">
-        {onToggleFlag ? (
+      {onToggleFlag && (
+        <div className="flex justify-center mt-5">
           <AppSwitch checked={flags.includes(currentId)} onChange={() => onToggleFlag(currentId)} label="헷갈렸어요" />
-        ) : (
-          <span />
-        )}
+        </div>
+      )}
+      <ActionBar className="mt-5">
         {result ? (
           // 낸 뒤에 Enter를 한 번 더 누르면 다음 문제로 간다
-          <AppButton key="next" autoFocus onClick={() => (nextId ? setCurrentId(nextId) : onFinish())}>
+          <AppButton key="next" size="lg" autoFocus onClick={() => (nextId ? setCurrentId(nextId) : onFinish())}>
             {nextId ? "다음 문제" : "결과 보기"}
           </AppButton>
         ) : (
-          <div className="flex gap-2">
-            <AppButton key="skip" variant="ghost" color="gray" disabled={isGrading} onClick={() => submit("")}>
+          <>
+            <AppButton key="skip" size="lg" variant="outline" color="gray" disabled={isGrading} onClick={() => submit("")}>
               모르겠어요
             </AppButton>
-            <AppButton key="submit" disabled={!answer.trim()} loading={isGrading} onClick={() => submit(answer)}>
+            <AppButton key="submit" size="lg" disabled={!answer.trim()} loading={isGrading} onClick={() => submit(answer)}>
               제출
             </AppButton>
-          </div>
+          </>
         )}
-      </div>
+      </ActionBar>
 
       {ids.length > 5 && (
         <details className="mt-5 pt-4 border-t border-border">

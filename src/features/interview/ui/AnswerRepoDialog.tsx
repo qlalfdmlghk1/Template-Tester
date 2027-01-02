@@ -63,14 +63,14 @@ export function AnswerRepoDialog({ repo, onClose, onConnect, onDisconnect }: Ans
       footer={
         <>
           {repo && (
-            <AppButton variant="ghost" color="gray" size="sm" className="mr-auto" onClick={handleDisconnect} disabled={isSaving}>
+            <AppButton variant="outline" color="gray" onClick={handleDisconnect} disabled={isSaving}>
               연결 끊기
             </AppButton>
           )}
-          <AppButton variant="outline" color="gray" size="sm" onClick={onClose} disabled={isSaving}>
+          <AppButton variant="outline" color="gray" onClick={onClose} disabled={isSaving}>
             취소
           </AppButton>
-          <AppButton size="sm" type="submit" form={FORM_ID} disabled={!path.trim() || !token.trim()} loading={isSaving}>
+          <AppButton type="submit" form={FORM_ID} disabled={!path.trim() || !token.trim()} loading={isSaving}>
             연결
           </AppButton>
         </>

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { cn } from "@/shared/lib/cn";
 import { JS_TOPICS } from "@/entities/js-test/model/topics";
 import { FOCUS_STREAK } from "@/entities/js-test/model/jsTest";
@@ -72,11 +73,11 @@ function CopyStep({ item, onDone }: { item: JsItem; onDone: () => void }) {
           다른 글자가 있어요. 괄호와 따옴표를 한 번 더 보세요.
         </p>
       )}
-      <div className="flex justify-end mt-4">
-        <AppButton type="submit" disabled={!text.trim()}>
+      <ActionBar className="mt-4">
+        <AppButton type="submit" size="lg" disabled={!text.trim()}>
           확인
         </AppButton>
-      </div>
+      </ActionBar>
     </form>
   );
 }
@@ -116,22 +117,22 @@ function SolveStep({ item, focus, onDone }: { item: JsItem; focus: JsFocus; onDo
           <pre className="p-3 rounded-md bg-brand-soft text-base font-mono font-semibold whitespace-pre-wrap break-words text-brand-ink"><CodeText code={item.key} /></pre>
         </div>
       )}
-      <div className="flex justify-end gap-2 mt-5">
+      <ActionBar className="mt-5">
         {result ? (
-          <AppButton key="next" autoFocus onClick={next}>
+          <AppButton key="next" size="lg" autoFocus onClick={next}>
             {isPassing ? (hasNext ? "다음 문법" : "훈련 완료") : !result.isCorrect && isRecall ? "다시 쓰기" : "다음"}
           </AppButton>
         ) : (
           <>
-            <AppButton key="skip" variant="ghost" color="gray" disabled={isGrading} onClick={() => submit("")}>
+            <AppButton key="skip" size="lg" variant="outline" color="gray" disabled={isGrading} onClick={() => submit("")}>
               모르겠어요
             </AppButton>
-            <AppButton key="submit" disabled={!text.trim()} loading={isGrading} onClick={() => submit(text)}>
+            <AppButton key="submit" size="lg" disabled={!text.trim()} loading={isGrading} onClick={() => submit(text)}>
               제출
             </AppButton>
           </>
         )}
-      </div>
+      </ActionBar>
     </>
   );
 }

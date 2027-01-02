@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppModal from "@/shared/ui/molecules/AppModal/AppModal";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
@@ -61,16 +62,18 @@ export function WeekCheck({ title, week, initial, initialPlan, lockedUntil, clos
       onClose={onClose}
       bodyClassName="gap-0"
       footer={
-        <div className="flex items-center justify-between w-full gap-3">
-          <p className="text-base text-text whitespace-nowrap">
+        <div className="flex flex-col gap-3">
+          <p className="text-base text-center text-text">
             공부할 날 <span className="font-bold text-primary">{goal}일</span>
           </p>
-          <div className="flex gap-2">
-            <AppButton variant="ghost" color="gray" onClick={onClose}>
+          <ActionBar>
+            <AppButton size="lg" variant="outline" color="gray" onClick={onClose}>
               {closeLabel}
             </AppButton>
-            <AppButton onClick={() => onSave(choices, plan)}>저장</AppButton>
-          </div>
+            <AppButton size="lg" onClick={() => onSave(choices, plan)}>
+              저장
+            </AppButton>
+          </ActionBar>
         </div>
       }
     >

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { AppTextarea } from "@/shared/ui/atoms/AppTextarea";
 import { cn } from "@/shared/lib/cn";
@@ -470,25 +471,23 @@ export function CompanyResearchForm({
       </div>
 
       {/* 폼이 길어 끝까지 내리지 않아도 저장할 수 있게 아래에 붙여 둔다 */}
-      <div className="sticky bottom-0 flex justify-end gap-2 py-3 bg-background border-t border-border">
+      <ActionBar className="sticky bottom-0 py-3 bg-background border-t border-border">
         <AppButton
           type="button"
           variant="outline"
           color="gray"
-          size="sm"
           onClick={onCancel}
         >
           취소
         </AppButton>
         <AppButton
           type="submit"
-          size="sm"
           loading={saving}
           disabled={!canSubmit}
         >
           저장
         </AppButton>
-      </div>
+      </ActionBar>
     </form>
   );
 }

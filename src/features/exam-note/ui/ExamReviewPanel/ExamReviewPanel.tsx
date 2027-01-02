@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import { cn } from "@/shared/lib/cn";
 import { isCorrectAnswer } from "@/entities/exam-note/model/answer";
@@ -84,15 +85,11 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
             <AnswerExplanation note={note} myAnswer={answer} />
           </div>
         ) : (
-          <div className="flex flex-col gap-2 mt-5">
-            <AppButton type="submit" size="lg" fullWidth disabled={!answer.trim()}>
-              채점하기
-            </AppButton>
+          <ActionBar className="mt-5">
             <AppButton
-              type="button"
-              variant="ghost"
+              size="lg"
+              variant="outline"
               color="gray"
-              fullWidth
               onClick={() => {
                 setAnswer("");
                 setIsSkipped(true);
@@ -101,7 +98,10 @@ export function ExamReviewPanel({ note, isSaving, onFinish }: ExamReviewPanelPro
             >
               모르겠어요
             </AppButton>
-          </div>
+            <AppButton type="submit" size="lg" disabled={!answer.trim()}>
+              채점하기
+            </AppButton>
+          </ActionBar>
         )}
       </form>
 

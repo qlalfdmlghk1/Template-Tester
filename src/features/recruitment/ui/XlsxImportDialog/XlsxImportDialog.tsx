@@ -78,11 +78,10 @@ export function XlsxImportDialog({
       busy={isApplying}
       footer={
         <>
-          <AppButton variant="outline" color="gray" size="sm" onClick={onClose} disabled={isApplying}>
+          <AppButton variant="outline" color="gray" onClick={onClose} disabled={isApplying}>
             닫기
           </AppButton>
           <AppButton
-            size="sm"
             loading={isApplying}
             disabled={selectedIds.size === 0 && !(includeResearch && researchRows.length > 0)}
             onClick={onApply}

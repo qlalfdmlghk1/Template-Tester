@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import Navbar from "@/widgets/Navbar/Navbar";
 import PageHeader from "@/shared/ui/molecules/PageHeader/PageHeader";
 import AppButton from "@/shared/ui/atoms/AppButton/AppButton";
+import { ActionBar } from "@/shared/ui/molecules/ActionBar";
 import AppSelect from "@/shared/ui/atoms/AppSelect/AppSelect";
 import { AppTextInput } from "@/shared/ui/atoms/AppTextInput";
 import CodeEditor from "@/shared/ui/molecules/CodeEditor/CodeEditor";
@@ -113,20 +114,18 @@ export default function TemplateRegistration() {
         </div>
 
         <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-bold tracking-tight text-text m-0">정답 입력</h3>
-            <div className="flex gap-2">
-              <AppButton onClick={handleReset} variant="outline">
-                초기화
-              </AppButton>
-              <AppButton onClick={handleSubmit} variant="solid" disabled={isSubmitting}>
-                {isSubmitting
-                  ? (isEditMode ? "수정 중..." : "등록 중...")
-                  : (isEditMode ? "템플릿 수정" : "템플릿 등록")}
-              </AppButton>
-            </div>
-          </div>
+          <h3 className="mb-4 text-lg font-bold tracking-tight text-text">정답 입력</h3>
           <CodeEditor value={answer} onChange={setAnswer} language="python" />
+          <ActionBar className="mt-4">
+            <AppButton onClick={handleReset} size="lg" variant="outline" color="gray">
+              초기화
+            </AppButton>
+            <AppButton onClick={handleSubmit} size="lg" disabled={isSubmitting}>
+              {isSubmitting
+                ? (isEditMode ? "수정 중..." : "등록 중...")
+                : (isEditMode ? "템플릿 수정" : "템플릿 등록")}
+            </AppButton>
+          </ActionBar>
         </div>
 
         <div className="bg-surface p-4 rounded-lg shadow-card">

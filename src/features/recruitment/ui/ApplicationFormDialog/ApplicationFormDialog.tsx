@@ -110,13 +110,12 @@ export function ApplicationFormDialog({
         }
         footer={
           <>
-            <AppButton type="button" variant="outline" color="gray" size="sm" onClick={onClose} disabled={saving}>
+            <AppButton type="button" variant="outline" color="gray" onClick={onClose} disabled={saving}>
               취소
             </AppButton>
             <AppButton
               type="submit"
               form={APPLICATION_FORM_ID}
-              size="sm"
               loading={saving}
               disabled={!form.canSubmit}
             >
