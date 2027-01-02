@@ -47,8 +47,9 @@ interface TodayPlanProps {
   onChange: (patch: Partial<Pick<StudyDay, "sessions" | "droppedSteps" | "isRested" | "availability" | "homeAt" | "isLightened">>) => void;
 }
 
-const mainButton = "w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md bg-white text-primary";
-const subButton = "flex-1 sm:flex-none min-h-[52px] px-4 text-base font-semibold rounded-md bg-hero-soft text-hero-ink";
+// 버튼이 폭을 나눠 채운다. 셋 이상이면 가장 중요한 버튼이 첫 줄을 혼자 쓴다
+const mainButton = "flex-1 [&:nth-last-child(n+3)]:basis-full min-h-[52px] px-3 text-base whitespace-nowrap font-bold rounded-md bg-white text-primary";
+const subButton = "flex-1 min-h-[52px] px-2 text-sm sm:text-base whitespace-nowrap font-semibold rounded-md bg-hero-soft text-hero-ink";
 
 /** 오늘 할 일과 끝낼 시간. 시작하면 남은 시간과 지금 할 차례를 보여준다 */
 export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock, taskBlocks, fill, canLighten, isStudied, weekMessage, activity, commute, doneTasks, jsStep, carried, onChange }: TodayPlanProps) {
@@ -160,7 +161,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
   const leftCount = required.total - required.done;
   const isPartlyDone = isLoose && leftCount > 0 && !isBedtime(todayKey, now);
 
-  /** 시작 버튼을 누르지 않고 바로 체크해도 그때부터 시작한 것으로 본다 */
+  /** 시작하면 끝날 때까지 남은 시간을 잰다. 버튼을 누르지 않고 바로 체크해도 그때부터 시작한 것으로 본다 */
   const start = (checked?: number) => {
     const session: StudySession = {
       id: `${now}-${sessions.length}`,
@@ -212,7 +213,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
       return (
         <Hero mood="ready" eyebrow="학습 시간이 끝났어요" title={title} detail={`남은 ${leftCount}개는 지금 이어서 할 수 있어요`} steps={list}>
           <button type="button" className={mainButton} onClick={() => replaceSession(unfinished.id, [{ ...unfinished, endedAt: null, endsAt: getSessionEnd(todayKey, availability, minutes, now, isFree) }])}>
-            이어서 학습하기
+            타이머 켜고 이어서 하기
           </button>
           <button type="button" className={subButton} onClick={() => setWantsMore(true)}>
             학습 추가하기
@@ -291,7 +292,7 @@ export function TodayPlan({ todayKey, now, day, availability, homeAt, fixedBlock
       }
     >
       <button type="button" className={mainButton} onClick={() => start()}>
-        {steps.some(({ isDone }) => isDone) ? "이어서 학습하기" : "학습 시작"}
+        {steps.some(({ isDone }) => isDone) ? "타이머 켜고 이어서 하기" : "타이머 켜고 시작하기"}
       </button>
       {isFilling && (
         <button type="button" className={subButton} onClick={() => setSkipsFill(true)}>

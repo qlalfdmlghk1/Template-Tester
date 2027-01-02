@@ -67,7 +67,7 @@ export function DayPlanCard({ plan, solvedUrls, onBackToToday, planned, onRecord
   const view = getView(plan);
   const isDone = plan.status === "done";
   const canRecord = plan.status === "missed" && planned && onRecord;
-  const subButton = cn("min-h-[52px] px-4 text-base font-semibold rounded-md", view.tone === "solid" ? "bg-hero-soft text-hero-ink" : "bg-surface text-text");
+  const subButton = cn("flex-1 min-h-[52px] px-3 text-base whitespace-nowrap font-semibold rounded-md", view.tone === "solid" ? "bg-hero-soft text-hero-ink" : "bg-surface text-text");
 
   return (
     <Hero
@@ -107,14 +107,14 @@ export function DayPlanCard({ plan, solvedUrls, onBackToToday, planned, onRecord
       }
     >
       {canRecord && (
-        <button type="button" onClick={() => onRecord(planned)} className="w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md bg-primary text-surface">
+        <button type="button" onClick={() => onRecord(planned)} className="flex-1 min-h-[52px] px-3 text-base whitespace-nowrap font-bold rounded-md bg-primary text-surface">
           이거 했어요
         </button>
       )}
       <button
         type="button"
         onClick={onBackToToday}
-        className={cn("w-full sm:w-auto min-h-[52px] px-7 text-base font-bold rounded-md text-primary", view.tone === "solid" ? "bg-white" : "bg-surface")}
+        className={cn("flex-1 min-h-[52px] px-3 text-base whitespace-nowrap font-bold rounded-md text-primary", view.tone === "solid" ? "bg-white" : "bg-surface")}
       >
         오늘 보기
       </button>
