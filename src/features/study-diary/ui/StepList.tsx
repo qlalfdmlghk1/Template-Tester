@@ -11,8 +11,10 @@ interface StepListProps {
   onToggle: (index: number) => void;
   /** 넘기면 밀린 학습을 목록에서 뺄 수 있다 */
   onDrop?: (index: number) => void;
-  /** 공부 중이면 아직 안 한 첫 순서를 도드라지게 한다 */
-  isRunning?: boolean;
+  /** 지금 진행 중인 것인지. 도드라지게 보인다 */
+  isDoing: (step: StudyStep) => boolean;
+  /** 진행 중으로 바꾸거나 되돌린다 */
+  onDoing: (step: StudyStep | null) => void;
   /** 이 공부를 마치고 이어서 할 것 */
   next?: Pick<StudyStep, "label" | "minutes">;
 }
@@ -29,14 +31,14 @@ const GROUPS: { id: StepGroup; title: string; note?: string }[] = [
 const isExternal = (path: string) => path.startsWith("https://");
 
 /** 앱 안의 화면은 그대로, 코드트리는 새 탭으로 연다 */
-function OpenLink({ path, label, className }: { path: string; label: string; className: string }) {
+export function OpenLink({ path, label, className, onClick }: { path: string; label: string; className?: string; onClick?: () => void }) {
   const linkClass = cn("underline underline-offset-4", className);
   return isExternal(path) ? (
-    <a href={path} target="_blank" rel="noreferrer" className={linkClass}>
+    <a href={path} target="_blank" rel="noreferrer" onClick={onClick} className={linkClass}>
       {label}
     </a>
   ) : (
-    <Link to={path} className={linkClass}>
+    <Link to={path} onClick={onClick} className={linkClass}>
       {label}
     </Link>
   );
@@ -45,32 +47,44 @@ function OpenLink({ path, label, className }: { path: string; label: string; cla
 interface StepRowProps {
   step: StudyStep;
   todayKey: string;
-  isCurrent: boolean;
+  isDoing: boolean;
+  onDoing: (isDoing: boolean) => void;
   onToggle: () => void;
   onDrop?: () => void;
 }
 
-function StepRow({ step, todayKey, isCurrent, onToggle, onDrop }: StepRowProps) {
+function StepRow({ step, todayKey, isDoing, onDoing, onToggle, onDrop }: StepRowProps) {
   const from = step.from && step.from !== todayKey ? `${formatFrom(step.from, todayKey)} 계획` : null;
   return (
-    <li className={cn("rounded-sm", isCurrent && "bg-white text-text")}>
-      <div className={rowClass}>
+    <li className={cn("rounded-sm", isDoing && "bg-white text-text")}>
+      <div className={cn(rowClass, "flex-wrap sm:flex-nowrap gap-y-0")}>
         <button
           type="button"
           role="checkbox"
           aria-checked={Boolean(step.isDone)}
           aria-label={[step.label, from, `${step.minutes}분`].filter(Boolean).join(", ")}
           onClick={onToggle}
-          className="flex flex-1 items-center gap-3 min-w-0 min-h-[48px] text-left"
+          className="flex basis-full sm:flex-1 items-center gap-3 min-w-0 min-h-[48px] text-left"
         >
-          <span className={cn(boxClass, isCurrent && "border-primary", step.isDone && "bg-hero-ink text-hero")}>{step.isDone && <AppIcon name="check" size={16} />}</span>
+          <span className={cn(boxClass, isDoing && "border-primary", step.isDone && "bg-hero-ink text-hero")}>{step.isDone && <AppIcon name="check" size={16} />}</span>
           <span className="flex-1 min-w-0 py-2">
-            <span className={cn(isCurrent ? "font-bold" : "font-semibold", step.isDone && "font-normal line-through")}>{step.label}</span>
-            {from && <span className="block text-sm">{from}</span>}
+            <span className={cn(isDoing ? "font-bold" : "font-semibold", step.isDone && "font-normal line-through")}>{step.label}</span>
+            <span className="block text-sm tabular-nums">{[from, `${step.minutes}분`].filter(Boolean).join(", ")}</span>
           </span>
-          <span className="shrink-0 text-sm tabular-nums">{step.minutes}분</span>
         </button>
-        {step.path && !step.isDone && <OpenLink path={step.path} label="열기" className="shrink-0 py-3 text-sm font-bold" />}
+        {/* 좁은 화면에서는 버튼을 이름 아래 줄에 둔다 */}
+        {!step.isDone && (
+          <button
+            type="button"
+            aria-pressed={isDoing}
+            aria-label={`${step.label} 진행 중`}
+            onClick={() => onDoing(!isDoing)}
+            className={cn("shrink-0 min-h-[36px] ml-9 sm:ml-0 px-2.5 text-sm font-semibold whitespace-nowrap rounded-sm border", isDoing ? "border-primary bg-primary text-surface" : "border-hero-ink")}
+          >
+            진행 중
+          </button>
+        )}
+        {step.path && !step.isDone && <OpenLink path={step.path} label="열기" className="shrink-0 py-3 text-sm font-bold" onClick={() => !isDoing && onDoing(true)} />}
         {onDrop && !step.isDone && (
           <button type="button" aria-label={`${step.label} 빼기`} onClick={onDrop} className="shrink-0 py-3 text-sm underline underline-offset-4">
             빼기
@@ -95,8 +109,7 @@ function StepRow({ step, todayKey, isCurrent, onToggle, onDrop }: StepRowProps) 
 }
 
 /** 학습 순서를 하나씩 체크한다. 밀린 학습, 오늘의 학습, 선행 학습으로 칸을 나눈다. 오늘의 학습 카드 안에서만 쓴다 */
-export function StepList({ steps, todayKey, onToggle, onDrop, isRunning = false, next }: StepListProps) {
-  const current = isRunning ? steps.findIndex((step) => !step.isDone) : -1;
+export function StepList({ steps, todayKey, onToggle, onDrop, isDoing, onDoing, next }: StepListProps) {
   const rows = steps.map((step, index) => ({ step, index, group: getStepGroup(step, todayKey) }));
   const groups = GROUPS.map((group) => ({ ...group, rows: rows.filter((row) => row.group === group.id) })).filter((group) => group.rows.length > 0);
 
@@ -118,7 +131,8 @@ export function StepList({ steps, todayKey, onToggle, onDrop, isRunning = false,
                   key={`${step.from}-${step.label}`}
                   step={step}
                   todayKey={todayKey}
-                  isCurrent={index === current}
+                  isDoing={isDoing(step)}
+                  onDoing={(next) => onDoing(next ? step : null)}
                   onToggle={() => onToggle(index)}
                   onDrop={id === "late" && onDrop && isCarried(step) ? () => onDrop(index) : undefined}
                 />

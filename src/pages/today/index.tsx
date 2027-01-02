@@ -36,6 +36,7 @@ import { PLAN_START, getDaysBetween, getAttendance, getPace, getPacePoints, getP
 import { getDailyProgress } from "@/features/study-diary/model/dailyProgress";
 import { getClimb, getCodingCount, getJsCount, getMidItems } from "@/features/study-diary/model/horizon";
 import { applyOutlook, getOutlook } from "@/features/study-diary/model/outlook";
+import { useTodayPlan } from "@/features/study-diary/model/useTodayPlan";
 import { getWeekProgress } from "@/features/study-diary/model/weekProgress";
 import { getCommuteQuestions, getReviewTarget } from "@/features/study-diary/model/commute";
 import { getSolveStudyDate, getStudiedDates } from "@/features/study-diary/model/diary";
@@ -75,7 +76,6 @@ import {
   isFillOver,
   isSessionDone,
   isFreeDay,
-  isWeekend,
 } from "@/features/study-diary/model/routine";
 import { useStudyDays } from "@/features/study-diary/model/useStudyDays";
 import { useWrongNotes } from "@/entities/wrong-note/model/useWrongNotes";
@@ -91,6 +91,7 @@ import { PaceCard } from "@/features/study-diary/ui/PaceCard";
 import { TodayPlan } from "@/features/study-diary/ui/TodayPlan";
 import { TodoList } from "@/features/study-diary/ui/TodoList";
 import { WeekCheck } from "@/features/study-diary/ui/WeekCheck";
+import { WeekBoard } from "@/features/study-diary/ui/WeekBoard";
 import { WeekPlan } from "@/features/study-diary/ui/WeekPlan";
 import { WeekProgress } from "@/features/study-diary/ui/WeekProgress";
 import { WeekStrip } from "@/features/study-diary/ui/WeekStrip";
@@ -166,8 +167,8 @@ export default function Today() {
   // 공부하는 중에는 묻지 않는다
   const needsCheck = weekToCheck !== null && weekToCheck !== snoozed && !isRunning && !daysByDate.get(weekToCheck)?.isWeekChecked;
   const checkWeek = editingWeek ?? (needsCheck ? getWeek(weekToCheck) : null);
-  // 주말에 열면 다음 주 계획부터 보여준다
-  const planWeek = getWeek(planDate ?? (isWeekend(todayKey) ? addDaysToDateKey(todayKey, 7) : todayKey));
+  const planWeek = getWeek(planDate ?? todayKey);
+  const isThisWeek = planWeek[0] === thisWeek[0];
 
   const dueCount = notes.filter((note) => isDue(note, calendarKey)).length;
   const weakTopics = getWeakTopics(notes);
@@ -315,6 +316,30 @@ export default function Today() {
     }
   };
 
+  const todayProps = {
+    todayKey,
+    now,
+    // 기록을 다 읽기 전에는 체크하거나 저장하지 않는다
+    day: isReady ? daysByDate.get(todayKey) : undefined,
+    availability,
+    homeAt,
+    isStudied: studied.has(todayKey),
+    onChange: (patch: StudyDayPatch) => save(todayKey, patch),
+  };
+  const todayPlan = useTodayPlan({
+    ...todayProps,
+    fixedBlock,
+    // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
+    // JS 문법을 점검하는 날에는 점검을 먼저 권한다
+    taskBlocks: [...(taskJsBlock ? [taskJsBlock] : []), ...(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const)).map((kind) => getTaskBlock(kind, taskSource))]
+      // 오답이 없으면 오답 푸는 날에도 다음 문제가 나와 새 코테와 같아진다
+      .filter((block, index, blocks) => blocks.findIndex(({ title }) => title === block.title) === index),
+    fill: fill && { ...getFillBlock(fill, taskSource), makeupFor: fill.makeupFor },
+    carried,
+    activity,
+    jsStep: todayJs,
+  });
+
   const saveWeek = (week: string[], choices: Record<string, DayChoice>, nextPlan: TaskKind[]) => {
     setEditingWeek(null);
     showToast("저장했어요. Weekly에서 바꿀 수 있어요.", "success");
@@ -440,21 +465,23 @@ export default function Today() {
               </p>
             )}
             {!isReady && !hasError && <p className="p-5 text-sm bg-surface rounded-lg shadow-card text-textSecondary">불러오는 중...</p>}
-            {isReady && canCompare && (
-              <div className="mb-3 sm:mb-4">
-                <WeekCompare days={getComparison()} todayKey={todayKey} />
-              </div>
-            )}
             {isReady && (
-              <WeekPlan
-                plans={getPlans(planWeek)}
-                todayKey={todayKey}
-                solvedUrls={solvedUrls}
-                commuteQuestions={getCommute(planWeek)}
-                isReviewLeft={isReviewLeft}
-                weekProgress={planWeek[0] === thisWeek[0] && <WeekProgress items={weekItems} isCompact className="mt-5" />}
-                codingProgress={
-                  solvedUrls && (
+              <div className="flex flex-col gap-3 sm:gap-4">
+                {isThisWeek && (
+                  <WeekBoard
+                    today={todayPlan}
+                    todayKey={todayKey}
+                    days={getComparison()}
+                    ahead={getPlans(thisWeek).filter(({ dateKey, status }) => dateKey > todayKey && status === "planned")}
+                    commuteQuestions={getCommute(thisWeek)}
+                    solvedUrls={solvedUrls}
+                    progress={<WeekProgress items={weekItems} isCompact />}
+                  />
+                )}
+                {canCompare && <WeekCompare days={getComparison()} todayKey={todayKey} />}
+                {/* 이번 주는 보드에서 본다 */}
+                {!isThisWeek && <WeekPlan plans={getPlans(planWeek)} todayKey={todayKey} solvedUrls={solvedUrls} commuteQuestions={getCommute(planWeek)} isReviewLeft={isReviewLeft} />}
+                {solvedUrls && (
                     <CodingProgress
                       solvedCount={solvedUrls.size}
                       totalCount={PLANNED_PROBLEMS.filter(({ url }) => solvedUrls.has(url) || !skippedUrls.has(url)).length}
@@ -466,9 +493,8 @@ export default function Today() {
                       onTrim={trimProblems}
                       onRestore={() => days.filter(({ skippedProblems }) => skippedProblems.length > 0).forEach(({ dateKey }) => save(dateKey, { skippedProblems: [] }))}
                     />
-                  )
-                }
-              />
+                )}
+              </div>
             )}
           </div>
         )}
@@ -497,28 +523,12 @@ export default function Today() {
                       <div key={plan.dateKey} className={cn("flex flex-col col-start-1 row-start-1 min-w-0", plan.dateKey !== selected && "invisible")}>
                         {plan.dateKey === todayKey ? (
                           <TodayPlan
-                            todayKey={todayKey}
-                            now={now}
-                            day={daysByDate.get(todayKey)}
-                            availability={availability}
-                            homeAt={homeAt}
-                            fixedBlock={fixedBlock}
-                            // 고른 공부를 다 끝냈으면 새 코테를 권한다. 같은 종류가 여러 번 남아도 한 번만 보인다
-                            // JS 문법을 점검하는 날에는 점검을 먼저 권한다
-                            taskBlocks={[...(taskJsBlock ? [taskJsBlock] : []), ...(remaining.length > 0 ? [...new Set(remaining)] : (["new"] as const))
-                              .map((kind) => getTaskBlock(kind, taskSource))]
-                              // 오답이 없으면 오답 푸는 날에도 다음 문제가 나와 새 코테와 같아진다
-                              .filter((block, index, blocks) => blocks.findIndex(({ title }) => title === block.title) === index)}
-                            fill={fill && { ...getFillBlock(fill, taskSource), makeupFor: fill.makeupFor }}
+                            {...todayProps}
+                            plan={todayPlan}
                             canLighten={canLighten(thisWeek, daysByDate, todayKey)}
-                            isStudied={studied.has(todayKey)}
                             weekMessage={thisWeekMessage}
-                            carried={carried}
-                            activity={activity}
                             commute={todayCommute}
                             doneTasks={doneTasks.get(todayKey) ?? []}
-                            jsStep={todayJs}
-                            onChange={(patch) => save(todayKey, patch)}
                           />
                         ) : (
                           <DayPlanCard

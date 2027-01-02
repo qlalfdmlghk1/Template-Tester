@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { WEEKDAY_LABELS, getWeekday, parseDateKey } from "@/shared/lib/date";
 import { getHolidayName } from "@/shared/lib/holidays";
@@ -20,10 +19,6 @@ interface WeekPlanProps {
   commuteQuestions: ReadonlyMap<string, CommuteQuestion[]>;
   /** 오늘 볼 질문이 남았는지 */
   isReviewLeft: boolean;
-  /** 코드트리를 얼마나 풀었는지 */
-  codingProgress: ReactNode;
-  /** 이번 주에만 넘긴다 */
-  weekProgress?: ReactNode;
 }
 
 const isResting = ({ status }: DayPlan) => status === "missed" || status === "off";
@@ -89,7 +84,7 @@ function DayCell({ plan, commute, isToday, isReviewLeft, solvedUrls }: { plan: D
 }
 
 /** 한 주 동안 요일마다 무엇을 할지. 넓은 화면에서는 요일을 옆으로 늘어놓는다 */
-export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isReviewLeft, codingProgress, weekProgress }: WeekPlanProps) {
+export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isReviewLeft }: WeekPlanProps) {
   const planned = plans[6].dateKey >= todayKey ? getPlannedMinutes(plans) : [];
   // 쉬어 간 날은 좁게 두고 남는 자리를 할 일이 있는 날에 준다
   const columns = plans.map((plan) => (isResting(plan) && !commuteQuestions.has(plan.dateKey) ? "minmax(56px, 0.4fr)" : "minmax(0, 1fr)")).join(" ");
@@ -97,7 +92,6 @@ export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isRevi
   return (
     <section aria-label="주간 계획" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
       <h2 className="text-lg font-bold tracking-tight text-text">날마다 할 일</h2>
-      {weekProgress}
       {planned.length > 0 && (
         <ul aria-label="남은 학습 시간" className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-sm list-none text-textSecondary">
           <li className="text-base font-bold text-text">남은 학습 {formatMinutes(planned.reduce((sum, { minutes }) => sum + minutes, 0))}</li>
@@ -115,8 +109,6 @@ export function WeekPlan({ plans, todayKey, solvedUrls, commuteQuestions, isRevi
           <DayCell key={plan.dateKey} plan={plan} commute={commuteQuestions.get(plan.dateKey)} isToday={plan.dateKey === todayKey} isReviewLeft={isReviewLeft} solvedUrls={solvedUrls} />
         ))}
       </ol>
-
-      {codingProgress}
     </section>
   );
 }

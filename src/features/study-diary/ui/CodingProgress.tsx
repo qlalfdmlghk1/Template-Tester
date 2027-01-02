@@ -28,7 +28,7 @@ const formatDay = (dateKey: string) => {
 export function CodingProgress({ solvedCount, totalCount, paceTitle, finishOn, wrong, trim, skippedCount, onTrim, onRestore }: CodingProgressProps) {
   const isLate = finishOn !== null && finishOn > CODING_END;
   return (
-    <section aria-label="코드트리 진행" className="mt-5 pt-5 border-t border-border">
+    <section aria-label="코드트리 진행" className="p-5 sm:p-6 bg-surface rounded-lg shadow-card">
       <p className="text-base font-semibold text-text">
         코드트리에서 혼자 푼 문제 <span className="tabular-nums text-primary">{solvedCount}</span>
         <span className="font-normal tabular-nums text-textSecondary"> / {totalCount}</span>

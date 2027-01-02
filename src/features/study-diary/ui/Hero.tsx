@@ -37,7 +37,7 @@ export function Hero({ mood, tone = "solid", ariaLabel = "오늘의 학습", eye
       <h2 className={cn("mt-1 text-2xl leading-snug font-bold tracking-tight", tone === "solid" ? "text-hero-ink" : "text-text")}>{title}</h2>
       {detail && <div className="mt-1 text-base font-semibold">{detail}</div>}
       {steps}
-      <div className="flex flex-wrap items-center gap-2 mt-auto pt-5">{children}</div>
+      <div className="flex flex-wrap items-center gap-2 mt-auto pt-5 empty:hidden">{children}</div>
     </section>
   );
 }

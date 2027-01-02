@@ -64,6 +64,9 @@ const toCurrentKey = (key: string) => key.replace(/\|AICE.*/, "|AICE");
 /** 밀린 학습을 가리키는 이름. 일부만 해서 개수가 바뀌어도 같은 것으로 본다 */
 export const getCarryKey = ({ from, label }: Pick<StudyStep, "from" | "label">) => `${from}|${toKeyName(label)}`;
 
+/** 진행 중인 학습을 가리키는 이름. 코드트리는 문제 주소로 알아본다 */
+export const getStepKey = (step: Pick<StudyStep, "from" | "label" | "path">, todayKey: string) => (step.path?.startsWith("https://") ? step.path : getCarryKey({ from: step.from ?? todayKey, label: step.label }));
+
 interface CarrySource {
   days: ReadonlyMap<string, StudyDay>;
   todayKey: string;

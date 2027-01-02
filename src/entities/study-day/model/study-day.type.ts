@@ -78,11 +78,13 @@ export interface StudyDay {
   skippedProblems: string[];
   /** 밀린 학습 가운데 하지 않기로 한 것 */
   droppedSteps: string[];
+  /** 지금 진행 중인 학습. 한 번에 하나만 둔다 */
+  doingStep: string | null;
 }
 
 /** 화면에서 고칠 수 있는 칸 (CS 복습 수는 따로 센다) */
 export type StudyDayPatch = Partial<Omit<StudyDay, "dateKey" | "csReviewed">>;
 
 export function createStudyDay(dateKey: string): StudyDay {
-  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isHoliday: false, homeAt: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [], droppedSteps: [] };
+  return { dateKey, todos: [], memo: "", csReviewed: 0, availability: null, isHoliday: false, homeAt: null, isLightened: false, isRested: false, sessions: [], isWeekChecked: false, plan: null, skippedProblems: [], droppedSteps: [], doingStep: null };
 }
